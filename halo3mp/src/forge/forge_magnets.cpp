@@ -817,89 +817,303 @@ constexpr MagnetDef kPiece88[] = {
     {{0.f, -0.1f, -0.997f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
     {{1.f, -0.1f, 0.0015f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
 };
+// Block 1x1 (Box; derived from Void geometry: sides X,Y=+-0.5 from Z -0.5 to 0.5 (the 0.52 top is a 0.02 raised panel: trim, U1), 8 magnets)
+constexpr MagnetDef kPiece89[] = {
+    {{0.5f, 0.f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.5f, 0.f, -0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.5f, 0.f, 0.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.5f, 0.f, -0.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.5f, 0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.5f, -0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.5f, 0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.5f, -0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Block 3x3, Tall (Box; derived from Void geometry: cube X,Y,Z=+-1.5, 8 magnets)
+constexpr MagnetDef kPiece90[] = {
+    {{1.5f, 0.f, 1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.5f, 0.f, -1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.5f, 0.f, 1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.5f, 0.f, -1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.5f, 1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 1.5f, -1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -1.5f, 1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -1.5f, -1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Block 4x4, Short (Box; derived from Void geometry: X,Y=+-2, Z=+-0.25, 8 magnets)
+constexpr MagnetDef kPiece91[] = {
+    {{2.f, 0.f, 0.25f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.f, 0.f, -0.25f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.f, 0.f, 0.25f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.f, 0.f, -0.25f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 2.f, 0.25f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 2.f, -0.25f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -2.f, 0.25f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -2.f, -0.25f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Block 5x5, Flat (Box; derived from Void geometry: X,Y=+-2.5, Z=+-0.1, 8 magnets)
+constexpr MagnetDef kPiece92[] = {
+    {{2.5f, 0.f, 0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.5f, 0.f, -0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.5f, 0.f, 0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.5f, 0.f, -0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 2.5f, 0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 2.5f, -0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -2.5f, 0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -2.5f, -0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Window (Wall; derived from Void geometry: large faces Y=+-0.1, ends X=+-1, Z -0.5..0.495; the top is the narrow cap top (0.075 off the large face, where the construction planes meet) so stacked walls seat on the cap; the window adds none (3.2), 8 magnets)
+constexpr MagnetDef kPiece93[] = {
+    {{0.f, 0.1f, 0.495f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.1f, -0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.f, 0.1f, -0.0025f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.f, 0.1f, -0.0025f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.1f, 0.495f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -0.1f, -0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{1.f, -0.1f, -0.0025f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.f, -0.1f, -0.0025f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Door, Double (Wall; derived from Void geometry: door wall (3.2) with the roles of Door, 2: faces Y=+-0.1, arched doorway between posts X=+-0.85..1.0 (post centres +-0.925); top centre of each face at the cap top 0.994, each post foot at Z=0 and at mid-height 0.497, 10 magnets)
+constexpr MagnetDef kPiece94[] = {
+    {{0.f, 0.1f, 0.994f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.925f, 0.1f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -0.1f, 0.994f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.925f, 0.1f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.925f, -0.1f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.925f, -0.1f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.925f, 0.1f, 0.497f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.925f, -0.1f, 0.497f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-0.925f, 0.1f, 0.497f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-0.925f, -0.1f, 0.497f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// Wall, Corner (Wall; derived from Void geometry: L of two 0.2-thick arms: X arm faces Y=-0.7/-0.5 ending at X=1.4, Y arm faces X=-0.6/-0.4 ending at Y=1.3, Z +-0.495; curved-wall rule (3.2): both faces at top and bottom of each free end, forward along the end, 8 magnets)
+constexpr MagnetDef kPiece95[] = {
+    {{1.4f, -0.7f, 0.495f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.4f, -0.7f, -0.495f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.4f, -0.5f, 0.495f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.4f, -0.5f, -0.495f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.6f, 1.3f, 0.495f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.6f, 1.3f, -0.495f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.4f, 1.3f, 0.495f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.4f, 1.3f, -0.495f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Ramp, 2x2, Steep (Ramp / wedge; derived from Void geometry: hollow wedge like Ramp, 2x2 rising from X=-1, Z=0 to X=1, Z=2: low-end bottom and high-end top midpoints (3.4), 2 magnets)
+constexpr MagnetDef kPiece96[] = {
+    {{-1.f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.f, 0.f, 2.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// Bridge, Diagonal, Small (Bridge / walkway; derived from Void geometry: Bridge Diag at 4x4: end faces X=2 (Y -2..0) and Y=2 (X -2..0), deck Z=0 (3.5; one per end, as Bridge Diag), 2 magnets)
+constexpr MagnetDef kPiece97[] = {
+    {{2.f, -1.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.f, 2.f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// Tunnel, Short (Bridge / walkway; derived from Void geometry: the 10 roles of Tunnel, Long on our piece: mouths Y=+-0.5, walls between X=+-0.6 and +-1.0 (mouth sides at the wall centre +-0.8, floor Z=0), mouth top centre Z=2.0, outer sides X=+-1 at floor and at 1.9 below the roof chamfer, 10 magnets)
+constexpr MagnetDef kPiece98[] = {
+    {{0.f, -0.5f, 2.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.8f, -0.5f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.8f, 0.5f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 0.5f, 2.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.f, 0.f, 1.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.f, 0.f, 1.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.8f, -0.5f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{1.f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.8f, 0.5f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// Platform, Large (Structure; derived from Void geometry: 4x4 deck X,Y=+-2 from Z 0 to 1 (box rule, 3.1) on a pedestal X,Y=+-1.2, solid to Z=-1.5 then four corner legs to Z=-2: one virtual foot at the middle of each pedestal side at Z=-2 (0.5 from the nearest leg, as Bunker Stair #9) so the platform centres on what it stands on (3.9, U2), 12 magnets)
+constexpr MagnetDef kPiece99[] = {
+    {{2.f, 0.f, 1.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.f, 0.f, 1.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 2.f, 1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 2.f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -2.f, 1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -2.f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{1.2f, 0.f, -2.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-1.2f, 0.f, -2.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+    {{0.f, 1.2f, -2.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 11
+    {{0.f, -1.2f, -2.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+};
 }  // namespace
 
 constexpr MagnetTable kTables[] = {
+    {1755, 0x4153287D, "Block 2x2, Short", kPiece0, 8},  // ff_plat_2x2_short
+    {1755, 0x41532851, "Block, 1x1 Tall", kPiece1, 9},  // ff_plat_1x1_tall
+    {1755, 0x41532847, "Block, 1x1, Flat", kPiece2, 8},  // ff_plat_1x1_flat
+    {1755, 0x4153284C, "Block, 1x1, Short", kPiece3, 8},  // ff_plat_1x1_short
+    {1755, 0x41532857, "Block, 1x1, Tall and Thin", kPiece4, 10},  // ff_plat_1x1_tall_thin
+    {1755, 0x4153285E, "Block, 1x2", kPiece5, 8},  // ff_plat_1x2
+    {1755, 0x41532863, "Block, 1x4", kPiece6, 8},  // ff_plat_1x4
+    {1755, 0x41532868, "Block, 2x1, Flat", kPiece7, 8},  // ff_plat_2x1_flat
+    {1755, 0x4153286E, "Block, 2x2", kPiece8, 8},  // ff_plat_2x2
+    {1755, 0x41532877, "Block, 2x2, Flat", kPiece9, 8},  // ff_plat_2x2_flat
+    {1755, 0x41532882, "Block, 2x2, Tall", kPiece10, 8},  // ff_plat_2x2_tall
+    {1755, 0x41532887, "Block, 2x3", kPiece11, 8},  // ff_plat_2x3
+    {1755, 0x4153288C, "Block, 2x4", kPiece12, 8},  // ff_plat_2x4
+    {1755, 0x41532891, "Block, 3x1, Flat", kPiece13, 8},  // ff_plat_3x1_flat
+    {1755, 0x41532899, "Block, 3x3", kPiece14, 8},  // ff_plat_3x3
+    {1755, 0x415328A3, "Block, 3x3, Flat", kPiece15, 8},  // ff_plat_3x3_flat
+    {1755, 0x415328A9, "Block, 3x3, Short", kPiece16, 8},  // ff_plat_3x3_short
+    {1755, 0x415328B3, "Block, 3x4", kPiece17, 8},  // ff_plat_3x4
+    {1755, 0x415328B8, "Block, 4x4", kPiece18, 8},  // ff_plat_4x4
+    {1755, 0x415328BD, "Block, 4x4, Flat", kPiece19, 8},  // ff_plat_4x4_flat
+    {1755, 0x415328C7, "Block, 4x4, Tall", kPiece20, 8},  // ff_plat_4x4_tall
+    {1755, 0x415328CC, "Block, 5x1, Short", kPiece21, 8},  // ff_plat_5x1_flat
     {1730, 0x9000298B, "Bridge Diag", kPiece22, 2},  // ff_bridge_diag
     {1731, 0x9000298B, "Bridge Diag", kPiece22, 2},  // ff_bridge_diag
+    {1755, 0x415328F6, "Bridge Diag", kPiece22, 2},  // ff_bridge_diag
     {1730, 0x9000296E, "Bridge, 2x1", kPiece23, 4},  // ff_bridge_2x1
     {1731, 0x9000296E, "Bridge, 2x1", kPiece23, 4},  // ff_bridge_2x1
+    {1755, 0x415328DF, "Bridge, 2x1", kPiece23, 4},  // ff_bridge_2x1
     {1730, 0x90002974, "Bridge, 2x2", kPiece24, 4},  // ff_bridge_2x2
     {1731, 0x90002974, "Bridge, 2x2", kPiece24, 4},  // ff_bridge_2x2
+    {1755, 0x415328E4, "Bridge, 2x2", kPiece24, 4},  // ff_bridge_2x2
     {1730, 0x90002979, "Bridge, 2x3", kPiece25, 4},  // ff_bridge_2x3
     {1731, 0x90002979, "Bridge, 2x3", kPiece25, 4},  // ff_bridge_2x3
+    {1755, 0x415328E9, "Bridge, 2x3", kPiece25, 4},  // ff_bridge_2x3
     {1730, 0x90002986, "Bridge, 2x5", kPiece26, 4},  // ff_bridge_2x5
     {1731, 0x90002986, "Bridge, 2x5", kPiece26, 4},  // ff_bridge_2x5
+    {1755, 0x415328F1, "Bridge, 2x5", kPiece26, 4},  // ff_bridge_2x5
+    {1755, 0x41532A15, "Tunnel, Long", kPiece27, 10},  // ff_tunnel_3x3
     {1730, 0x900029BD, "Walkway Small Cover", kPiece28, 9},  // ff_walkway_small_cover
     {1731, 0x900029BD, "Walkway Small Cover", kPiece28, 9},  // ff_walkway_small_cover
+    {1755, 0x415329D8, "Walkway Small Cover", kPiece28, 9},  // ff_walkway_small_cover
+    {1755, 0x41532943, "Walkway, Large", kPiece29, 3},  // ff_walkway_small
+    {1755, 0x4153290A, "Corner, 2x2", kPiece30, 10},  // ff_plat_2x2_corner
+    {1755, 0x41532905, "Corner, 45 Degrees", kPiece31, 4},  // ff_plat_2x2_45
+    {1755, 0x4153290F, "Corner, 4x4", kPiece32, 10},  // ff_plat_4x4_corner
+    {1755, 0x41532914, "Landing Pad", kPiece33, 8},  // ff_plat_4x6
+    {1755, 0x4153292E, "Platform, Y", kPiece34, 6},  // ff_plat_y_cross
+    {1755, 0x41532933, "Platform, Y, Large", kPiece35, 2},  // ff_plat_y_cross_large
+    {1755, 0x415329C9, "Railing, Long", kPiece36, 6},  // ff_railing_3
+    {1755, 0x415329C4, "Railing, Medium", kPiece37, 6},  // ff_railing_2
+    {1755, 0x415329BE, "Railing, Small", kPiece38, 6},  // ff_railing_1
     {1730, 0x90002941, "Bank, 1x1", kPiece39, 3},  // ff_bank_1x1
     {1731, 0x90002941, "Bank, 1x1", kPiece39, 3},  // ff_bank_1x1
+    {1755, 0x41532A1A, "Bank, 1x1", kPiece39, 3},  // ff_bank_1x1
     {1730, 0x90002948, "Bank, 1x2", kPiece40, 3},  // ff_bank_1x2
     {1731, 0x90002948, "Bank, 1x2", kPiece40, 3},  // ff_bank_1x2
+    {1755, 0x41532A1F, "Bank, 1x2", kPiece40, 3},  // ff_bank_1x2
     {1730, 0x9000294D, "Bank, 2x1", kPiece41, 3},  // ff_bank_2x1
     {1731, 0x9000294D, "Bank, 2x1", kPiece41, 3},  // ff_bank_2x1
+    {1755, 0x41532A24, "Bank, 2x1", kPiece41, 3},  // ff_bank_2x1
     {1730, 0x90002952, "Bank, 2x2", kPiece42, 3},  // ff_bank_2x2
     {1731, 0x90002952, "Bank, 2x2", kPiece42, 3},  // ff_bank_2x2
+    {1755, 0x41532A29, "Bank, 2x2", kPiece42, 3},  // ff_bank_2x2
+    {1755, 0x4153291A, "Platform, Ramped", kPiece43, 4},  // ff_ramp_plat
+    {1755, 0x41532A2E, "Ramp, 1x2", kPiece44, 3},  // ff_ramp_1x2
+    {1755, 0x41532A33, "Ramp, 1x2, Shallow", kPiece45, 3},  // ff_ramp_1x2_shallow
+    {1755, 0x41532A38, "Ramp, 2x2", kPiece46, 2},  // ff_ramp_2x2
+    {1755, 0x41532A56, "Ramp, Bridge, Large", kPiece47, 2},  // ff_ramp_5
+    {1755, 0x41532A51, "Ramp, Bridge, Medium", kPiece48, 2},  // ff_ramp_4
+    {1755, 0x41532A4C, "Ramp, Bridge, Small", kPiece49, 2},  // ff_ramp_3
+    {1755, 0x41532A60, "Ramp, Stunt", kPiece50, 5},  // ff_race_stunt_ramp
+    {1755, 0x41532A5B, "Ramp, XL", kPiece51, 4},  // ff_ramp_4x2
+    {1755, 0x4153293E, "Staircase", kPiece52, 4},  // ff_stair_case
     {1730, 0x90002957, "Base Round", kPiece53, 10},  // ff_base_round
     {1731, 0x90002957, "Base Round", kPiece53, 10},  // ff_base_round
+    {1755, 0x41532958, "Base Round", kPiece53, 10},  // ff_base_round
     {1730, 0x900029EA, "Cylinder Big", kPiece54, 4},  // ff_cylinder_big
     {1731, 0x900029EA, "Cylinder Big", kPiece54, 4},  // ff_cylinder_big
+    {1755, 0x41532929, "Cylinder Big", kPiece54, 4},  // ff_cylinder_big
     {1730, 0x900029EF, "Cylinder Small", kPiece55, 4},  // ff_cylinder_small
     {1731, 0x900029EF, "Cylinder Small", kPiece55, 4},  // ff_cylinder_small
+    {1755, 0x41532924, "Cylinder Small", kPiece55, 4},  // ff_cylinder_small
     {1730, 0x900029F4, "Dish", kPiece56, 4},  // ff_dish
     {1731, 0x900029F4, "Dish", kPiece56, 4},  // ff_dish
+    {1755, 0x41532900, "Dish", kPiece56, 4},  // ff_dish
     {1730, 0x9000299A, "Dish Antenna", kPiece57, 12},  // ff_dish_antenna
     {1731, 0x9000299A, "Dish Antenna", kPiece57, 12},  // ff_dish_antenna
+    {1755, 0x41532A72, "Dish Antenna", kPiece57, 12},  // ff_dish_antenna
     {1730, 0x900029F9, "Dish Door", kPiece58, 2},  // ff_dish_door
     {1731, 0x900029F9, "Dish Door", kPiece58, 2},  // ff_dish_door
+    {1755, 0x41532A47, "Ramp, Circular, Large", kPiece59, 5},  // ff_ramp_circle_large
+    {1755, 0x41532A42, "Ramp, Circular, Small", kPiece60, 5},  // ff_ramp_circle_small
     {1730, 0x900029CC, "Bunker Covered", kPiece61, 2},  // ff_bunker_covered
     {1731, 0x900029CC, "Bunker Covered", kPiece61, 2},  // ff_bunker_covered
+    {1755, 0x4153294D, "Bunker Covered", kPiece61, 2},  // ff_bunker_covered
     {1730, 0x900029D1, "Bunker Full", kPiece62, 4},  // ff_bunker_full
     {1731, 0x900029D1, "Bunker Full", kPiece62, 4},  // ff_bunker_full
+    {1755, 0x41532952, "Bunker Full", kPiece62, 4},  // ff_bunker_full
     {1730, 0x900029D6, "Bunker Low", kPiece63, 2},  // ff_bunker_low
     {1731, 0x900029D6, "Bunker Low", kPiece63, 2},  // ff_bunker_low
+    {1755, 0x41532948, "Bunker Low", kPiece63, 2},  // ff_bunker_low
     {1730, 0x900029DB, "Bunker Stair", kPiece64, 11},  // ff_bunker_stair
     {1731, 0x900029DB, "Bunker Stair", kPiece64, 11},  // ff_bunker_stair
+    {1755, 0x4153295F, "Bunker Stair", kPiece64, 11},  // ff_bunker_stair
     {1730, 0xFA981922, "Cannon, Man", kPiece65, 2},  // man_cannon_forge
     {1731, 0xFA981922, "Cannon, Man", kPiece65, 2},  // man_cannon_forge
     {1730, 0x90002990, "Cover, 2", kPiece66, 5},  // ff_cover_2
     {1731, 0x90002990, "Cover, 2", kPiece66, 5},  // ff_cover_2
+    {1755, 0x415329B4, "Cover, 2", kPiece66, 5},  // ff_cover_2
+    {1755, 0x41532964, "Pyramid", kPiece67, 5},  // ff_pyramid
     {1730, 0x9000299F, "Room Double", kPiece68, 2},  // ff_room_double
     {1731, 0x9000299F, "Room Double", kPiece68, 2},  // ff_room_double
+    {1755, 0x4153297C, "Room Double", kPiece68, 2},  // ff_room_double
     {1730, 0x900029A4, "Room Triple", kPiece69, 6},  // ff_room_triple
     {1731, 0x900029A4, "Room Triple", kPiece69, 6},  // ff_room_triple
+    {1755, 0x41532981, "Room Triple", kPiece69, 6},  // ff_room_triple
     {1730, 0x900029A9, "Teleport Frame", kPiece70, 4},  // ff_teleport_frame
     {1731, 0x900029A9, "Teleport Frame", kPiece70, 4},  // ff_teleport_frame
+    {1755, 0x415329CE, "Teleport Frame", kPiece70, 4},  // ff_teleport_frame
     {1730, 0x900029AE, "Tower", kPiece71, 5},  // ff_tower
     {1731, 0x900029AE, "Tower", kPiece71, 5},  // ff_tower
+    {1755, 0x4153296C, "Tower", kPiece71, 5},  // ff_tower
     {1730, 0x900029B3, "Tower 3 Story", kPiece72, 10},  // ff_tower_3_story
     {1731, 0x900029B3, "Tower 3 Story", kPiece72, 10},  // ff_tower_3_story
+    {1755, 0x41532972, "Tower 3 Story", kPiece72, 10},  // ff_tower_3_story
     {1730, 0x900029B8, "Tower Tall", kPiece73, 10},  // ff_tower_tall
     {1731, 0x900029B8, "Tower Tall", kPiece73, 10},  // ff_tower_tall
+    {1755, 0x41532977, "Tower Tall", kPiece73, 10},  // ff_tower_tall
     {1730, 0x90002926, "Antenna", kPiece74, 3},  // ff_antenna
     {1731, 0x90002926, "Antenna", kPiece74, 3},  // ff_antenna
+    {1755, 0x41532987, "Antenna", kPiece74, 3},  // ff_antenna
     {1730, 0x9000292C, "Arch Brace", kPiece75, 5},  // ff_arch_brace
     {1731, 0x9000292C, "Arch Brace", kPiece75, 5},  // ff_arch_brace
+    {1755, 0x4153299B, "Arch Brace", kPiece75, 5},  // ff_arch_brace
     {1730, 0x90002963, "Base Strut", kPiece76, 7},  // ff_base_strut
     {1731, 0x90002963, "Base Strut", kPiece76, 7},  // ff_base_strut
+    {1755, 0x415329D3, "Base Strut", kPiece76, 7},  // ff_base_strut
     {1730, 0x90002968, "Brace", kPiece77, 6},  // ff_brace
     {1731, 0x90002968, "Brace", kPiece77, 6},  // ff_brace
+    {1755, 0x41532991, "Brace", kPiece77, 6},  // ff_brace
+    {1755, 0x41532996, "Brace, Large", kPiece78, 5},  // ff_large_brace
     {1730, 0x900029E0, "Column", kPiece79, 8},  // ff_column
     {1731, 0x900029E0, "Column", kPiece79, 8},  // ff_column
+    {1755, 0x415329A2, "Column", kPiece79, 8},  // ff_column
     {1730, 0x90002921, "Arena Wall", kPiece80, 9},  // ff_arena_wall
     {1731, 0x90002921, "Arena Wall", kPiece80, 9},  // ff_arena_wall
+    {1755, 0x41532A0B, "Arena Wall", kPiece80, 9},  // ff_arena_wall
     {1730, 0x9000293B, "Arena Window", kPiece81, 16},  // ff_arena_window
     {1731, 0x9000293B, "Arena Window", kPiece81, 16},  // ff_arena_window
+    {1755, 0x415329ED, "Arena Window", kPiece81, 16},  // ff_arena_window
     {1730, 0x900029E5, "Crenel Full", kPiece82, 4},  // ff_crenel_full
     {1731, 0x900029E5, "Crenel Full", kPiece82, 4},  // ff_crenel_full
+    {1755, 0x415329A7, "Crenel Full", kPiece82, 4},  // ff_crenel_full
     {1730, 0x90002995, "Crenel Notch", kPiece83, 4},  // ff_crenel_notch
     {1731, 0x90002995, "Crenel Notch", kPiece83, 4},  // ff_crenel_notch
+    {1755, 0x415329AF, "Crenel Notch", kPiece83, 4},  // ff_crenel_notch
     {1730, 0x900029FE, "Door, 2", kPiece84, 10},  // ff_door_2
     {1731, 0x900029FE, "Door, 2", kPiece84, 10},  // ff_door_2
     {1730, 0x900029C7, "Wall Curve Short", kPiece85, 8},  // ff_wall_curve_short
     {1731, 0x900029C7, "Wall Curve Short", kPiece85, 8},  // ff_wall_curve_short
+    {1755, 0x41532A06, "Wall Curve Short", kPiece85, 8},  // ff_wall_curve_short
     {1730, 0x900029C2, "Wall, 2x2", kPiece86, 8},  // ff_wall_2x2
     {1731, 0x900029C2, "Wall, 2x2", kPiece86, 8},  // ff_wall_2x2
+    {1755, 0x415329F6, "Wall, 2x2", kPiece86, 8},  // ff_wall_2x2
+    {1755, 0x415329FC, "Wall, Double", kPiece87, 8},  // ff_wall_2x4
+    {1755, 0x415329E8, "Window, Double", kPiece88, 8},  // ff_wall_2x2_window
+    {1755, 0x41532832, "Block 1x1", kPiece89, 8},  // ff_plat_1x1
+    {1755, 0x415328AE, "Block 3x3, Tall", kPiece90, 8},  // ff_plat_3x3_tall
+    {1755, 0x415328C2, "Block 4x4, Short", kPiece91, 8},  // ff_plat_4x4_short
+    {1755, 0x415328D3, "Block 5x5, Flat", kPiece92, 8},  // ff_plat_5x5_flat
+    {1755, 0x415329E3, "Window", kPiece93, 8},  // ff_wall_2x1_window
+    {1755, 0x415329DE, "Door, Double", kPiece94, 10},  // ff_wall_2x1_door
+    {1755, 0x41532A01, "Wall, Corner", kPiece95, 8},  // ff_wall_2x1_corner
+    {1755, 0x41532A3D, "Ramp, 2x2, Steep", kPiece96, 2},  // ff_ramp_2x2_steep
+    {1755, 0x415328FB, "Bridge, Diagonal, Small", kPiece97, 2},  // ff_bridge_diag_short
+    {1755, 0x41532A10, "Tunnel, Short", kPiece98, 10},  // ff_tunnel_2x1
+    {1755, 0x4153291F, "Platform, Large", kPiece99, 12},  // ff_plat_tower_4x4
 };
 
 const MagnetTable* FindMagnets(uint32_t map, uint32_t tag) {
@@ -909,7 +1123,7 @@ const MagnetTable* FindMagnets(uint32_t map, uint32_t tag) {
   return nullptr;
 }
 
-// User decision 2026-11-26: Forge Gulch (1730) and Force Cove (1731) only.
-bool AdvancedForgeMap(uint32_t map) { return map == 1730 || map == 1731; }
+// User decisions: Forge Gulch (1730) and Force Cove (1731), 2026-11-26; Void (1755), 2026-11-28.
+bool AdvancedForgeMap(uint32_t map) { return map == 1730 || map == 1731 || map == 1755; }
 
 }  // namespace forge

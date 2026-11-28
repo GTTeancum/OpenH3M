@@ -60,6 +60,12 @@ Spectre from Ultimate Forge 2.0's Mombasa Sandbox. `port_asset_library.ps1` is t
 | Effect flags | MCC inserted two flag bits at positions 8 and 9; higher bits are moved down two places. The 360 uses them, among other things, to play an effect's sound parts | same stock effects in both games: battle rifle firing 0x1402 / 0x502, wraith mortar firing 0x802 / 0x202 |
 | Sounds | two sources. `--sound-donor <360 map>` (with `--sound-donor-prefix` for a prefix the mod added to the name): the same-named sound from an Xbox 360 map (Halo 3 or Reach) is copied byte for byte, XMA and all. Otherwise each permutation is decoded from the MCC FMOD bank with vgmstream, resampled to 44.1 kHz and encoded to XMA2 with the Xbox 360 SDK encoder (xma2encode.exe); big-endian PCM is only the fallback when the encoder is missing, and PCM was silent in play tests. Either way the sound resource gets its size record (the 360 learns the data length from it), is stored uncompressed like stock sounds, and its rows go in through Blamite's sound injection | Reach-donor sounds confirmed audible in play (DMR, 2026-11-20); encoder output compared with a Reach chunk of the same sound (same packet layout, block size and sample count) |
 
+## Fixed 2026-11-28
+
+| Part | Method | Verified against |
+|---|---|---|
+| Havok shape user data | MCC 64-bit, 360 32-bit. A value is an offset only when it lands on a header of an element (element start or a "Runtime Code Pointer" field); the k-th header of the MCC element maps to the k-th of the 360 element. Any other value is copied as is: a phantom shape's user data is its phantom index. Before, every value was re-based on the header just before the field: Reflection's lift 'out' phantom index 1 became 0xFFFFFFE8 (the push onto the landing never happened) and a box's second header 0x20 became 0x24924910 | the same lift built by the H3EK -> 360 converter (boxes 0/32 and 176/208, phantom 1), and its rides in game |
+
 ## Not yet converted (logged per tag, never silently dropped)
 
 Shader templates no stock 360 map has (the 360 shader compiler is not available, so those shaders run on the nearest

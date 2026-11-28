@@ -90,7 +90,8 @@ namespace Ho2H3
                             _log.Add($"two-sided: {tag.Name}: {TwoSided.Removed - r0} negated copies removed, {TwoSided.Rebuilt - b0} collision geometries rebuilt, {TwoSided.Failed - f0} left as they were (rebuild failed)");
                         }
                         if (rdef.InstancedGeometry != null) InstanceTrees.Rebuild(rdef.InstancedGeometry, tag.Name, _log);   // Halo 3 solid-space trees (InstanceTrees.cs)
-                        Ramps.Build(sbsp, rdef, tag.Name, _log);   // invisible ramps over bare steps (before MOPPs are generated)
+                        // collision built by the official H3EK tool from the same source (CollSwap.cs), else invisible ramps over bare steps
+                        if (!CollSwap.Apply(_cache, sbsp, rdef, tag.Name, _log)) Ramps.Build(sbsp, rdef, tag.Name, _log);   // (before MOPPs are generated)
                         if (rdef.CollisionBsps != null && rdef.CollisionBsps.Count > 0) LeafClusters.Fix(sbsp, rdef.CollisionBsps[0], tag.Name, _log);   // leaf -> cluster table for the shipped tree
                         // instance collision with no Havok MOPP: Reach (and so Halo Online) gives most instance definitions
                         // decomposed polyhedra instead, which Halo 3 does not have; without a MOPP the player falls through.
@@ -391,6 +392,14 @@ namespace Ho2H3
                 foreach (var zp in sc.ZoneSetPvs) if (zp.StructureBspPvs != null) foreach (var bp in zp.StructureBspPvs) if (bp.VisibleSkyIndices != null)
                     foreach (var si in bp.VisibleSkyIndices) if (si.SkyIndex < 0) { si.SkyIndex = 0; fixedSky++; }
                 log.Add($"sky: {fixedSky} cluster(s) without a visible sky given the scenario's sky");
+                // attached sky: stock maps attach the sky to at least one cluster (Guardian: 1 of 26); when no cluster has it (Reflection
+                // with only its playable BSP kept, DropBsps.cs: the sky had been attached to the dropped outer city BSP) the sky
+                // never drew. With a single sky and nothing attached, it is attached to every cluster.
+                int attached = 0;
+                foreach (var zp in sc.ZoneSetPvs) if (zp.StructureBspPvs != null) foreach (var bp in zp.StructureBspPvs)
+                    if (bp.AttachedSkyIndices != null && bp.AttachedSkyIndices.All(x => x.SkyIndex < 0))
+                        foreach (var si in bp.AttachedSkyIndices) { si.SkyIndex = 0; attached++; }
+                if (attached > 0) log.Add($"sky: no cluster had the sky attached; attached to all {attached} clusters");
             }
             // scenario decals: Halo Online leaves "editing bound to bsp" at 255 (none); stock Halo 3 binds each decal to its BSP
             // (High Ground: 0). With one structure BSP every unbound decal is bound to it. (User play test 2026-11-23: decals

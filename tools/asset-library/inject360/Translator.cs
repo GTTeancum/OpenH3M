@@ -152,14 +152,21 @@ namespace Inject360
                                 // Offset of this shape's Havok header from the block start: index x element size + where the
                                 // header (its runtime code pointer) sits inside the element. Stock 360 phmo: 0x20, 0xA0, ...
                                 ulong v = s.Size == 8 ? BitConverter.ToUInt64(src.Data, so) : BitConverter.ToUInt32(src.Data, so);
-                                uint sHead = sf.Where(x => (x.Name ?? "").Trim() == "Runtime Code Pointer" && x.Offset < s.Offset).Select(x => x.Offset).DefaultIfEmpty(0u).Max();
-                                uint dHead = df.Where(x => (x.Name ?? "").Trim() == "Runtime Code Pointer" && x.Offset < d.Offset).Select(x => x.Offset).DefaultIfEmpty(0u).Max();
+                                // An offset names element idx and a header inside it (element start or a "Runtime Code Pointer"
+                                // field); the k-th header of the MCC element maps to the k-th header of the 360 element. Any
+                                // other value is not an offset and is copied as is: a phantom shape's user data is its phantom
+                                // index (Reflection's lift 2026-11-28: the 'out' phantom's 1 became 0xFFFFFFE8 and pushed
+                                // nothing; a box's second header 0x20 became 0x24924910). Checked against the same lift as
+                                // built by the H3EK -> 360 converter: boxes 0/32 and 176/208, phantom 1.
+                                var sHeads = new[] { 0u }.Concat(sf.Where(x => (x.Name ?? "").Trim() == "Runtime Code Pointer").Select(x => x.Offset)).Distinct().OrderBy(x => x).ToList();
+                                var dHeads = new[] { 0u }.Concat(df.Where(x => (x.Name ?? "").Trim() == "Runtime Code Pointer").Select(x => x.Offset)).Distinct().OrderBy(x => x).ToList();
+                                int k = sElem == 0 ? -1 : sHeads.IndexOf((uint)(v % sElem));
                                 if (v == 0) Put32(data, dof, 0);
+                                else if (k >= 0 && k < dHeads.Count) Put32(data, dof, (uint)(v / sElem * dElem + dHeads[k]));
                                 else
                                 {
-                                    ulong idx = (v - sHead) / sElem;
-                                    if ((v - sHead) % sElem != 0 && _reported.Add(path + "userdata")) Log.Add($"Havok user data {path}: 0x{v:X} is not index x size + header");
-                                    Put32(data, dof, (uint)(idx * dElem + dHead));
+                                    if (_reported.Add(path + "userdata")) Log.Add($"Havok user data {path}: 0x{v:X} is not an element header offset; copied as is");
+                                    Put32(data, dof, (uint)v);
                                 }
                             }
                             else Swap(src.Data, so, data, dof, Math.Min(s.Size, d.Size), d.Unit);

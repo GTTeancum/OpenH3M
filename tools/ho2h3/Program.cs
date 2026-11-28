@@ -63,6 +63,8 @@ namespace Ho2H3
                 case "reachpal": return ReachPalette.Run(args);
                 case "addlocale": return AddLocale.Run(args);
                 case "tags": return ListTags.Run(args);
+                case "swapprobe": return CollSwap.Probe(args);
+                case "phmoprobe": return CollSwap.PhmoProbe(args);
             }
             return 1;
         }

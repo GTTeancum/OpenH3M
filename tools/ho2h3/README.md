@@ -210,6 +210,15 @@ eferenceorge_world_palette.json, Forge World first, then every Reach MP map). O
   player actually falls; placed above a surface the player often stays where placed (camera = point + 0.72), and placed
   inside stacked pieces the player is pushed through. Sword Base (-116.687, 36.371): falls through four stacked walkway
   pieces (glass, sphere-only ramp, solid ramp, wall trim) to the floor at 22.0 in every build so far.
+- Physics model block alignment (Convert.cs), found 2026-11-28 on Void: stock Halo 3 caches put every physics-model
+  Rigid Bodies and Materials block on a 16-byte boundary; TagTool asks for 16 only on the Havok shape blocks, so 115 of
+  Void's 331 rigid-body blocks were 4, 8 or 12 bytes off. Halo 3 builds the body's centre of mass with an aligned
+  16-byte vector load, which rounds the address down: 4 bytes off, the centre became (mass, x, y), thousands of units
+  from the piece (Advanced Forge magnets searched empty space; the held-piece camera chased that point). Every block
+  of a physics model is now 16-byte aligned when converting. Maps built before this are repaired in place with
+  ReachPort phmoalign <map> (.local/asset-tools/src/Assembly/src/ReachPort/PhmoAlign.cs; allocates aligned meta,
+  copies the block, repoints it, re-seals checksums): Void_20261128_v3. The open "fresh Void build hangs on load" was
+  built without this fix; untested whether it is related.
 - Simulation definition table (SimTable.cs) - the Void Forge crash, fixed 2026-11-24: Forge creation resolves the item
   through the scenario's simulation definition table (a 12-bit index found by binary search over the 32-bit tag handles,
   comparator a - b: sub_82425660 -> sub_82105770 / sub_8234D568; decoded by sub_824256E0). Halo Online's scenarios convert
@@ -266,3 +275,22 @@ ho2h3 addr <360 map> <hex address>      tag whose data holds a guest address; "1
 ho2h3 physprobe <src> <phmo> phmo | <scnr> sandbox | <regex> bounds <group>   physics shapes, sandbox palettes, render bounds
 ho2h3 geomprobe <pak> <360 map> <sbsp> <mesh> [cluster]   source vs converted vertices, parts and indices
 ho2h3 objexport <360 map or pak> <folder> [name filter]  structure BSPs as OBJ for Blender (placed instances, materials)
+
+## Collision from the official tool (CollSwap.cs, user 2026-11-28)
+User: keep the good-looking ho2h3 Reflection and stage the collision fixes in it, rather than the full kit rebuild.
+- `HO2H3_COLLISION_DONOR="<sbsp name>|<donor 360 map>|<donor collision material list>"`: for that structure BSP the
+  converter takes the donor map's structure collision BSP and, for every placed-piece definition whose collidable
+  instances all match a donor instance (same name without prefixes, same transform), that donor definition's collision.
+  The donor is the H3EK-built Reflection (tools\reflection-rebuild, kit-out\zanzibar-r1.map, same Reach source and coordinates).
+  Material indices are mapped by shader file name (list from the H3EK tag: tool export-tag-to-xml); 16 of 95 Reach
+  names the Halo Online copy lacks map to the nearest name. Portals keep their planes (found by value or appended); the
+  leaf -> cluster table is rebuilt with the source tree as oracle (Reflection 030: 2 of 405204 check points differ);
+  surface -> triangle maps of swapped definitions are left empty, as the converted structure already has none. Ramps.cs
+  is not run for that BSP. Reflection 030: structure 19311 -> 19504 surfaces, 157 definitions swapped, 1 kept as converted.
+- `HO2H3_STOCK_DIR`: folder of stock 360 maps when the basis is a modified copy kept elsewhere (the stock lookup used to
+  read only the basis's own folder: moving the basis lost glass, water, garbage cans and the lift effect).
+- Map cfg `place efsc:<tag> x y z yaw` now places effect scenery (Placements.cs).
+- Pipeline: `.local\reflection-swap\build.sh <package>` (cfg reflection_swap.cfg = reflection.cfg + basis copy + lift/elevator
+  placements + Reach's duct effect removed; compaction, simulation-table order, payload with the guardian row, previews
+  of the earlier package, LIVE package). Lifts and elevator: tools\reflection-rebuild README.
+

@@ -2,7 +2,7 @@
 processes instead of one per CPU core. Mirrors the kit's calc_lm_farm_local.py step for step (same tool_fast
 commands, same order); only the worker count differs.
 
-Usage: bake.py <scenario> <bsp name> <quality> [--workers N] [--log path]
+Usage: bake.py <scenario> <bsp name> <quality> [--workers N] [--blob NAME (faux scratch folder; give concurrent bakes different names)] [--log path]
 quality: high, medium, low, direct_only, super_slow, draft, debug
 """
 import argparse, os, subprocess, sys, datetime
@@ -10,11 +10,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 KIT = ROOT / '.local/h3ek-source'
 p = argparse.ArgumentParser(); p.add_argument('scenario'); p.add_argument('bsp'); p.add_argument('quality')
-p.add_argument('--workers', type=int, default=4); p.add_argument('--light-group', default='all')
+p.add_argument('--workers', type=int, default=4); p.add_argument('--blob', default='111'); p.add_argument('--light-group', default='all')
 p.add_argument('--log', type=Path, default=ROOT / '.local/geometry-rebuild/bake.log')
 a = p.parse_args()
 env = os.environ.copy(); env['TEMP'] = env['TMP'] = str(KIT / 'temp')
-TOOL = str(KIT / 'tool_fast.exe'); BLOB_NAME = '111'; BLOB = 'faux\\' + BLOB_NAME
+TOOL = str(KIT / 'tool_fast.exe'); BLOB_NAME = a.blob; BLOB = 'faux\\' + BLOB_NAME
 a.log.parent.mkdir(parents=True, exist_ok=True); log = open(a.log, 'w', encoding='utf-8', errors='replace')
 start = datetime.datetime.now()
 NO_WINDOW = 0x08000000 | 0x00000040   # no window, idle priority (only spare CPU time)

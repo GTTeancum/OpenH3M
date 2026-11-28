@@ -26,7 +26,8 @@ def parse_jms(path):
     ver = nxt(); assert ver in ('8207', '8209', '8210')   # 8209: older render-data export (bushes); 8207: one-field xref paths
     for _ in range(int(nxt())): nxt(); nxt(); nxt(); nxt()                 # nodes
     mats = []
-    for _ in range(int(nxt())): mats.append(nxt()); nxt()                   # name, lighting/LOD line
+    lods = []
+    for _ in range(int(nxt())): mats.append(nxt()); lods.append(nxt())     # name, lighting/LOD line
     for _ in range(int(nxt())): nxt(); nxt(); nxt(); nxt(); nxt()           # markers
     for _ in range(int(nxt())):                                              # xref paths
         nxt()
@@ -42,6 +43,14 @@ def parse_jms(path):
     for _ in range(int(nxt())):
         m = int(nxt()); v = [int(x) for x in nxt().split()]
         tris.append((m, v))
+    # Keep the highest level of detail only (Headlong 2026-11-28: road cone / sign JMS hold L5 and L4 copies). A material
+    # line names its LOD as 'L1'..'L5'; materials without one are kept.
+    def lod(t):
+        w = [x for x in t.split() if len(x) == 2 and x[0] == 'L' and x[1] in '12345']
+        return int(w[0][1]) if w else None
+    have = [lod(t) for t in lods if lod(t) is not None]
+    if have:
+        top = max(have); tris = [(m, v) for m, v in tris if lod(lods[m]) in (None, top)]
     return mats, verts, tris
 
 
@@ -77,7 +86,10 @@ uid = 900000
 # Parent new instances to the level frame (the importer only takes nodes under it); its rotation is identity and
 # scale 1 (checked), so a child's local translation is world minus the frame's translation.
 frame_i = next(k for k in range(icount_i, len(L)) if L[k].startswith('"frame '))
-assert L[frame_i + 4].split() == ['0.0000000000', '0.0000000000', '0.0000000000', '1.0000000000'] and float(L[frame_i + 6]) == 1.0
+# ASS version 1 (Headlong, 2004) writes each scale as three values, version 2 as one
+ver1 = next(l.strip() for l in L if l.strip() and not l.startswith(';')) == '1'
+ONE = '\t'.join(['1.0000000000'] * 3) if ver1 else '1.0000000000'
+assert L[frame_i + 4].split() == ['0.0000000000', '0.0000000000', '0.0000000000', '1.0000000000'] and all(float(v) == 1.0 for v in L[frame_i + 6].split())
 frame_index = int(L[frame_i - 2].split()[-1])
 frame_t = [float(v) for v in L[frame_i + 5].split()]
 for tname, jms in types.items():
@@ -104,8 +116,8 @@ for tname, jms in types.items():
         q = quat(*(float(a) for a in r['rotation'].split(',')))
         uid += 1
         new_insts.append(['', f';INSTANCE {n_inst + len(new_insts)}', str(oi), f'"%{tname}_{j}"', str(uid), str(frame_index), '0',
-                          '\t'.join(f'{v:.10f}' for v in q), f'{x:.10f}\t{y:.10f}\t{z:.10f}', '1.0000000000',
-                          '0.0000000000\t0.0000000000\t0.0000000000\t1.0000000000', '0.0000000000\t0.0000000000\t0.0000000000', '1.0000000000'])
+                          '\t'.join(f'{v:.10f}' for v in q), f'{x:.10f}\t{y:.10f}\t{z:.10f}', ONE,
+                          '0.0000000000\t0.0000000000\t0.0000000000\t1.0000000000', '0.0000000000\t0.0000000000\t0.0000000000', ONE])
     print(f'{tname}: {len(rows)} placements, {len(verts)} vertices, {len(kept)} triangles')
 mat_block = []
 for k, n in enumerate(new_mats):

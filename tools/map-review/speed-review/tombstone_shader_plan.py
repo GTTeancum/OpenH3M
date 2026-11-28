@@ -40,6 +40,18 @@ TEMPLATES = {
     'two_alpha_env_illum':      [0, 0, 0, 0, 1, 1, 0, 3, 0, 0, 0, 0, 0],       # interior glass: as one_alpha_env (env + alpha blend)
     'tex_bump_plasma_one_channel_illum': [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],  # tech rack: plain self-illum; Halo 2's plasma pulse dropped
     'tex_bump_env_alpha_test_combined': [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],  # rebar debris: as tex_bump_alpha_test (cut-out)
+    # Headlong (2026-11-28); every option set below exists on the original disc (.local\headlong\disc-shader-opts.txt)
+    'tex_bump_env_illum_combined': [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],  # lit signs / tunnel trim: self-illum, env dropped
+    'tex_bump_env_illum':       [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],       # fluorescent fixture: self-illum, env dropped
+    'tex_bump_shiny':           [0, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],       # shiny metal stairs/panels: as tex_bump_env
+    'tex_bump_no_alpha':        [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],       # beach ground (far edge): plain bump
+    'tex_bump_detail_keep':     [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],       # loading-dock panel: plain bump + detail
+    'tex_bump_two_detail':      [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],       # first detail map only (detail_blend would blend by base alpha, unlike Halo 2)
+    'tex_alpha_test':           [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],       # antenna cluster cut-out, no bump
+    'decal_simple':             [0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0],       # painted sign decal: alpha blend
+    'illum_bloom':              [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],       # bridge marker lights: self-illum only (colour = emissive)
+    'tex_bump_one_change_color': [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],      # bus: plain bump, Halo 2 change colour dropped
+    'tex_bump_env_illum_3_channel_combined': [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],  # ad projector glow (no base map)
 }
 # Halo 2 parameter -> Halo 3 parameter (bitmaps)
 RENAME = {'base_map': 'base_map', 'detail_map': 'detail_map', 'secondary_detail_map': 'detail_map2',
@@ -107,6 +119,7 @@ for tag, e in inv.items():
         params.append({'name': 'height_scale', 'real': 0.0})   # parallax off (see TEMPLATES)
     if opts[6]:   # self-illumination: colour and strength from Halo 2's emissive values
         c = P.get('self_illum_color') or P.get('emissive_color')
+        if tpl == 'illum_bloom' and P.get('emissive_color'): c = P['emissive_color']   # Halo 2 tints its white map with this
         params.append({'name': 'self_illum_color', 'color': color(c['color']) if c and c.get('color') else [1, 1, 1]})
         # bloom template (stadium/wall lights) glows hard enough to bloom, as in Halo 2
         # Beaver Creek's Forerunner light panels (same template) burned out to flat white at 6 (survey 2026-11-24): 1.0

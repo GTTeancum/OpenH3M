@@ -57,6 +57,7 @@ namespace Ho2H3
                     g.CollisionGeometryShapeType = 2; g.Type = 2; g.DisableWelding = false; g.CollisionGeometryShapeKey = (ushort)i;
                     var bx = Box(d, x.Scale); if (bx != null) { var (bc, bh) = bx.Value; if (Math.Abs(g.AABB_Center.I - bc.I) + Math.Abs(g.AABB_Center.J - bc.J) + Math.Abs(g.AABB_Center.K - bc.K) + Math.Abs(g.AABB_Half_Extents.I - bh.I) + Math.Abs(g.AABB_Half_Extents.J - bh.J) + Math.Abs(g.AABB_Half_Extents.K - bh.K) > 1e-3) boxes++; g.AABB_Center = bc; g.AABB_Half_Extents = bh; }
                     if (bp.MoppBvTreeShape != null) bp.MoppBvTreeShape.Type = 27;
+                    if (DropBsps.Keep?.Length == 1) g.BspIndex = 0; else if (g.BspIndex >= 0) g.BspIndex = (sbyte)DropBsps.Map(g.BspIndex);   // structure BSP index after HO2H3_KEEP_BSPS
                 }
             }
             log.Add($"instance physics: {where}: {collidable} collidable instances; {changed} entries set to the stock shape values, {added} entries added, {boxes} shape boxes set from the definition's geometry (were zero or different)");

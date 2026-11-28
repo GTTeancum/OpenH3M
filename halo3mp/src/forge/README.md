@@ -1,6 +1,7 @@
 # Spartan Advanced Forge (clean-room)
 
-Advanced Forge editing for Forge Gulch (map 1730) and Force Cove (map 1731), written only from the
+Advanced Forge editing for Forge Gulch (map 1730), Force Cove (map 1731) and Void (map 1755, user
+2026-11-28), written only from the
 clean-room specification `tools/h4-forge/ADVANCED-FORGE.md` (sections in `tools/h4-forge/spec/`). It
 contains no Halo 4 program code, no Halo 4 data and no Halo 4 shaders or textures. Saved layouts are
 ordinary Halo 3 map variants: every editor value is transient and discarded on release.
@@ -55,6 +56,17 @@ rotation snap start off (spec).
   scenery and crate pieces with a table carry magnets. Weapons, vehicles etc. never do.
 - Only scenery/crate pieces use the Advanced Forge held lifecycle; weapons and vehicles keep stock
   Halo 3 movement (same scope as the previous implementation).
+- Void (user 2026-11-28): every Advanced Forge feature, and magnets on 97 of its 108 building pieces across
+  its Scenery, Teleporters and Goals menus (`extract_palettes.py` reads all three). 37 are the pieces it
+  shares with Gulch/Cove; 49 use spec tables through `VOID_NAMES` in the generator (Void object name ->
+  spec piece, e.g. ff_plat_2x2 -> "Block, 2x2"; each piece's model bounds equal the spec's "Our bounds"
+  within 0.01); 11 have no spec table and are derived from Void's own collision geometry by the spec 06
+  rules (`AUTHORED` in the generator, each with its measured basis): Block 1x1, Block 3x3 Tall, Block 4x4
+  Short, Block 5x5 Flat, Window, Door Double, Wall Corner, Ramp 2x2 Steep, Bridge Diagonal Small, Tunnel
+  Short, Platform Large. Every derived magnet is on the collision surface except the wall cap tops (0.075,
+  where the construction planes meet) and Platform Large's four pedestal feet (virtual mid-edge points 0.5
+  from the corner legs, as Bunker Stair #9). No magnets: rocks and the grid (U10), Sniper Nest and Glass
+  Sail (user decision, U10). Game markers and teleporters are not building pieces.
 - The installed Force Cove package holds only the 40 shared pieces; the 49 Cove-only pieces' tables
   are in source but unbound until a package containing them is installed.
 - Spec 06's user decision asks for re-deriving Arena Window #1/#15 and eight numerically checked
@@ -91,6 +103,10 @@ step is about 18 cm across and 2 cm vertically. `v3-stock-save` (Advanced Forge 
 on the same grid as `s7-walls`, so the rounding is Halo 3's, not ours; snapped seams can open by up
 to one step after a reload (user 2026-11-27: accepted, map bounds left as they are). The code writes
 nothing into the map variant itself (its writes are Halo 3 runtime fields after the variant block).
+
+Void (hidden `--build` runs, Void_20261128_v3): `y2-void-snap`/`y3-void-installed` (Bridge, Medium: two copies snap
+exactly 2.00 apart, installed game too), `m1-platform` (Platform, Large from the Teleporters menu: 4.00), `m6-window`
+(Window from the Goals menu: 2.00), `m7-block` (Block 2x2 through VOID_NAMES: 2.00).
 
 Diagnostic option `halo3mp_advanced_forge_test_offset=dx,dy,dz` (with
 `halo3mp_advanced_forge_trace`) places a grabbed piece beside the last dropped one.

@@ -21,6 +21,7 @@ while IFS= read -r line; do
   line=${line%$'\r'}; kind=${line%% *}; rest=${line#* }
   case "$kind" in
     remove) ARGS+=(--remove "$(echo "$rest" | sed 's/ *$//')");;
+    convert) ARGS+=(--extra-root "$(echo "$rest" | sed 's/ *$//')");;
     object) a=$(echo "${rest%%=*}" | sed 's/ *$//'); b=$(echo "${rest#*=}" | sed 's/^ *//'); ARGS+=(--substitute "$a=$b");;
     place) ARGS+=(--place "$(echo "$rest" | sed 's/ *$//')");;
     ramp_zone) ARGS+=(--ramp-zone "$(echo "$rest" | sed 's/ *$//')");;

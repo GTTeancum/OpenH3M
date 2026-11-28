@@ -281,6 +281,9 @@ class MetadataConverter:
                     r'mach:objects\gear\human\industrial\elongation_conveyor\elongation_conveyor': 0,
                     # Elongation (Halo 2 port) belt tread: gear like Last Resort's big_wheel (retail collision 0)
                     r'mach:levels\test\elongation\objects\belt_tread\belt_tread': 2,
+                    # Reflection elevator (Reach ivory_tower_elevator, gear; Reach collision response is
+                    # pause-until-crushed, the same 0 written here)
+                    r'mach:levels\test\reflection\objects\reflection_elevator\reflection_elevator': 2,
                     r'mach:objects\levels\solo\020_base\security_red_light\security_red_light': 2,
                 }
                 # Dune's U13 machines omit the same retail response/padding.

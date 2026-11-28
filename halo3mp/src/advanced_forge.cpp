@@ -1293,6 +1293,10 @@ void RunHeldStage(PPCContext& ctx,uint8_t* base,uint32_t player,uint32_t datum,u
       list.push_back(o);continue;}
      list.push_back(NativeMagnetObject(base,id));
     }
+    if(Tracing()&&(tick%30)==0){
+     unsigned tables=0;for(const auto& o:list)tables+=o.datum!=datum&&MagnetTableOf(base,o.datum)?1:0;
+     REXLOG_INFO("Advanced Forge nearby: tick {} centre {},{},{} radius {} found {} with magnets {}",tick,c[0],c[1],c[2],r,list.size(),tables);
+    }
     return list;
    };
    pair=forge::MagnetStep(e,mw,submission,snapped);

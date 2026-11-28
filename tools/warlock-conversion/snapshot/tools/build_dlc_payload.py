@@ -28,7 +28,11 @@ ADDITIONAL_MAPS = [('sandbox', 'forge_island', 'Force Cove', 1731),
                    ('zanzibar', 'relic', 'Relic', 1750),
                    ('zanzibar', 'tombstone', 'Tombstone', 1751),
                    ('zanzibar', 'beavercreek', 'Beaver Creek', 1758),
+                   # Headlong: straight Halo 2 port (H2EK -> H3EK), 2026-11-28; tools\headlong-port\README.md
+                   ('zanzibar', 'headlong', 'Headlong', 1760),
                    # ho2h3 (ElDewrito Reach mods / canvas), user 2026-11-24: deliver as DLC
+                   # Reflection: the ho2h3 conversion (guardian basis) with the H3EK-built collision swapped in (user
+                   # 2026-11-28, tools\ho2h3\CollSwap.cs); the kit-only rebuild (tools\reflection-rebuild) used zanzibar
                    ('guardian', 'reflection', 'Reflection', 1756),
                    ('isolation', 'sword_base', 'Sword Base', 1757),
                    ('sandbox', 'void', 'Void', 1755)]

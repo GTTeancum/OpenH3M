@@ -10,8 +10,8 @@ stops all map work; it continues only with the Advanced Forge clean-room specifi
 - Installed DLC: `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\<package file>` — the LIVE container
   files themselves, unchanged (no unpacked folders, no Headers). Saved Reach Forge layouts (CON containers):
   `content\B13EBABEBABEBABE\4D5307E6\00000001\` (B13EBABEBABEBABE = the PC port's offline profile ID).
-- Package files (console copies): `C:\Programming\GitHub\OpenH3M\.local\pc-port\packages\` — one current
-  package per map (AGENTS.md DLC rule). Downloads copies renamed in `C:\Users\smmel\Downloads\4D5307E6\00000002\`.
+- Package files (console copies): superseded 2026-11-28 — the only copy of each map is the installed one above
+  (AGENTS.md, one LIVE copy per map, staged with the game); the repo packages folder stays empty. Downloads copies renamed in `C:\Users\smmel\Downloads\4D5307E6\00000002\`.
 - Old bundle and old Sky Bridge set aside (not deleted): `C:\X360\ISOs\H3M\.local\OpenH3M-source\work\dlc\set-aside-20261124\`.
 - Package list with content IDs and sources: `tools/warlock-conversion/DLC-INSTALL.md` (its Beaver Creek,
   Reflection and Sword Base rows are superseded by the table below).
@@ -33,7 +33,7 @@ stops all map work; it continues only with the Advanced Forge clean-room specifi
 | Sky Bridge | SkyBridge_20261119_v1 | 1747 | stutter in open area (user) |
 | Sword Base | SwordBase_20261126_v3 | 1757 | renumbered from 1754 (clashed with Edge); content ID DBC248BF29BA04D049EB7A414A251B58263E3E22 |
 | Tombstone | Tombstone_20261121_v1 | 1751 | |
-| Void | Void_20261126_v2 | 1755 | -1 scenery crash (user) |
+| Void | Void_20261128_v3 | 1755 | Physics blocks realigned 2026-11-28 (v3; Advanced Forge enabled on Void). -1 scenery crash fixed 2026-11-28: Halo 3 Forge menus hold 64 items; pieces split over scenery/teleporters/goals. A fresh ho2h3 build of Void (2026-11-28 converter) hangs on load: not yet traced |
 
 The renumbered Beaver Creek / Reflection / Sword Base containers are installed, but the in-game check that they
 now appear (and load) was stopped unrun when map work was handed over: **not verified**.

@@ -29,9 +29,11 @@ namespace Ho2H3
             for (int i = 0; i < Math.Min(nb, refs.Count); i++)
                 if (refs[i]?.LightmapBspData != null) lbsp[i] = cache.Deserialize<ScenarioLightmapBspData>(stream, refs[i].LightmapBspData);
             sldt.Lightmaps = new List<ScenarioLightmapBspData>();
-            for (int i = 0; i < nb; i++)
+            var keep = DropBsps.Keep ?? Enumerable.Range(0, nb).ToArray();   // HO2H3_KEEP_BSPS (DropBsps.cs)
+            foreach (var i in keep)
             {
-                var l = lbsp[i] ?? new ScenarioLightmapBspData { BspIndex = (short)i, Geometry = new RenderGeometry() };
+                var l = lbsp[i] ?? new ScenarioLightmapBspData { Geometry = new RenderGeometry() };
+                l.BspIndex = (short)Array.IndexOf(keep, i);
                 sldt.Lightmaps.Add(l);
                 var sbspTag = scn.StructureBsps[i].StructureBsp;
                 if (lbsp[i]?.Geometry?.Meshes?.Count > 0 && sbspTag != null && convert.Any(t => t.Index == sbspTag.Index))

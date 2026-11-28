@@ -15,8 +15,8 @@ from verify_dlc_stfs import read_directory, data_block  # noqa: E402
 from cache_reader import Cache  # noqa: E402
 from string_ids import StringTable  # noqa: E402
 
-MAPS = {1730: ('ForgeGulch', 'forge_gulch.map'), 1731: ('ForceCove', 'forge_cove.map')}
-PALETTES = {0x20c: 'scenery', 0x218: 'teleporters'}   # Halo 3 scenario sandbox blocks
+MAPS = {1730: ('ForgeGulch', 'forge_gulch.map'), 1731: ('ForceCove', 'forge_cove.map'), 1755: ('Void', 'void.map')}
+PALETTES = {0x20c: 'scenery', 0x218: 'teleporters', 0x224: 'goal objects'}   # Halo 3 scenario sandbox blocks (Void splits its pieces over all three)
 content, work, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 work.mkdir(parents=True, exist_ok=True)
 result = {}

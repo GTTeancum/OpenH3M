@@ -16,8 +16,7 @@ namespace Ho2H3
 {
     public static class ForgePalette
     {
-        public static List<(string forg, string regex, string block)> Specs = new List<(string, string, string)>();
-        public static bool KeepStock;
+        public static List<(string forg, string regex, string block, bool keep)> Specs = new List<(string, string, string, bool)>();
         public static float Budget;
         // map cfg "forge_prices <json>" (ho2h3 reachpal output): price and maximum per object from a Reach Forge palette
         // (Void: Forge World's own). The first entry for an object wins, ordinary palettes before the "thorage" ones.
@@ -40,7 +39,7 @@ namespace Ho2H3
         // before the walk: the palette objects to convert
         public static IEnumerable<CachedTag> Roots(GameCache ho, Stream s, List<string> log)
         {
-            foreach (var (forg, regex, block) in Specs)
+            foreach (var (forg, regex, block, _) in Specs)
             {
                 var fg = ho.Deserialize<ForgeGlobalsDefinition>(s, ho.TagCache.GetTag(forg, "forg"));
                 var re = new Regex(regex, RegexOptions.IgnoreCase);
@@ -67,7 +66,8 @@ namespace Ho2H3
             {
                 var f = typeof(Scenario).GetField(block) ?? throw new ArgumentException("no scenario block " + block);
                 var list = new List<Scenario.SandboxObject>();
-                foreach (var e in KeepStock ? (List<Scenario.SandboxObject>)f.GetValue(bscn) ?? new List<Scenario.SandboxObject>() : new List<Scenario.SandboxObject>())
+                bool keepStock = Specs.Any(sp => sp.block == block && sp.keep);   // per block (Void 2026-11-28: teleporter/goal menus keep their stock items)
+                foreach (var e in keepStock ? (List<Scenario.SandboxObject>)f.GetValue(bscn) ?? new List<Scenario.SandboxObject>() : new List<Scenario.SandboxObject>())
                 {
                     if (e.Object == null) continue;
                     var st = stockTag(e.Object.Group.Tag + ":" + e.Object.Name);

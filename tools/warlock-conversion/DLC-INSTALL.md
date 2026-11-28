@@ -18,7 +18,8 @@ redirect into a work folder.
   the saved original). Checked by running the installed copy in place with no folder options: log shows user data
   `C:\X360\OpenH3M\content`, the map list shows the custom maps, Beaver Creek loaded; Documents unchanged.
 - `Documents\OpenH3M` holds only a `cache` folder from 2026-08-16 that predates this work; nothing of ours is there.
-- Package files (for a console): `C:\Programming\GitHub\OpenH3M\.local\pc-port\packages\`, one per map.
+- Package files (for a console): taken from the game folder above. Since 2026-11-28 (AGENTS.md, one LIVE copy per map,
+  staged with the game) the repo packages folder `C:\Programming\GitHub\OpenH3M\.local\pc-port\packages\` stays empty.
 - Set aside, not deleted: the old 11-map bundle (E3C2165...) and old Sky Bridge (C337EBA...) in
   `C:\X360\ISOs\H3M\.local\OpenH3M-source\work\dlc\set-aside-20261124\`.
 - Test runner: `run_pc_port.py --installed C:/X360/OpenH3M` runs an installed portable copy in place.
@@ -47,7 +48,7 @@ redirect into a work folder.
 | SkyBridge_20261119_v1 | 9A23C8B4FAC24082064FF40A08427BA25789DAD4 | repo (owner's console build; in progress: performance) |
 | SwordBase_20261126_v2 | 73F22A978F0286899A14781277E9B5DE5549BD76 | built here, compacted (map ID 1754) |
 | Tombstone_20261121_v1 | (built 2026-11-21 as Tombstone_test; ID not recorded) | repo |
-| Void_20261126_v2 | 6D6EB4F96D325E9A35AA5A6601A7616B38ACEB4C | built here, compacted (map ID 1755) |
+| Void_20261128_v3 | 946B32B222FDF9A0A4FB90C967C46ABA6DC812EF | v2 with every physics-model Rigid Bodies / Materials block moved onto a 16-byte boundary in place (ReachPort phmoalign: 234 of 662 blocks were off; the centre of mass had come out offset along X by the body's mass, breaking Advanced Forge magnets and the held-piece camera); replaces v2 (map ID 1755) |
 | Warlock_20261114_v1 | EE364859E0712D7DC5EDC2C6B0B3844A74176C46 | Downloads |
 
 Downloads (`C:\Users\smmel\Downloads\4D5307E6\00000002`): renamed to the same names; older duplicates of Forge Gulch,

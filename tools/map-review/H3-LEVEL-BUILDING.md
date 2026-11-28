@@ -409,6 +409,7 @@ pain spots). Tools: `speed-review/reduce_to_360.py` (look-alike material merge, 
 | Installed `SkyBridge_20261119_v1` | — | 38.5 / 33.6 / 32.1 | 1,987 / 2,430 / 2,872 |
 | `SkyBridge_20261127_v2` | pieces decimated to 34%, at most 2 materials each (broke two signs) | 40.1 / 39.3 / 33.9 | 1,653 / 2,161 / 3,006 |
 | `SkyBridge_20261127_v3` | visible geometry grouped into 64 render-only instances on a 24 wu grid, 40-material palette plus every non-plain shader; collision on invisible pieces | 40.2 / 36.9 / 37.7 | 2,126 / 2,625 / 3,021 |
+| `SkyBridge_20261127_v4` | pieces decimated to 15%, 2 plain materials each plus non-plain shaders; collision models added where missing | 39.9 / 39.2 / 35.5 | 1,647 / 2,170 / 3,098 |
 
 Findings:
 - Material symbols: tool.exe holds the table `%#?!@*$^-&=.;)><|~({}[` (Halo 2 order). The built structure confirms
@@ -427,3 +428,18 @@ Findings:
   (native resolution; `resolution_scale` is already 1), and every other frame the guest waits 20–28 ms on a
   4 KB resolve readback (`resolve-cache-miss`), so CPU and GPU time add instead of overlapping. 42 FPS needs
   about 21 ms of GPU work per frame.
+- v4 drew 40-45% fewer triangles per frame than v2 at every spot (274k / 336k / 493k against 454k / 578k / 866k)
+  with unchanged FPS and unchanged draw counts (measurement later found void, see v6 note; conclusion unproven). v4 also lost
+  the "technology" billboard and the red "terminal 02" sign (ordinary shaders carrying sign art, repainted by the
+  material cap), so the non-plain-shader protection is not enough.
+
+| v6 (2026-11-27) | v2 cut + one plain surface per piece + fade @64-48; signs/decals/screens untouched | 40.8 / 40.0 / 36.7 | 1,422 / 1,726 / 2,292 |
+
+v6 finding: signs correct (billboard and red "terminal 02" decal; decal sheets use the plain shader, so protection
+now also covers names with decal/screen/sign and the '=' / '[' symbols). Measured on a quiet machine (CPU 5-9% before
+the run) it is the fastest build: spot 3 +2.8 FPS over v2, spots 1-2 +0.7. Still 1-5 FPS short of 42.
+Measurement note: v4, v5 and a first v6 run (37.2 / 36.4 / 33.9) overlapped a stray drive-wide search pinning one CPU
+core (v5 also a Reflection test); those numbers are void. Check machine load, not only other game processes, before
+measuring.
+
+PC port readback stall (every other frame waits 20-28 ms on a 4 KB resolve): left unfixed by user decision 2026-11-28, so all Sky Bridge FPS numbers stay comparable.

@@ -2,6 +2,8 @@
 //   --substitute grp:name=name   stock Halo 3 tag for a Halo Online tag (weapons, equipment, props: map cfg)
 //   --skip grp                   group never converted (references cleared)
 //   --remove grp:name            tag left out (references cleared)
+//   --extra-root grp:name        package tag converted although nothing placed references it (e.g. shaders for an
+//                                object built elsewhere; map cfg "convert" lines)
 //   --salt file                  360 resource page salt
 // Walks the scenario's dependencies in the package and decides per tag:
 //   convert     package-owned, group exists in Halo 3, not a shader program: TagTool definition -> Halo 3 360 blocks
@@ -53,16 +55,17 @@ namespace Ho2H3
         public static int Run(string[] a)
         {
             string pak = a[1], scenario = a[2], basis = a[3], output = a[4], salt = null, basisScenario = null;
-            var subst = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); var groupSubst = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); var skip = new HashSet<string>(); var remove = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var subst = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); var groupSubst = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); var skip = new HashSet<string>(); var remove = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var extraRoots = new List<string>();
             for (int i = 5; i < a.Length; i++)
             {
                 if (a[i] == "--substitute") { var v = a[++i]; int e = v.IndexOf('='); subst[v.Substring(0, e)] = v.Substring(e + 1); }
                 else if (a[i] == "--skip") skip.Add(a[++i]);
                 else if (a[i] == "--remove") remove.Add(a[++i]);
+                else if (a[i] == "--extra-root") extraRoots.Add(a[++i]);
                 else if (a[i] == "--salt") salt = a[++i];
                 else if (a[i] == "--place") { var w = a[++i].Split(' ', StringSplitOptions.RemoveEmptyEntries); var ic = System.Globalization.CultureInfo.InvariantCulture; Placements.Extra.Add((w[0], double.Parse(w[1], ic), double.Parse(w[2], ic), double.Parse(w[3], ic), w.Length > 4 ? double.Parse(w[4], ic) : 0)); }
                 else if (a[i] == "--ramp-zone") { var z = a[++i].Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); Ramps.Zones.Add((z[0], z[1], z[2], z[3], z.Length > 4 ? z[4] : double.MinValue, z.Length > 5 ? z[5] : double.MaxValue)); }
-                else if (a[i] == "--forge-palette") { var w = a[++i].Split(';'); ForgePalette.Specs.Add((w[0].Trim(), w[1].Trim(), w[2].Trim())); if (w.Length > 3 && w[3].Trim() == "keep_stock") ForgePalette.KeepStock = true; }
+                else if (a[i] == "--forge-palette") { var w = a[++i].Split(';'); ForgePalette.Specs.Add((w[0].Trim(), w[1].Trim(), w[2].Trim(), w.Length > 3 && w[3].Trim() == "keep_stock")); }   // keep_stock per block (ForgePalette.cs)
                 else if (a[i] == "--basis-scenario") basisScenario = a[++i];
                 else if (a[i] == "--forge-prices") ForgePalette.LoadPrices(a[++i]);
                 else if (a[i] == "--forge-budget") ForgePalette.Budget = float.Parse(a[++i], System.Globalization.CultureInfo.InvariantCulture);
@@ -70,7 +73,8 @@ namespace Ho2H3
             }
             var log = new List<string>(); var unresolved = new List<string>();
             var cache = Program.OpenPak(pak); Program.SourcePath = pak; bool baseMode = !(cache is GameCacheModPackage);
-            var stockDir = Path.GetDirectoryName(Path.GetFullPath(basis));
+            // HO2H3_STOCK_DIR: folder of stock 360 maps when the basis is a modified copy kept elsewhere (Reflection 2026-11-28)
+            var stockDir = Environment.GetEnvironmentVariable("HO2H3_STOCK_DIR") is string sd && sd.Length > 0 ? sd : Path.GetDirectoryName(Path.GetFullPath(basis));
 
             // stock Halo 3 names: basis first, then every stock map
             var owner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); HashSet<string> h3Groups;
@@ -90,6 +94,12 @@ namespace Ho2H3
             var grafts = new List<(string donor, string key)>(); var datum = new Dictionary<int, BDatum>();
             var seen = new HashSet<int>(); var q = new Queue<CachedTag>(); q.Enqueue(root); var lbspTags = new List<CachedTag>();
             foreach (var r in Placements.Roots(cache, scenario, subst, owner, log)) q.Enqueue(r);
+            foreach (var k in extraRoots)
+            {
+                var g = k.Substring(0, k.IndexOf(':')).Trim(); var n = k.Substring(k.IndexOf(':') + 1).Trim();
+                var t = cache.TagCache.NonNull().FirstOrDefault(x => x.Group.Tag.ToString().Trim() == g && x.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
+                if (t == null) log.Add("extra root not in the package: " + k); else { q.Enqueue(t); log.Add("extra root " + k); }
+            }
             if (ForgePalette.Specs.Count > 0) using (var fs0 = Program.OpenStream(cache)) foreach (var r in ForgePalette.Roots(cache, fs0, log)) q.Enqueue(r);
             while (q.Count > 0)
             {
@@ -159,7 +169,7 @@ namespace Ho2H3
                     {
                         var def = preDefs.TryGetValue(t.Index, out var pd) ? pd : cache.Deserialize(stream, t);
                         shaders.ConvertAll(def, t);
-                        if (def is TagTool.Tags.Definitions.Scenario scn0 && t == root) { Placements.Add(cache, scn0, root.Name, subst, owner, shaders.StockTag, StockRef, log, unresolved); ForgePalette.Apply(cache, scn0, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, log); SimTable.Build(cache, scn0, convert, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, t => tagDatum(t).Value, log); }
+                        if (def is TagTool.Tags.Definitions.Scenario scn0 && t == root) { if (DropBsps.Keep != null) DropBsps.Apply(scn0, scn0.StructureBsps.Select(r => r.StructureBsp == null ? 0 : (cache.Deserialize<TagTool.Tags.Definitions.ScenarioStructureBsp>(stream, r.StructureBsp).Clusters?.Count ?? 0)).ToArray(), log); Placements.Add(cache, scn0, root.Name, subst, owner, shaders.StockTag, StockRef, log, unresolved); ForgePalette.Apply(cache, scn0, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, log); SimTable.Build(cache, scn0, convert, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, t => tagDatum(t).Value, log); }
                         resources.Prepare(t, def, tagDatum);
                         TagFixups.Apply(t, def, log);
                         // model object data (Forge's size and centre of an object): every stock Halo 3 Forge object's model has
@@ -184,6 +194,12 @@ namespace Ho2H3
                         }
                         var ctx = new H3Context(cache, tagDatum, resources.Pre);
                         ser.Serialize(ctx, def);
+                        // physics models: every block on a 16-byte boundary, as in stock Halo 3 caches (rigid bodies and
+                        // materials always are). Halo 3 loads a rigid body's centre of mass with an aligned 16-byte vector load,
+                        // which rounds a misaligned address down: 4 bytes off, the centre became (mass, x, y). TagTool asks
+                        // for 16 only on the Havok shape blocks (Void 2026-11-28: 115 of 331 rigid body blocks were off and
+                        // Advanced Forge's magnets and camera aimed thousands of units away).
+                        if (def is TagTool.Tags.Definitions.PhysicsModel) foreach (var b in ctx.Blocks) b.SuggestAlignment(16);
                         // container addresses: each tag's blocks keep their TagTool stream offsets inside a window of their
                         // own, sized to the tag (fixed 16 MB windows overflowed 32 bits past 240 tags and collided)
                         uint mainAddr = addrBase + (uint)ctx.MainBlock.StreamOffset;

@@ -19,6 +19,18 @@
   date. Record the content ID in the map's notes.
 - Keep only the current package of each map in the packages folder; delete the older ones once the new one is built.
 
+# One LIVE copy per map, staged with the game — user instruction, 2026-11-28
+
+Supersedes the packages-folder line above and, for packages only, the "inside this repository" retention line.
+- Each map has exactly one LIVE package, and it lives only in the game's DLC folder:
+  `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\`. No second copy anywhere: the repo packages folder
+  (`C:\Programming\GitHub\OpenH3M\.local\pc-port\packages\`) stays empty, and console copies are taken from the game folder.
+- A new build is staged there once it passes its PC-port checks (loads, and its walk/feature tests pass). Until then
+  it is a candidate inside that run's own folder in the repository, never in the packages folder.
+- Staging replaces the map's old package, which is deleted at once: no rollback copy, in the game folder or the repo.
+- Testing of a staged map runs the installed game in place (`run_pc_port.py --installed C:/X360/OpenH3M --skip-install`),
+  so what is tested is exactly what is staged.
+
 # Git workflow
 
 - User instruction, 2026-10-28: always work on and push to `main`.

@@ -23,6 +23,8 @@ SYMS = set('%#?!@*$^-&=.;)><|~({}[')
 p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('dst'); p.add_argument('--materials', required=True)
 p.add_argument('--keep', type=float, default=0.34); p.add_argument('--max-materials', type=int, default=2)
 p.add_argument('--small', type=int, default=150); p.add_argument('--all', action='store_true', help='reduce every piece (collision comes from elsewhere, e.g. merge_into_structure.py)'); p.add_argument('--report', default=None)
+p.add_argument('--fade', default=None, help="'start-end' screen-pixel fade for every placed piece (Microsoft Learn, H3 "
+               "instance '@start-end'); default: custom fades removed, scenario/engine default applies")
 a = p.parse_args()
 
 def symbols(name):
@@ -51,7 +53,11 @@ has_coll = {by_uid[n.parent].obj for n in A['insts'] if n.name.startswith('"@') 
 if a.all: has_coll = set(used)
 def plain(i):
     d = (info.get(i) or {}).get('definition') or ''
-    return d.endswith(r'shaders\shader') and not set(symbols(mats[i][0])) & set('#?')
+    # decal sheets (the red "terminal 02" sign, sbr_decals_*) use the plain shader: protect them by name and by the
+    # overlay symbols '=' / '[' they carry (v5, 2026-11-27: repainted with the wall they sit on)
+    n = mats[i][0].lower(); base = ((info.get(i) or {}).get('bitmaps') or {}).get('base_map') or ''
+    if any(k in n or k in base for k in ('decal', 'screen', 'sign')): return False
+    return d.endswith(r'shaders\shader') and not set(symbols(mats[i][0])) & set('#?=[')
 def variant(i, s):                     # material i with symbol s added to its name symbols
     words = mats[i][0].strip('"').split(' '); k = 1 if len(words) >= 2 else 0
     if s in symbols(mats[i][0]): return i
@@ -59,20 +65,24 @@ def variant(i, s):                     # material i with symbol s added to its n
     for j, m in enumerate(mats):
         if m[0] == name: return j
     mats.append([name, mats[i][1], list(mats[i][2])]); return len(mats) - 1
-jobs = {}; plan = {}
+jobs = {}; plan = {}; keep_prot = {}
 for o in used:
     ob = A['objs'][o]; t = np.array(ob.tris)
     rm = np.array([rep[m] if m >= 0 else m for m in t[:, 0]])
-    count = collections.Counter(rm.tolist())
-    # signs, holograms, lights, glass (non-plain or transparent shaders) always keep their own material
-    top = [m for m, _ in count.most_common() if m < 0 or not plain(m)][:8]
-    top += [m for m, _ in count.most_common() if m >= 0 and plain(m)][:a.max_materials]
-    big = [m for m, _ in count.most_common() if m >= 0 and plain(m)]
-    rm = np.where(np.isin(rm, top), rm, big[0] if big else top[0])
-    slots = sorted(set(rm.tolist())); slot = {m: s for s, m in enumerate(slots)}
-    ratio = 1.0 if len(t) <= a.small else max(a.keep, a.small / len(t))
-    uv = np.array([[float(x) for x in (u[0].split() if u else ['0', '0'])][:2] for u in ob.uvs])
-    jobs[o] = (ob.pos, uv, t[:, 1:4], np.array([slot[m] for m in rm]), ratio); plan[o] = slots
+    # signs, holograms, lights, glass (non-plain or transparent shaders) keep their material AND their exact
+    # triangles: decimation collapsed the small stacked overlay quads of the signs (v4, 2026-11-27)
+    prot = np.array([m >= 0 and not plain(m) for m in rm], bool)
+    keep_prot[o] = [(int(m), int(tt[1]), int(tt[2]), int(tt[3])) for m, tt, pr in zip(rm, t, prot) if pr]
+    rp, tp = rm[~prot], t[~prot]
+    slots = []
+    if len(tp):
+        count = collections.Counter(rp.tolist()); top = [m for m, _ in count.most_common(a.max_materials)]
+        rp = np.where(np.isin(rp, top), rp, top[0])
+        slots = sorted(set(rp.tolist())); slot = {m: k for k, m in enumerate(slots)}
+        ratio = 1.0 if len(tp) <= a.small else max(a.keep, a.small / len(tp))
+        uv = np.array([[float(x) for x in (u[0].split() if u else ['0', '0'])][:2] for u in ob.uvs])
+        jobs[o] = (ob.pos, uv, tp[:, 1:4], np.array([slot[m] for m in rp]), ratio)
+    plan[o] = slots
 
 tmp = Path(tempfile.mkdtemp(dir=Path(a.dst).parent))
 z = {}
@@ -84,7 +94,7 @@ subprocess.run([BLENDER, '--background', '--factory-startup', '--python', str(Pa
 R = np.load(tmp / 'out.npz')
 
 rep_out = collections.Counter()
-coll_obj = {}; tris_orig = {}
+coll_obj = {}; tris_orig = {}; mark_ro = set()
 for o in used:
     ob = A['objs'][o]
     rep_out['render_tris_before'] += len(ob.tris)
@@ -96,14 +106,23 @@ for o in used:
             col = copy.copy(ob); col.pos, col.nrm, col.col = ob.pos.copy(), ob.nrm.copy(), ob.col.copy()
             col.infl, col.uvs, col.tris = list(ob.infl), list(ob.uvs), keep_t
             A['objs'].append(col); coll_obj[o] = len(A['objs']) - 1
-            plan[o] = [variant(m, '!') if m >= 0 else m for m in plan[o]]
-    np_, nn, nu, nt, nm = R[f'p{o}'], R[f'n{o}'], R[f'u{o}'], R[f't{o}'], R[f'm{o}']
+            mark_ro.add(o)
     slots = plan[o]
-    ob.pos, ob.nrm, ob.col = np_.astype(float), nn.astype(float), np.zeros((len(np_), 3))
-    ob.infl = [[] for _ in range(len(np_))]
-    ob.uvs = [[f'{u:.10f}\t{v:.10f}\t0.0000000000'] for u, v in nu]
-    ob.tris = [(slots[s], int(x), int(y), int(w)) for s, (x, y, w) in zip(nm, nt)]
-    rep_out['definitions'] += 1; rep_out['render_tris_after'] += len(ob.tris); rep_out['render_parts_after'] += len(slots)
+    if o in jobs:
+        np_, nn, nu, nt, nm = R[f'p{o}'], R[f'n{o}'], R[f'u{o}'], R[f't{o}'], R[f'm{o}']
+    else:
+        np_, nn, nu, nt, nm = np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 2)), np.zeros((0, 3), int), np.zeros(0, int)
+    pv = sorted({v for tt in keep_prot[o] for v in tt[1:]}); pmap = {v: len(np_) + k for k, v in enumerate(pv)}
+    old_uvs = ob.uvs
+    ob.pos = np.vstack([np_.astype(float), ob.pos[pv]]); ob.nrm = np.vstack([nn.astype(float), ob.nrm[pv]])
+    ob.col = np.zeros((len(ob.pos), 3)); ob.infl = [[] for _ in range(len(ob.pos))]
+    ob.uvs = [[f'{u:.10f}\t{v:.10f}\t0.0000000000'] for u, v in nu] + [old_uvs[v] for v in pv]
+    ob.tris = [(slots[k], int(x), int(y), int(w)) for k, (x, y, w) in zip(nm, nt)]
+    ob.tris += [(m, pmap[x], pmap[y], pmap[w]) for m, x, y, w in keep_prot[o]]
+    if o in mark_ro:                   # visible mesh of a piece that now has a collision model: render only
+        ob.tris = [(variant(m, '!') if m >= 0 else m, x, y, w) for m, x, y, w in ob.tris]
+    plan[o] = sorted({tt[0] for tt in ob.tris})
+    rep_out['definitions'] += 1; rep_out['render_tris_after'] += len(ob.tris); rep_out['render_parts_after'] += len(plan[o])
 R.close()
 
 uid = max(n.uid for n in A['insts']) + 1; done = set(); new = []
@@ -113,6 +132,7 @@ for n in A['insts']:
         rep_out['placed_tris_before'] += tris_orig[n.obj]; rep_out['placed_tris_after'] += len(A['objs'][n.obj].tris)
         rep_out['placed_parts_after'] += len(plan[n.obj])
         n.name = re.sub(r'@\d+-\d+(?=")', '', n.name)
+        if a.fade: n.name = n.name[:-1] + '@' + a.fade + '"'   # after any '(N)', as in "%!sbr_fasad_01(2)@6-5"
         if n.obj in coll_obj and n.obj not in done:
             done.add(n.obj)
             base = re.sub(r'^%[?!>\-]*', '', n.name.strip('"')); base = re.sub(r'\(\d+\)$', '', base)

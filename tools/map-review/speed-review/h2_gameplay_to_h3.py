@@ -33,6 +33,12 @@ H2_TO_H3_ITEM = {
     'plasma_grenades': ('equipment', r'objects\weapons\grenade\plasma_grenade\plasma_grenade.equipment'),
     'powerup_super_shield': ('equipment', r'objects\multi\powerups\powerup_blue\powerup_blue.equipment'),   # overshield
     'powerup_invisibility': ('equipment', r'objects\multi\powerups\powerup_yellow\powerup_yellow.equipment'),   # camo
+    # vehicles (Headlong, 2026-11-28): stock Halo 3 multiplayer vehicles as placed on stock Last Resort / Valhalla
+    'warthog': ('vehicle', r'objects\vehicles\warthog\warthog.vehicle'),
+    'warthog_gauss': ('vehicle', r'objects\vehicles\warthog\warthog_gauss.vehicle'),
+    'ghost': ('vehicle', r'objects\vehicles\ghost\ghost.vehicle'),
+    'banshee': ('vehicle', r'objects\vehicles\banshee\banshee.vehicle'),
+    'h_turret_ap': ('vehicle', r'objects\weapons\turret\machinegun_turret\machinegun_turret.vehicle'),   # Halo 2 AP turret
 }
 FLAG_TO_H3 = {   # Halo 2 netgame flag type -> stock Halo 3 crate
     'CTF flag spawn': r'objects\multi\ctf\ctf_flag_spawn_point.crate',
@@ -81,7 +87,7 @@ def main():
             ops.append({'op': 'set', 'tag': T, 'field': 'Block:%s palette[%d]/name' % (kind, i), 'value': tag})
         return pal[key]
     def place(kind, tag, pos, yaw=0.0, team='neutral', spawn_time=0, order=0, radius=None, channel=None, otype=None):
-        blk = {'scenery': 'scenery', 'crate': 'crates', 'weapon': 'weapons', 'equipment': 'equipment'}[kind]
+        blk = {'scenery': 'scenery', 'crate': 'crates', 'weapon': 'weapons', 'equipment': 'equipment', 'vehicle': 'vehicles'}[kind]
         p = palette(kind, tag); i = count.get(blk, 0); count[blk] = i + 1; uid[0] += 1
         b = 'Block:%s[%d]/' % (blk, i); o = b + 'Struct:object data[0]/'; m = b + 'Struct:multiplayer data[0]/'
         ops.append({'op': 'add', 'tag': T, 'block': 'Block:' + blk, 'count': 1})

@@ -99,7 +99,7 @@ namespace Ho2H3
                 string ek = extraKeys.TryGetValue(ti, out var ekv) ? ekv : null;
                 var hoTag = ek == null && ti >= 0 && ti < ho.TagCache.Count ? ho.TagCache.GetTag(ti) : null;
                 string g = ek != null ? ek.Substring(0, 4) : hoTag?.Group.Tag.ToString();
-                if ((hoTag == null && ek == null) || !(g == "scen" || g == "bloc" || g == "mach" || g == "ctrl" || g == "weap" || g == "eqip" || g == "vehi")) { skipped++; unresolved.Add($"object layout: entry for tag {ti} ({(hoTag == null ? "not in the package" : g + ":" + hoTag.Name)}) left out"); continue; }
+                if ((hoTag == null && ek == null) || !(g == "scen" || g == "bloc" || g == "mach" || g == "ctrl" || g == "efsc" || g == "weap" || g == "eqip" || g == "vehi")) { skipped++; unresolved.Add($"object layout: entry for tag {ti} ({(hoTag == null ? "not in the package" : g + ":" + hoTag.Name)}) left out"); continue; }
                 string key = ek ?? g + ":" + hoTag.Name;
                 if (subst.TryGetValue(key, out var s)) key = s.Contains(":") ? s : g + ":" + s;
                 var t = owner.ContainsKey(key) ? stockTag(key) : null;
@@ -144,6 +144,8 @@ namespace Ho2H3
                     case "eqip": { var si = new EquipmentInstance { Multiplayer = mp }; Common(si, Palette(scn.EquipmentPalette, t), "Equipment"); scn.Equipment.Add(si); break; }
                     case "mach": { var si = new MachineInstance { PowerGroup = -1, PositionGroup = -1, Multiplayer = mp, PathfindingReferences = new List<MachineInstance.PathfindingReference>() }; Common(si, Palette(scn.MachinePalette, t), "Machine"); scn.Machines.Add(si); break; }
                     case "ctrl": { var si = new ControlInstance { PowerGroup = -1, PositionGroup = -1, Multiplayer = mp }; Common(si, Palette(scn.ControlPalette, t), "Control"); scn.Controls.Add(si); break; }
+                    // effect scenery (cfg "place efsc:..." lines, e.g. Reflection's stock Halo 3 lift effects; user 2026-11-28)
+                    case "efsc": { scn.EffectScenery ??= new List<Scenario.EffectSceneryInstance>(); scn.EffectSceneryPalette ??= new List<Scenario.ScenarioPaletteEntry>(); var si = new EffectSceneryInstance(); Common(si, Palette(scn.EffectSceneryPalette, t), "EffectScenery"); si.PlacementFlags = new ObjectPlacementFlags(); scn.EffectScenery.Add(si); break; }
                     case "vehi": { var si = new VehicleInstance { Multiplayer = mp }; Common(si, Palette(scn.VehiclePalette, t), "Vehicle"); scn.Vehicles.Add(si); break; }
                 }
                 added++; counts[key] = counts.TryGetValue(key, out var n) ? n + 1 : 1;
