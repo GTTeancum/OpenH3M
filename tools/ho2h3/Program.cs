@@ -69,6 +69,7 @@ namespace Ho2H3
                 case "animprobe": return ShaderProbe.Anim(args);
                 case "bitmprobe": return ShaderProbe.Bitm(args);
                 case "lmprobe": return LightmapProbe.Run(args);
+                case "partprobe": return PartProbe.Run(args);
             }
             return 1;
         }

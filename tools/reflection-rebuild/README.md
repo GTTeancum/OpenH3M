@@ -88,8 +88,8 @@ Open: elevator and lift materials are grey placeholders; Reach's elevator sounds
 ## Staged (2026-11-28): the good copy with this collision
 
 User 2026-11-28: keep the good-looking ho2h3 Reflection and put the collision fixes into it instead of finishing this
-rebuild. Installed: `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\Reflection_20261129_v3` (content ID
-7A3734F196C70F773B24646998767D6E2E4EAF4A, map ID 1756, guardian basis), replacing 20261129_v2 (463E27C9...), v1 (AF456ED5...), v15 (39602FDA...), v13 (01C02A70...) and v5 (29CD00A0...), which replaced this
+rebuild. Installed: `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\Reflection_20261129_v4` (content ID
+F30119F8673BD6EC84577095E11D987E73FAEC23, map ID 1756, guardian basis), replacing 20261129_v3 (7A3734F1...), v2 (463E27C9...), v1 (AF456ED5...), v15 (39602FDA...), v13 (01C02A70...) and v5 (29CD00A0...), which replaced this
 rebuild's Reflection_20261127_v8.
 v2 (same map as v1) has Bungie's own Reflection preview from the Reach 360 game (maps\images\m_52_ivory_tower.blf)
 instead of an in-game capture with the weapon in view (user 2026-11-28).
@@ -109,6 +109,16 @@ instead of an in-game capture with the weapon in view (user 2026-11-28).
   (5 sounds, 20 events on four audio markers) written into the H3 animation graph (`elevator_sounds.py`); the sound data
   copied unchanged from the Reach 360 map by Inject360 --sound-donor. Ride re-tested (243.0 -> 247.5, landing); surfaces
   checked on screenshots; sound not heard by me (no audio check in the test runs).
+- 2026-11-29, fourth pass (user on v3: "why are the buildings down so low?" - Halo 2 shows them a little taller than
+  the playable area):
+  - A Halo 3 sky is scenery fixed in the world, not drawn around the camera. The model had been built around the
+    world origin while Reflection's rooms are at about (-27,-178,246), so the player looked down on the skyline from
+    246 units above its centre (and this, not a near clip, is why the x1.8 skyline of v15 was "not drawn").
+    `make_h2_sky.py` now moves the whole model to REFLECTION_CENTRE and uses skyline scale x1.3 (near Halo 2's true
+    size): towers 32-91 units out, tops at z 282 (rooms reach about 260), cloud sheet at 230, fade sheets 236-143.
+  - Views on the candidate staged as v4: west and east windows show tall towers with panel seams and sky between;
+    look-down from the west window shows the fade. NOT re-run on this build (the user took the game to check it):
+    shadow spot, movement tests, installed copy in place. Only the sky model changed since v3, which passed them.
 - 2026-11-29, third pass (user on v2: "still needs the correct fade" - the towers met the cloud floor at a hard edge):
   - `make_h2_sky.py` adds 32 horizontal cloud-coloured sheets under the camera (40 to 381 units down, each 9% opaque,
     soft-edged `fog_layer` bitmap): the deeper a point on a tower, the more sheets between it and the eye. 12 sheets
@@ -217,6 +227,53 @@ eflection-swap\h2sky\shader-inventory.json).
     atrium windows show Halo 2's sky through clear glass (screenshots).
 - Open: BSPs 000/001 keep the converter's ramps
   (no H3EK build of them); not tested on the Xbox 360.
+
+## Blast-mark / bullet-mark squares (2026-11-29..30): a PC-port rendering fault, not map data
+
+User report: explosion and bullet marks draw as bright straight-edged squares on converted maps ("all surfaces"), not on
+stock maps (Last Resort, brute shot and rockets). Outcome: the map data is not at fault; nothing in the conversion was
+changed for it, and Reflection_20261129_v4 stays staged.
+
+- Cause: the PC port (`C:\Programming\GitHub\OpenH3M\halo3mp\src\halo3mp_app.h`, OnPreSetup) forces
+  `gamma_render_target_as_unorm16=false` ("the 16-bit host representation washes Halo 3's gamma render targets to white
+  on RTV"). Halo 3's albedo buffer is a k_8_8_8_8_GAMMA target; in the 8-bit path the port converts each pixel shader
+  output to PWL gamma and lets the host blend in gamma space (the console blends such targets in linear space). Decals
+  are blended into that buffer raw. A double-multiply decal (template `_x_4_...`) writes its neutral 0.5, which becomes
+  0.753, so the blend 2*src*dst multiplies the albedo by 1.5 across the whole decal quad: R/G clip to 255 and the
+  surface detail goes flat ("card"). Multiply decals (neutral 1.0) and alpha-blend decals (neutral alpha 0) keep their
+  edges, which is why scorches and wood bullet holes have no square.
+- Measured (RenderDoc frame of Reflection v4 in the installed Spartan.exe, fresh grenade on the top-floor wood):
+  double-multiply draw `DstCol*src + SrcCol*dst`, system flags 0x7d8 (ConvertColor0ToGamma set), texture
+  impact_*_explosion 256x256 DXN, fetch sign unsigned; albedo before -> after at the quad edge 255,194,86 -> 255,255,127
+  (x1.48), centre x0.8. Stock Guardian frame: same shader hashes (b66e5312.. / d59881d6..), same flags, same fetch
+  format. Stock Valhalla, rifle burst into the ground (tough_terrain -> double-multiply bullet decal): the same bright
+  square (`C:\Programming\GitHub\OpenH3M\.local\reflection-swap\decal-evidence\stock_valhalla_bullets_in_ground.png`).
+- Stock Guardian, one frag grenade on the metal floor by the first doorway, same view with and without the grenade:
+  the same pale straight-edged square with the scorch inside
+  (`C:\Programming\GitHub\OpenH3M\.local\reflection-swap\decal-evidence\stock_guardian_grenade_top_without_bottom_with.png`).
+  Earlier "stock Guardian is clean" notes in this investigation were invalid: the grenade's marks were out of view.
+- Which hits show it depends on the surface's global material. Bullets are double-multiply on brittle, default, hard,
+  hard_terrain_ice, soft, soft_terrain_snow, tough_terrain; alpha blend or pre-multiplied on hard_metal,
+  hard_metal_thin, hard_terrain_concrete, tough_organic_wood, tough_terrain_mud. Explosions add a double-multiply decal
+  on hard_metal(_thin), hard_terrain, tough_terrain, snow, sand. Stock Guardian is 49 of 69 hard_metal_solid_for (bullets
+  clean, grenades square). Reflection's surfaces are typed specifically, not generically (of 100: 10
+  tough_terrain_woodfloor, 10 brittle_glass_thick, 9 hard_metal_solid, 8 hard_terrain_stone, 7 hard_terrain_concrete, ...,
+  one plain "hard" wall); its wood floors are a terrain subtype, so bullets there lay the double-multiply kind.
+- Ruled out with data: decal systems, `rmdf shaders\decal`, decal templates and bitmap tags identical to stock; resource
+  control data identical for all 1034 shared bitmaps; both data pages of the decal bitmaps reachable and byte-identical;
+  blend states correct (the scorch is drawn multiply); specular-mask source (59 materials switched, no change).
+- Not the cause but observed: in Reflection the decal bitmaps are bound without their full-resolution level
+  (mip_min_level 1, base address = mip address); in stock Guardian with it. Not followed up.
+- PARKED (user, 2026-11-30) until tested on an actual Xbox 360. The user saw no squares with a brute shot and a rocket
+  launcher on multiple stock maps; those weapons were not tested in this investigation (frag grenade on Guardian and
+  rifle on Valhalla were), so that difference is open. No port change is to be made before the console result.
+- If the port is confirmed as the cause, the fix belongs there: make blending on gamma targets linear (repair the unorm16 path, or correct multiply-type
+  blends in the 8-bit path). Untested: a run with `--gamma_render_target_as_unorm16=true` played at full speed but the
+  guest-output capture wrote no pictures. Not checked on the Xbox 360 (expected clean there).
+- Method (reusable): `C:\Programming\GitHub\OpenH3M\.local\reflection-swap\rdoc\` holds the unattended RenderDoc rig
+  (run_pc_port_rdoc.py --rdoc, trigger.py, analyze.py, all on the hidden desktop). A full guest frame is only captured
+  with `--d3d12_submit_on_primary_buffer_end=false`, and then in roughly one capture out of three; texture contents are
+  not stored (bindless), so read values from target dumps and constant buffers.
 
 ## Open
 

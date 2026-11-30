@@ -28,12 +28,22 @@ SKY_SCALE = 2.45
 # game; x72 (2026-11-29 v1) it was drawn, but far below the bowl's surface, so the bowl cut the buildings off just
 # under the horizon and the cloud sheet was never seen (user: "fade at the bottom to just clouds is nonexistent").
 # x12: buildings 300-840 units, cloud sheet 271 under the camera, all above the bowl (370 down at the sheet's edge).
-SKYLINE_SCALE = 12.0
+SKYLINE_SCALE = 1.3
+# 2026-11-29 correction of the paragraph above: a Halo 3 sky is NOT drawn around the camera. It is scenery fixed in the
+# world, and this model had been built around the world origin while Reflection's rooms are at about (-27,-178,246).
+# So every earlier scale was seen from 246 units above the skyline's centre and 180 to one side: at x1.8 the towers
+# were far below the windows (v15, "not drawn"); at x12/x72 the player looked down on their tops (user: "why are the
+# buildings down so low?", Halo 2 shows them a little taller than the playable area). The whole model is now moved to
+# Reflection's centre (REFLECTION_CENTRE; Halo 2's building centre maps onto it) and the skyline is near Halo 2's true
+# size: x1.3 (Reflection's building is about 1.2x Ivory Tower's footprint), towers 32-91 units out, tops 36 above
+# the centre, the cloud sheet 29 below it. With the model fixed in the world the view also shifts as the player moves,
+# as in Halo 2.
+REFLECTION_CENTRE = (-27.2, -178.0, 246.0)
 # Fade of the buildings into the cloud floor (user 2026-11-29: "still needs the correct fade"; in Halo 2 the towers
 # sink gradually into bright cloud, here they met the bowl at a hard edge). A stack of horizontal cloud-coloured sheets
 # under the camera, each 9% opaque (fog_layer bitmap, soft-edged): the deeper a point on a tower, the more sheets lie
 # between it and the eye. Depths in units (this file's coordinates are units x 100), radius beyond the farthest tower.
-FOG_DEPTHS = [-40 - 11 * i for i in range(32)]; FOG_RADIUS = 2600.0   # 12 sheets at 20% showed as steps on the towers
+FOG_DEPTHS = [-10 - 3 * i for i in range(32)]; FOG_RADIUS = 400.0   # below the centre: 10 to 103 units down, past the towers' bases   # 12 sheets at 20% showed as steps on the towers
 # Halo 2's sun (cyclotron.sky lights: direction yaw 150, pitch 40 degrees). Each skyline face takes the sun-facing or
 # the shaded version of its material (bake_h2_prelit.py): Halo 2 lights these faces through its lightmap.
 import math
@@ -150,6 +160,9 @@ def main():
             verts.append(('%.6f	%.6f	%.6f' % (x, y, z * 100.0), '0.000000	0.000000	1.000000', [('0', '1.0')], ['%.6f	%.6f' % (u, v)]))
         tris.append((fog, '%d	%d	%d' % (base, base + 1, base + 2))); tris.append((fog, '%d	%d	%d' % (base, base + 2, base + 3)))
     taken['fog_layer'] = 2 * len(FOG_DEPTHS)
+    # everything (Halo 2 sky layers, skyline, fade sheets) moves to Reflection's centre
+    off = [c * 100.0 for c in REFLECTION_CENTRE]
+    verts = [('	'.join('%.6f' % (float(c) + o) for c, o in zip(p.split(), off)), n, infl, uvs) for p, n, infl, uvs in verts]
     L = [';### VERSION ###', version, '', ';### NODES ###', str(len(nodes))]
     for n in nodes: L += n
     L += ['', ';### MATERIALS ###', str(len(names))]

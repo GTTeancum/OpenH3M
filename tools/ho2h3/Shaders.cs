@@ -82,6 +82,7 @@ namespace Ho2H3
         public static Dictionary<string, string> TemplateFor = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // map cfg `reach_material_model <Halo 3 option>`: target for Reach-only material models (default: none, diffuse_only)
         public static string ReachMaterialModel;
+        public static bool SpecMaskFromTexture = Environment.GetEnvironmentVariable("HO2H3_SPECMASK_TEXTURE") == "1";
         public static List<(string shader, string from, string to)> AnimRetarget = new List<(string, string, string)>();
         public static List<(string shader, string param, float factor)> RealScale = new List<(string, string, float)>();
         public int ReachModelMapped;
@@ -114,7 +115,7 @@ namespace Ho2H3
                 }
                 if (rd.def == null || !_templates.TryGetValue(type, out var cands)) { _log.Add($"shader: no stock Halo 3 {type} definition/templates ({where})"); Failed++; Clear(rm); return; }
                 var cats = rd.def.Categories;
-                var want = new int[cats.Count]; var catNames = new string[cats.Count];
+                var want = new int[cats.Count]; var catNames = new string[cats.Count]; bool specMaskSwitched = false;
                 for (int i = 0; i < cats.Count; i++)
                 {
                     catNames[i] = rd.c.StringTable.GetString(cats[i].Name);
@@ -134,6 +135,14 @@ namespace Ho2H3
                     int k = cats[i].ShaderOptions.FindIndex(o => rd.c.StringTable.GetString(o.Name) == on);
                     if (k < 0) { k = 0; _log.Add($"shader: {type} {catNames[i]}\\{on} has no Halo 3 option; using {rd.c.StringTable.GetString(cats[i].ShaderOptions.Count > 0 ? cats[i].ShaderOptions[0].Name : TagTool.Common.StringId.Invalid)} ({where})"); }
                     want[i] = k;
+                    // HO2H3_SPECMASK_TEXTURE=1 (decal-card A/B, 2026-11-29): a mask read "from diffuse" comes from the albedo
+                    // buffer's alpha, which decals write into; "from texture" samples the mask in the lighting pass instead.
+                    // The mask texture is then the source's own base map (its alpha is the mask either way).
+                    if (SpecMaskFromTexture && catNames[i] == "specular_mask" && on == "specular_mask_from_diffuse")
+                    {
+                        int tk = cats[i].ShaderOptions.FindIndex(o => rd.c.StringTable.GetString(o.Name) == "specular_mask_from_texture");
+                        if (tk >= 0) { want[i] = tk; specMaskSwitched = true; }
+                    }
                 }
                 // closest stock template: weighted category agreement; then no graft; then simplest
                 var best = cands.OrderByDescending(x => Enumerable.Range(0, want.Length).Sum(i => i < x.opts.Length && x.opts[i] == want[i] ? (Weight.TryGetValue(catNames[i], out var w) ? w : 300) : 0))
@@ -261,7 +270,13 @@ namespace Ho2H3
                 foreach (var n in h3t.TextureParameterNames.Select(x => HName(x.Name)))
                 {
                     int si = hoTex.IndexOf(n); TextureConstant tc;
-                    if (si >= 0 && si < p.TextureConstants.Count) tc = p.TextureConstants[si];
+                    bool maskAlias = si < 0 && specMaskSwitched && n == "specular_mask_texture";
+                    if (maskAlias) si = hoTex.IndexOf("base_map");
+                    if (si >= 0 && si < p.TextureConstants.Count)
+                    {
+                        tc = p.TextureConstants[si];
+                        if (maskAlias) tc = new TextureConstant { Bitmap = tc.Bitmap, BitmapIndex = tc.BitmapIndex, SamplerAddressMode = tc.SamplerAddressMode, FilterMode = tc.FilterMode, ExternTextureMode = tc.ExternTextureMode };
+                    }
                     else
                     {
                         defaulted++; var d = Default(n, x => x.Type == RenderMethodOption.ParameterBlock.OptionDataType.Bitmap);
@@ -288,6 +303,7 @@ namespace Ho2H3
                 foreach (var n in h3Real)
                 {
                     int si = hoReal.IndexOf(n);
+                    if (si < 0 && specMaskSwitched && n == "specular_mask_texture") si = hoReal.IndexOf("base_map");
                     if (si >= 0 && si < p.RealConstants.Count) { real.Add(p.RealConstants[si]); continue; }
                     defaulted++; var d = Default(n, x => x.Type != RenderMethodOption.ParameterBlock.OptionDataType.Bool && x.Type != RenderMethodOption.ParameterBlock.OptionDataType.Int);
                     var rc = new RealConstant();
