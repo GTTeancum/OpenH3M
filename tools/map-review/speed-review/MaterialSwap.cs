@@ -297,6 +297,36 @@ class MaterialSwap
                     Console.WriteLine("REMOVED " + removed);
                 }
             }
+            else if (args[1] == "anim")
+            {
+                // anim <material tag> <parameter name> [<index> <type> <period> <function bytes hex>]: print the parameter's
+                // animated values (type, period, function bytes); with the rest, overwrite (or append, index = count) one entry.
+                var rel = args[2]; var low = rel.ToLowerInvariant(); bool write = args.Length > 4;
+                if (write && (low.Contains("..") || !Allowed.Any(a => low.StartsWith(a)))) throw new InvalidOperationException("refused: " + rel);
+                using (var t = new TagFile(TP(rel)))
+                {
+                    var rm = t.Fields.OfType<TagFieldStruct>().First(f => f.FieldName == "render_method").Elements[0].Fields;
+                    var pars = (TagFieldBlock)rm.First(f => f is TagFieldBlock && f.FieldName == "parameters");
+                    var el = pars.Elements.First(x => ((TagFieldElement)x.Fields.First(y => y.FieldName == "parameter name")).GetStringData() == args[3]);
+                    var anim = el.Fields.OfType<TagFieldBlock>().First(b => b.FieldName == "animated parameters");
+                    if (write)
+                    {
+                        int i = int.Parse(args[4]); if (i == anim.Elements.Count) anim.AddElement(); else if (i > anim.Elements.Count) throw new InvalidOperationException("index past end");
+                        var a = anim.Elements[i];
+                        ((TagFieldEnum)a.Fields.First(x => x.FieldName == "type")).Value = int.Parse(args[5]);
+                        ((TagFieldElement)a.Fields.First(x => x.FieldName == "time period")).SetStringData(args[6]);
+                        var hex = args[7]; var data = new byte[hex.Length / 2]; for (int k = 0; k < data.Length; k++) data[k] = Convert.ToByte(hex.Substring(2 * k, 2), 16);
+                        ((TagFieldData)a.Fields.OfType<TagFieldStruct>().First(x => x.FieldName == "function").Elements[0].Fields.First(x => x is TagFieldData)).SetData(data);
+                        t.Save();
+                    }
+                    for (int i = 0; i < anim.Elements.Count; i++)
+                    {
+                        var a = anim.Elements[i];
+                        var d = ((TagFieldData)a.Fields.OfType<TagFieldStruct>().First(x => x.FieldName == "function").Elements[0].Fields.First(x => x is TagFieldData)).GetData();
+                        Console.WriteLine("ANIM " + args[3] + "[" + i + "] type " + ((TagFieldEnum)a.Fields.First(x => x.FieldName == "type")).Value + " period " + ((TagFieldElement)a.Fields.First(x => x.FieldName == "time period")).GetStringData() + " data " + BitConverter.ToString(d).Replace("-", ""));
+                    }
+                }
+            }
             else if (args[1] == "get-data")
             {
                 // get-data <tag> <top-level data field> <out file>

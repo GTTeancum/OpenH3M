@@ -15,6 +15,33 @@ sys.path.insert(0, str(Path(__file__).parent))
 H2 = Path(r'C:\Programming\GitHub\OpenH3M\.local\h2ek-source\data\!extracted\cyclotron')
 OUT = Path(r'C:\Programming\GitHub\OpenH3M\.local\h3ek-source\data\levels\test\reflection\sky\render\sky.jms')
 CENTRE = (-40.0, 570.0, 200.0)          # Halo 2 building centre, ASS units (bounds x -1450..1370, y -840..1975)
+# Size: working Halo 3 skies here (Tombstone, Headlong: Halo 2 export x150, the sky tag's 'render model scale') end up
+# about 8,000 units out. Ivory Tower's own export is already ~100x larger (dome up to 3,470 units), so x150 put it past
+# Halo 3's far plane and the sky drew black (v14). x2.45 brings the dome to ~8,500 units like the others; its inner haze
+# and cloud layers then lie ~145 units out. Unscaled (v5-v13), the haze (~59 units) hid the skyline and the view down.
+SKY_SCALE = 2.45
+# The skyline is level geometry in Halo 2 (fixed world places, 25-70 units from the building centre; its cloud sheet
+# 22.6 units below, with holes where the buildings stand). A Halo 3 sky is drawn around the camera, so any uniform scale
+# looks the same from the centre, but the order of the layers must stay Halo 2's: skyline and cloud sheet in front of
+# the sky's own bowl (ivory_sky: a shallow cone from the horizon down to 462 units under the camera after SKY_SCALE,
+# opaque - Halo 2's "fade to clouds" below the horizon). History: x1.8 (45-126 units, v15) none of it was drawn in
+# game; x72 (2026-11-29 v1) it was drawn, but far below the bowl's surface, so the bowl cut the buildings off just
+# under the horizon and the cloud sheet was never seen (user: "fade at the bottom to just clouds is nonexistent").
+# x12: buildings 300-840 units, cloud sheet 271 under the camera, all above the bowl (370 down at the sheet's edge).
+SKYLINE_SCALE = 12.0
+# Fade of the buildings into the cloud floor (user 2026-11-29: "still needs the correct fade"; in Halo 2 the towers
+# sink gradually into bright cloud, here they met the bowl at a hard edge). A stack of horizontal cloud-coloured sheets
+# under the camera, each 9% opaque (fog_layer bitmap, soft-edged): the deeper a point on a tower, the more sheets lie
+# between it and the eye. Depths in units (this file's coordinates are units x 100), radius beyond the farthest tower.
+FOG_DEPTHS = [-40 - 11 * i for i in range(32)]; FOG_RADIUS = 2600.0   # 12 sheets at 20% showed as steps on the towers
+# Halo 2's sun (cyclotron.sky lights: direction yaw 150, pitch 40 degrees). Each skyline face takes the sun-facing or
+# the shaded version of its material (bake_h2_prelit.py): Halo 2 lights these faces through its lightmap.
+import math
+SUN = (math.cos(math.radians(40)) * math.cos(math.radians(150)), math.cos(math.radians(40)) * math.sin(math.radians(150)), math.sin(math.radians(40)))
+# Only Halo 2's own render-only skyline ('!(' materials) and its cloud sheet are taken. The dark-metal exterior slabs
+# added on 2026-11-28 (not flagged render-only, 0-7 units below the building) hung in the air above the cloud floor
+# with a hard bottom edge once the sky was drawn properly, so they are out again.
+FAR_KEEP = (); FAR = 2500.0
 KEEP = lambda m: '!(' in m or 'cyclotron_clouds' in m
 
 
@@ -88,24 +115,41 @@ def main():
     version, nodes, smats, sverts, stris = read_jms(H2 / 'render' / 'ivory_sky.jms')
     mats, objs, insts = read_ass(H2 / 'structure' / 'cyclotron.ass')
     names = [m[0] for m in smats]; slots = [m[1] for m in smats]
-    verts = list(sverts); tris = list(stris); taken = {}
+    verts = [('\t'.join('%.6f' % (SKY_SCALE * float(c)) for c in p.split()), n, infl, uvs) for p, n, infl, uvs in sverts]
+    tris = list(stris); taken = {}
     for oi, rot, p, sc in insts:
         if oi < 0 or not objs[oi]['t']: continue
         o = objs[oi]; remap = {}
         for m, a, b, c in o['t']:
-            if not KEEP(mats[m]): continue
+            if not KEEP(mats[m]):
+                # also the level's outer ground plane and dark-metal exterior building, outside the playable building only
+                if not any(s in mats[m] for s in FAR_KEEP): continue
+                vp0 = o['v'][a][0]
+                w0 = [x + y - cc for x, y, cc in zip(qrot(rot, [vv * s for vv, s in zip(vp0, sc)]), p, CENTRE)]
+                if (w0[0] ** 2 + w0[1] ** 2) ** 0.5 < FAR: continue
             nm = shader_name(mats[m])
+            if 'cyclotron_clouds' not in nm:
+                fn = [sum(qrot(rot, o['v'][k][1])[j] for k in (a, b, c)) for j in range(3)]
+                ln = (fn[0] ** 2 + fn[1] ** 2 + fn[2] ** 2) ** 0.5 or 1.0
+                nm += '_lit' if sum(x * y for x, y in zip(fn, SUN)) / ln > 0.15 else '_shade'
             if nm not in names: names.append(nm); slots.append('(%d) L5 sky %d' % (len(names), 10 + len(names)))
             out = []
             for k in (a, b, c):
                 if k not in remap:
                     vp, vn, uv = o['v'][k]
-                    w = [x + y - cc for x, y, cc in zip(qrot(rot, [vv * s for vv, s in zip(vp, sc)]), p, CENTRE)]
+                    w = [SKYLINE_SCALE * (x + y - cc) for x, y, cc in zip(qrot(rot, [vv * s for vv, s in zip(vp, sc)]), p, CENTRE)]
                     nn = qrot(rot, vn)
                     remap[k] = len(verts)
                     verts.append(('%.6f\t%.6f\t%.6f' % tuple(w), '%.6f\t%.6f\t%.6f' % tuple(nn), [('0', '1.0')], ['%.6f\t%.6f' % (uv[0], uv[1])]))
                 out.append(remap[k])
             tris.append((names.index(nm), '%d\t%d\t%d' % tuple(out))); taken[nm] = taken.get(nm, 0) + 1
+    fog = len(names); names.append('fog_layer'); slots.append('(%d) L5 sky %d' % (len(names), 10 + len(names)))
+    for z in FOG_DEPTHS:
+        base = len(verts); R = FOG_RADIUS * 100.0
+        for (x, y, u, v) in ((-R, -R, 0, 0), (R, -R, 1, 0), (R, R, 1, 1), (-R, R, 0, 1)):
+            verts.append(('%.6f	%.6f	%.6f' % (x, y, z * 100.0), '0.000000	0.000000	1.000000', [('0', '1.0')], ['%.6f	%.6f' % (u, v)]))
+        tris.append((fog, '%d	%d	%d' % (base, base + 1, base + 2))); tris.append((fog, '%d	%d	%d' % (base, base + 2, base + 3)))
+    taken['fog_layer'] = 2 * len(FOG_DEPTHS)
     L = [';### VERSION ###', version, '', ';### NODES ###', str(len(nodes))]
     for n in nodes: L += n
     L += ['', ';### MATERIALS ###', str(len(names))]

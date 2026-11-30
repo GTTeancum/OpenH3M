@@ -16,6 +16,8 @@ from cache_reader import Cache  # noqa: E402
 from string_ids import StringTable  # noqa: E402
 
 MAPS = {1730: ('ForgeGulch', 'forge_gulch.map'), 1731: ('ForceCove', 'forge_cove.map'), 1755: ('Void', 'void.map')}
+# Stock maps read straight from the shared game folder (read only): Sandbox, user 2026-11-29.
+STOCK = {730: Path('C:/X360/OpenH3M/game/maps/sandbox.map')}
 PALETTES = {0x20c: 'scenery', 0x218: 'teleporters', 0x224: 'goal objects'}   # Halo 3 scenario sandbox blocks (Void splits its pieces over all three)
 content, work, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 work.mkdir(parents=True, exist_ok=True)
@@ -53,4 +55,19 @@ for map_id, (prefix, name) in MAPS.items():
     target.unlink()
     result[str(map_id)] = {'package': package.name, 'pieces': entries}
     print(map_id, package.name, len(entries), 'palette entries')
+for map_id, path in STOCK.items():
+    c = Cache(path)
+    strings = StringTable(c)
+    scnr = next(t['offset'] for t in c.tags.values() if t['group'] == 'scnr')
+    entries = {}
+    for block in PALETTES:
+        n, p = c.unpack('II', scnr + block)
+        at = c.pointer(p) if n else 0
+        for k in range(n):
+            e = at + k * 0x30
+            entries[strings.text(c.u(e + 16))] = c.u(e + 12)
+    c.data.close()
+    c.file.close()
+    result[str(map_id)] = {'package': 'stock ' + path.name, 'pieces': entries}
+    print(map_id, path.name, len(entries), 'palette entries')
 out.write_text(json.dumps(result, indent=1, sort_keys=True))

@@ -106,6 +106,7 @@ def main():
                         help='Experimental machinery-room C0 fill; default disabled')
     parser.add_argument('--forge-gulch', action='store_true', help='Build the spatially partitioned Forge Gulch candidate over Sandbox')
     parser.add_argument('--forge-island', action='store_true', help='Build the complementary Force Cove partition over the Sandbox basis')
+    parser.add_argument('--prune-donor-bitmaps', action='store_true', help='Retire unreferenced bitmaps cloned with native donor shaders (as Forge Gulch/Island do); used by Headlong')
     parser.add_argument('--chiron', action='store_true', help='Convert HGC Chiron with native H3 surface shaders over the Cold Storage basis')
     parser.add_argument('--desolation', action='store_true', help='Convert the identified 2022 Desolation source with the full stock H3 Forge palette')
     parser.add_argument('--haven-draft', action='store_true', help='Convert the official H3EK Haven preview using exact stock H3 shader permutations')
@@ -374,7 +375,7 @@ def main():
             print(f'{stage}: {state["stage_seconds"][stage]}s', flush=True)
         stage = 'finalize'
         state['scenario_coverage'] = scenario_coverage(importer, state['stages'])
-        if args.forge_gulch or args.forge_island:
+        if args.forge_gulch or args.forge_island or args.prune_donor_bitmaps:
             from unused_shader_bitmaps import prune_unused_shader_bitmaps
             state['unused_shader_bitmaps'] = prune_unused_shader_bitmaps(importer)
         from retired_resources import compact_basis

@@ -28,7 +28,7 @@ redirect into a work folder.
 | Package | Content ID | Source |
 | --- | --- | --- |
 | 3longation_20261114_v1 | 6352229724464757A2081AFAE7252A2BE491618F | Downloads |
-| BeaverCreek_20261124_v2 | BEAA2C69975AC8C782C1E05012CBAA13C6079914 | built here (H2-PORT-RECIPE.md) |
+| BeaverCreek_20261129_v2 | EE4763DD647E12E00747160B2BA7661D04531C7C | built here (H2-PORT-RECIPE.md) |
 | BoardingAction_20261115_v1 | 7269FC75124A36F23973AEC27B8C1911BDE54B13 | Downloads (in progress: lighting) |
 | Chiron_20261115_v1 | CE7968D452827FA3EB776C43EF88F64E42102FB9 | Downloads (in progress: lighting) |
 | DeadCalm_20261116_v1 | D794C7214E7A715E99B24B4527D2D78C6FF66577 | Downloads (in progress) |

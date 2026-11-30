@@ -190,3 +190,17 @@ General-101 exporter 81e86bf98aee4607a2159ff9a22a223a1a91c9d7 exports H3 ASS.
 This project's contribution is H3 authoring and original-H3 adaptation. The user
 waived MCC playtest on November 4; native acceptance is still pending. Current
 evidence and limitations: [Native draft](../stock-h3-audit/NATIVE-DRAFT.md).
+
+
+## Headlong — straight Halo 2 port, 2026-11-28
+
+| Map | Original map/game | Exact source | Credited source creators |
+|---|---|---|---|
+| Headlong | Headlong, Halo 2 (Bungie, 2004) | Official Halo 2 Editing Kit (Halo: MCC), scenario `scenarios\multi\headlong\headlong`, sky `scenarios\skies\multi\headlong\headlong`; Bungie's own level source extracted with the kit's `tool extract-structure-data` | Bungie (original map and assets; level source header names the 2004 Bungie author `ccarney`). No community port is an input. |
+
+Package `Headlong_20261129_v5`, content ID 03A25548FE830D5EAE62112EC0C2B1C039C32382, map ID 1760.
+This project's contribution is the Halo 3 Editing Kit rebuild and the original Xbox 360 Halo 3 adaptation
+(stock Halo 3 gameplay objects, Halo 3 materials, lighting bake, LIVE package). Materials since v2 (2026-11-29):
+Halo 3: ODST New Mombasa materials, shader types and textures by Bungie (H3ODSTEK, Halo: MCC; user-approved, since
+Mythic ships on ODST disc 2) and one Halo 3 Storm material; Halo 2's painted art kept where it fits its geometry. Notes, content ID and
+limitations: `tools/headlong-port/README.md`.

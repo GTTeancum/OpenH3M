@@ -62,6 +62,11 @@ namespace Ho2H3
                 else if (a[i] == "--skip") skip.Add(a[++i]);
                 else if (a[i] == "--remove") remove.Add(a[++i]);
                 else if (a[i] == "--extra-root") extraRoots.Add(a[++i]);
+                else if (a[i] == "--reach-material-model") Shaders.ReachMaterialModel = a[++i].Trim();
+                else if (a[i] == "--real-scale") { var w = a[++i].Split('='); var f = w[1].Trim().Split(' '); Shaders.RealScale.Add((w[0].Trim(), f[0], float.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture))); }
+                else if (a[i] == "--anim-retarget") { var w = a[++i].Split(' ', StringSplitOptions.RemoveEmptyEntries); Shaders.AnimRetarget.Add((w[0], w[1], w[2])); }
+                else if (a[i] == "--template") { var w = a[++i].Split('='); Shaders.TemplateFor[w[0].Trim()] = w[1].Trim(); }
+                else if (a[i] == "--albedo-scale") { var w = a[++i].Split('='); Shaders.AlbedoScale[w[0].Trim()] = float.Parse(w[1].Trim(), System.Globalization.CultureInfo.InvariantCulture); }
                 else if (a[i] == "--salt") salt = a[++i];
                 else if (a[i] == "--place") { var w = a[++i].Split(' ', StringSplitOptions.RemoveEmptyEntries); var ic = System.Globalization.CultureInfo.InvariantCulture; Placements.Extra.Add((w[0], double.Parse(w[1], ic), double.Parse(w[2], ic), double.Parse(w[3], ic), w.Length > 4 ? double.Parse(w[4], ic) : 0)); }
                 else if (a[i] == "--ramp-zone") { var z = a[++i].Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); Ramps.Zones.Add((z[0], z[1], z[2], z[3], z.Length > 4 ? z[4] : double.MinValue, z.Length > 5 ? z[5] : double.MaxValue)); }

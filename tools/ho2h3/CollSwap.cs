@@ -134,6 +134,47 @@ namespace Ho2H3
             log.Add($"collision donor: {name}: {swapped} piece definitions take the donor's collision ({kept} had none before); {unmatched} collidable definitions without a matching donor piece kept as converted; {emptyDonor} kept because the donor piece has no collision; donor collidable instances with no target piece: {donorCollUnused} of {donorColl}; {remapped} surfaces' materials remapped");
             return true;
         }
+        // rayh <360 map> <sbsp filter> x y z dx dy dz: the structure collision surface a ray hits first, with its collision
+        // material (shader) and surface flags; brute force over every surface (read-only)
+        public static int RayH(string[] a)
+        {
+            var cache = GameCache.Open(new FileInfo(a[1]));
+            using var s = cache.OpenCacheRead();
+            var t = cache.TagCache.NonNull().First(x => x.IsInGroup("sbsp") && x.Name.Contains(a[2], StringComparison.OrdinalIgnoreCase));
+            var bsp = cache.Deserialize<ScenarioStructureBsp>(s, t);
+            var g = cache.ResourceCache.GetStructureBspTagResources(bsp.CollisionBspResource).CollisionBsps[0];
+            var ic = System.Globalization.CultureInfo.InvariantCulture;
+            double[] o = { double.Parse(a[3], ic), double.Parse(a[4], ic), double.Parse(a[5], ic) }, d = { double.Parse(a[6], ic), double.Parse(a[7], ic), double.Parse(a[8], ic) };
+            double best = 1e9; int bs = -1;
+            for (int si = 0; si < g.Surfaces.Count; si++)
+            {
+                var loop = new List<double[]>(); int e = g.Surfaces[si].FirstEdge, guard = 0;
+                do
+                {
+                    var ed = g.Edges[e];
+                    if (ed.RightSurface == si) { var p = g.Vertices[ed.EndVertex].Point; loop.Add(new double[] { p.X, p.Y, p.Z }); e = ed.ReverseEdge; }
+                    else { var p = g.Vertices[ed.StartVertex].Point; loop.Add(new double[] { p.X, p.Y, p.Z }); e = ed.ForwardEdge; }
+                } while (e != g.Surfaces[si].FirstEdge && guard++ < 64);
+                for (int k = 1; k + 1 < loop.Count; k++)
+                {
+                    var v0 = loop[0]; var v1 = loop[k]; var v2 = loop[k + 1];
+                    double[] e1 = { v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2] }, e2 = { v2[0] - v0[0], v2[1] - v0[1], v2[2] - v0[2] };
+                    double[] pv = { d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0] };
+                    double det = e1[0] * pv[0] + e1[1] * pv[1] + e1[2] * pv[2]; if (Math.Abs(det) < 1e-9) continue;
+                    double[] tv = { o[0] - v0[0], o[1] - v0[1], o[2] - v0[2] };
+                    double u = (tv[0] * pv[0] + tv[1] * pv[1] + tv[2] * pv[2]) / det; if (u < 0 || u > 1) continue;
+                    double[] q = { tv[1] * e1[2] - tv[2] * e1[1], tv[2] * e1[0] - tv[0] * e1[2], tv[0] * e1[1] - tv[1] * e1[0] };
+                    double v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (v < 0 || u + v > 1) continue;
+                    double dist = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
+                    if (dist > 1e-4 && dist < best) { best = dist; bs = si; }
+                }
+            }
+            if (bs < 0) { Console.WriteLine("no hit"); return 0; }
+            var sf = g.Surfaces[bs]; int m = sf.MaterialIndex;
+            Console.WriteLine($"hit surface {bs} at {best:0.00}: material {m} {(m >= 0 && m < bsp.CollisionMaterials.Count ? bsp.CollisionMaterials[m].RenderMethod?.Name : "?")} flags {sf.Flags}");
+            return 0;
+        }
+
         // phmoprobe <360 map>: every physics model with phantom types: its boxes and phantoms, all fields (reflection)
         public static int PhmoProbe(string[] a)
         {

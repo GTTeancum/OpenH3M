@@ -1,7 +1,7 @@
 # Spartan Advanced Forge (clean-room)
 
-Advanced Forge editing for Forge Gulch (map 1730), Force Cove (map 1731) and Void (map 1755, user
-2026-11-28), written only from the
+Advanced Forge editing for Forge Gulch (map 1730), Force Cove (map 1731), Void (map 1755, user
+2026-11-28) and stock Sandbox (map 730, user 2026-11-29), written only from the
 clean-room specification `tools/h4-forge/ADVANCED-FORGE.md` (sections in `tools/h4-forge/spec/`). It
 contains no Halo 4 program code, no Halo 4 data and no Halo 4 shaders or textures. Saved layouts are
 ordinary Halo 3 map variants: every editor value is transient and discarded on release.
@@ -67,6 +67,17 @@ rotation snap start off (spec).
   where the construction planes meet) and Platform Large's four pedestal feet (virtual mid-edge points 0.5
   from the corner legs, as Bunker Stair #9). No magnets: rocks and the grid (U10), Sniper Nest and Glass
   Sail (user decision, U10). Game markers and teleporters are not building pieces.
+- Sandbox (stock map 730, user 2026-11-29, code only, the map is unchanged): every Advanced Forge feature, and
+  magnets on its 44 hand-modelled building pieces plus the Man Cannon (spec table; the same stock object as
+  Forge Gulch's). No spec table fits Halo 3's own pieces, so each set is derived from the piece's collision
+  in the stock sandbox.map by the spec 06 rules, on its measured construction planes (the pieces are not
+  grid-exact or centred); `SANDBOX_AUTHORED` in the generator gives each piece's measured basis. Checked by
+  measurement (`.local/forge-tests/sandbox-magnets/check.py`, `joins.py`): distance of each magnet to the
+  collision surface, and simulated joins of two copies of every piece (side by side and stacked) measured on
+  the meshes: flush within 0.03 except where a piece's bulging trim overlaps by up to 0.06 and where two tiers
+  of one joint (door foot/mid-post, tunnel floor/roof, bridge deck/lower reference, pyramid lip) are paired
+  with each other, as in Halo 4's own door, tunnel and bridge sets. `extract_palettes.py` reads the stock map
+  from the shared game folder.
 - The installed Force Cove package holds only the 40 shared pieces; the 49 Cove-only pieces' tables
   are in source but unbound until a package containing them is installed.
 - Spec 06's user decision asks for re-deriving Arena Window #1/#15 and eight numerically checked

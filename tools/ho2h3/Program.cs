@@ -65,6 +65,10 @@ namespace Ho2H3
                 case "tags": return ListTags.Run(args);
                 case "swapprobe": return CollSwap.Probe(args);
                 case "phmoprobe": return CollSwap.PhmoProbe(args);
+                case "rayh": return CollSwap.RayH(args);
+                case "animprobe": return ShaderProbe.Anim(args);
+                case "bitmprobe": return ShaderProbe.Bitm(args);
+                case "lmprobe": return LightmapProbe.Run(args);
             }
             return 1;
         }

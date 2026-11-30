@@ -22,6 +22,11 @@ while IFS= read -r line; do
   case "$kind" in
     remove) ARGS+=(--remove "$(echo "$rest" | sed 's/ *$//')");;
     convert) ARGS+=(--extra-root "$(echo "$rest" | sed 's/ *$//')");;
+    reach_material_model) ARGS+=(--reach-material-model "$(echo "$rest" | sed 's/ *$//')");;
+    real_scale) read -r rs_t rs_p rs_f <<< "$rest"; ARGS+=(--real-scale "$rs_t=$rs_p $rs_f");;
+    anim_retarget) ARGS+=(--anim-retarget "$(echo "$rest" | sed 's/ *$//')");;
+    template) s=$(echo "$rest" | sed 's/ *$//'); ARGS+=(--template "${s% *}=${s##* }");;
+    albedo_scale) s=$(echo "$rest" | sed 's/ *$//'); ARGS+=(--albedo-scale "${s% *}=${s##* }");;
     object) a=$(echo "${rest%%=*}" | sed 's/ *$//'); b=$(echo "${rest#*=}" | sed 's/^ *//'); ARGS+=(--substitute "$a=$b");;
     place) ARGS+=(--place "$(echo "$rest" | sed 's/ *$//')");;
     ramp_zone) ARGS+=(--ramp-zone "$(echo "$rest" | sed 's/ *$//')");;

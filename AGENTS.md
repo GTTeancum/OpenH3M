@@ -236,3 +236,16 @@ Supersedes the packages-folder line above and, for packages only, the "inside th
   carries one custom invisible looping gear machine (belt_tread: slats moving along the belt at Halo 2's belt speed
   and returning under the floor, like a tread). This stock-asset exception covers that one tread object only. Keep
   original Xbox 360 Halo 3 compatibility (user 2026-11-27): no engine change for conveyors.
+
+- Penance (Reach cex_damnation -> H3), user 2026-11-28: port its own water (river, waterfall, their effects); handle
+  cost later if it proves too much. The door stays permanently open (no door/switch conversion). Collision is done
+  the most proper way: built by the official H3 tool from the HREK source authoring (Reflection route, swapped into the
+  ho2h3 map), not by simplifying the converted collision. Study: tools/map-review/penance-study.md.
+- Penance effects, user 2026-11-29 (supersedes porting the water effects above): drop the effects, keep the water.
+  All 16 placed effect types (pollen, drips, waterfall spray/foam/mist, steam, fog) are left out; the water surfaces
+  stay. Map-specific. Same day, user executive decision: only the standing water stays; the waterfall scenery goes
+  too, and the cave walls by the waterfall get fixed.
+- Penance collision, user 2026-11-28: the official H3 tool's collision from the HREK source is over original H3's
+  limits (53,676/32,767 surfaces). Simplify the collision of the cave rock only (main_chamber2, main_chamber_wet,
+  rock_beach_dark and the invisible rock); every Covenant-built floor, walkway, wall and ramp keeps its authored
+  collision, and visible geometry is unchanged. Map-specific; does not authorize simplifying other maps.

@@ -58,6 +58,17 @@ Write guards: MaterialSwap.cs and TagEdit.cs only write under the listed `levels
 - Package `C:\Programming\GitHub\OpenH3M\.local\pc-port\packages\BeaverCreek_20261126_v3`, content ID
   730063E04A449C42BB9A9E1B0DF1B696218DFEAA, map ID 1758. Installed 2026-11-26 in `C:\X360\OpenH3M\content` (replacing
   BeaverCreek_20261126_v1, kept as rollback in `C:\Programming\GitHub\OpenH3M\.local\pc-port\rollback`). Teleporting not tested in game.
+- 2026-11-29, two more faults found by walking onto the pads on the PC port (`.local\beavercreek\walk_test.py`):
+  the west pad (crates[3]) was owned by the attacker team (now neutral, as stock), and both pads reported
+  "Teleporter is blocked": each sits about 0.3 units from its base's back wall, and a Halo 3 two-way pad whose arrival
+  space touches a wall counts as blocked. Each pad moved 0.45 units out from the wall along its exit facing:
+  (-16.87275,-0.043747,-0.199877) and (18.78642,-0.024657,-0.199755). Halo 2's receiver flags (its arrival points) are
+  0.75 out. Walk tests: west -> east and east -> west both teleport, arriving facing away from the wall; the beam stays
+  centred in Halo 2's teleporter frame. `h2_gameplay_to_h3.py` now makes two-way pads neutral and moves them 0.45 out.
+- Package `BeaverCreek_20261129_v2`, content ID EE4763DD647E12E00747160B2BA7661D04531C7C (map ID 1758), built with
+  `.local\beavercreek\package.sh` (kit build -> converter -> payload/previews/LIVE; lighting unchanged from the
+  2026-11-24 high bake). Staged in `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\`, replacing
+  BeaverCreek_20261126_v3 (deleted, with the old rollback copy). Installed copy walk-tested in place. Not tested on a console.
 
 ## Elongation (fresh Halo 2 port, started 2026-11-26)
 User: drop the 3longation (MCC remake) package and make a standard Halo 2 conversion so the conveyor is proper;
@@ -142,3 +153,25 @@ kit folder `levels\test\elongation`.
 - Installed 2026-11-27 (user approved): `Elongation_20261127_v8` in `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002` replacing
   `3longation_20261114_v1` (moved to `.local\pc-port\rollback`). Installed game shows it in the menu and loads it
   (shot `.local\elongation\run-installed`). Xbox 360 console not installed or tested.
+
+## Headlong (2026-11-28)
+Full notes: `tools\headlong-port\README.md`. Reusable additions from this port:
+- `h2_gameplay_to_h3.py` maps Halo 2 multiplayer vehicles (Warthog, Gauss Warthog, Ghost, Banshee, AP turret -> stock
+  machine-gun turret). Halo 2 ammo packs have no Halo 3 counterpart.
+- `ass2_add_instances.py` reads ASS version 1 (2004 sources write scale as three values) and keeps only the highest LOD
+  of a prop JMS.
+- Kill volumes: Halo 3 makes trigger volumes named `kill_*` kill volumes; port only those in Halo 2's
+  `scenario kill triggers` list.
+- Halo 2's own sky: extract-render-data, scale the JMS by the sky tag's render model scale and turn it by its global sky
+  rotation (`.local\headlong\jms_scale.py`), `tool render <dir> draft`; sky lights from the Halo 2 sky tag's sun
+  direction/colour and outdoor ambient colour, sun/shade balance from Halo 2's baked lightmap
+  (user: "translate the original values"). Halo 2's atmospheric fog -> Halo 3 `sky_atm_parameters` (visual match).
+- Fixture glow: Halo 2 emissive power x 32 on fixture materials only; extra omni lights at fixtures overexpose.
+
+### ODST materials (Headlong, 2026-11-29)
+- When the user allows ODST assets: the original Mythic disc already has ODST's opaque shader option sets for its New
+  Mombasa materials (check `disc-shader-opts.txt`); port the option set and parameter values, not only the diffuse.
+- MCC ODST colour textures are often stored with a linear curve: re-encode to xRGB before H3EK import. Normals: export,
+  rebuild Z (texture_to_tiff.py), import as "ZBrush Bump Map (from Bump Map)".
+- New shader types arrive from donor disc maps with the donor's textures; pass `--prune-donor-bitmaps` to the converter.
+- Tooling: `.local\headlong\odst_port.py`, `odst_candidates.py`, `odst_params.py`; `.local\odst-swap\od.py`.

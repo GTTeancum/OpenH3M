@@ -293,4 +293,12 @@ User: keep the good-looking ho2h3 Reflection and stage the collision fixes in it
 - Pipeline: `.local\reflection-swap\build.sh <package>` (cfg reflection_swap.cfg = reflection.cfg + basis copy + lift/elevator
   placements + Reach's duct effect removed; compaction, simulation-table order, payload with the guardian row, previews
   of the earlier package, LIVE package). Lifts and elevator: tools\reflection-rebuild README.
+- `HO2H3_KEEP_BSPS="<index,...>"` (DropBsps.cs): convert only those structure BSPs; every per-BSP list of the scenario
+  is cut (zone set PVS rows and each cluster's per-BSP bit vectors, checksums, portal device mappings, audibility
+  cluster-to-room tables, cluster data, lightmap entries in Lightmaps.cs), BSP masks renumbered, and every BSP index
+  field in the scenario renumbered by reflection. Placed-piece physics shapes carry the structure BSP index too
+  (InstancePhysics.cs): left at the old index they crashed the surface-material lookup (guest 0x821164D8).
+- Sky attachment (Resources.cs): when no cluster has the single sky attached (it was attached to a dropped BSP), it is
+  attached to every cluster; otherwise the sky never drew (stock Guardian attaches 1 of 26).
+- Map cfg `convert <grp:name>` (--extra-root): a package tag converted although nothing placed references it.
 

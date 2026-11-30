@@ -109,7 +109,220 @@ AUTHORED = [
      'legs to Z=-2: one virtual foot at the middle of each pedestal side at Z=-2 (0.5 from the nearest leg, as '
      'Bunker Stair #9) so the platform centres on what it stands on (3.9, U2)'),
 ]
-AUTHORED_OBJECTS = {obj: name for name, _, obj, _, _ in AUTHORED}
+
+# Stock Sandbox (map 730, user 2026-11-29: "the same magnets work on Sandbox ... bespoke magnets as the map has never
+# had them"). Halo 3's own hand-modelled pieces: no spec table fits, so every set is derived from the piece's
+# collision geometry in the stock sandbox.map (objects\levels\dlc\sandbox\...) by the spec 06 rules, on its measured
+# construction planes (the pieces are not grid-exact or centred, so the planes are per piece). Frames: forward =
+# outward face normal (U5), up +Z; top-centre magnets face +Z. Man Cannon uses its spec table (same stock object as
+# Forge Gulch's). No magnets (U10): barricade, antenna mast, fusion coil, pallet, grav lift, shield door, sword
+# holder, lights, screen effects, golf items, damage sphere.
+SANDBOX = 730
+TOP = [0., 0., 1.]
+
+
+def box8(x0, x1, y0, y1, z0, z1):
+    """3.1 Box on measured planes: top and bottom edge midpoints of the four sides."""
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    rows = []
+    for f, p in ((PX, (x1, cy)), (NX, (x0, cy)), (PY, (cx, y1)), (NY, (cx, y0))):
+        rows += [([p[0], p[1], z1], f), ([p[0], p[1], z0], f)]
+    return rows
+
+
+def wall8(x0, x1, yp, yn, z0, z1):
+    """3.2 Wall: on each large face (Y=yp facing +Y, Y=yn facing -Y) top and bottom midpoints and both side edges."""
+    cx, zm = (x0 + x1) / 2, (z0 + z1) / 2
+    rows = []
+    for f, y in ((PY, yp), (NY, yn)):
+        rows += [([cx, y, z1], f), ([cx, y, z0], f), ([x1, y, zm], f), ([x0, y, zm], f)]
+    return rows
+
+
+def door10(x0, x1, yp, yn, z0, z1, post0, post1):
+    """3.2 door wall with Door, 2's roles: top centre of each face, each post's foot and mid-height on each face."""
+    cx, zm = (x0 + x1) / 2, (z0 + z1) / 2
+    rows = [([cx, yp, z1], PY), ([cx, yn, z1], NY)]
+    for x in (post0, post1):
+        rows += [([x, yp, z0], PY), ([x, yn, z0], NY), ([x, yp, zm], PY), ([x, yn, zm], NY)]
+    return rows
+
+
+def arm_end(end, axis, faces, z0, z1, fwd):
+    """Free end of a wall arm (corner-wall rule, 3.2): both faces at top and bottom of the end."""
+    rows = []
+    for c in faces:
+        for z in (z1, z0):
+            rows.append(([end, c, z] if axis == 'X' else [c, end, z], fwd))
+    return rows
+
+
+def wedge3(low, high, z0, ztop):
+    """3.4 solid wedge: low-end bottom, high-end bottom, high-end top. low/high = (x, y, forward)."""
+    return [([low[0], low[1], z0], low[2]), ([high[0], high[1], z0], high[2]), ([high[0], high[1], ztop], high[2])]
+
+
+def mouth(c, n, zfloor, ztop):
+    """3.8 opening threshold: on the mouth's outer plane, centred, at floor level and at the roof."""
+    f = [n[0], n[1], 0.]
+    return [([c[0], c[1], zfloor], f), ([c[0], c[1], ztop], f)]
+
+
+def column(x0, x1, y0, y1, z0, z1, tall):
+    """3.1 square post: the 8 edge midpoints; posts 2.5 or more tall also get the top-face centre."""
+    rows = box8(x0, x1, y0, y1, z0, z1)
+    if tall:
+        rows.append(([(x0 + x1) / 2, (y0 + y1) / 2, z1], TOP))
+    return rows
+
+
+D2 = 0.7071068
+SANDBOX_AUTHORED = [
+    # name, kind, palette name, rows, measured basis
+    ('Sandbox Wall', 'Wall', 'sand_wall', wall8(-0.893, 0.913, 0.086, -0.104, -0.080, 1.708),
+     'faces Y=+0.086/-0.104, ends X=-0.893/+0.913, Z -0.080..1.708'),
+    ('Sandbox Wall x2', 'Wall', 'sand_wallx2', wall8(-1.822, 1.772, 0.111, -0.078, -0.083, 1.705),
+     'faces Y=+0.111/-0.078, ends X=-1.822/+1.772, Z -0.083..1.705'),
+    ('Sandbox Wall, Slit', 'Wall', 'sand_wall_slit', wall8(-0.908, 0.899, 0.096, -0.092, -0.089, 1.699),
+     'faces Y=+0.096/-0.092, ends X=-0.908/+0.899, Z -0.089..1.699; the slit adds none'),
+    ('Sandbox Wall, Half Door', 'Wall', 'sand_wall_halfdoor', door10(-0.888, 0.909, 0.086, -0.104, -0.093, 1.700, -0.807, 0.8285),
+     'door wall: faces Y=+0.086/-0.104, Z -0.093..1.700, doorway X -0.726..0.748 to Z 0.894, posts centred -0.807/+0.8285'),
+    ('Sandbox Wall, Low Door', 'Wall', 'sand_wall_lowdoor', door10(-0.887, 0.910, 0.086, -0.104, -0.084, 1.709, -0.8065, 0.8295),
+     'door wall: faces Y=+0.086/-0.104, Z -0.084..1.709, opening X -0.726..0.749 to Z 0.477, posts centred -0.8065/+0.8295'),
+    ('Sandbox Wall, L', 'Wall', 'sand_wall_lsection',
+     arm_end(1.750, 'X', (0.086, -0.104), -0.079, 1.709, PX) + arm_end(-1.759, 'Y', (-0.080, 0.110), -0.079, 1.709, NY),
+     'corner wall: X arm faces Y=+0.086/-0.104 ending at X=1.750, Y arm faces X=-0.080/+0.110 ending at Y=-1.759, '
+     'Z -0.079..1.709; both faces at top and bottom of each free end'),
+    ('Sandbox Wall, T', 'Wall', 'sand_wall_tsection',
+     arm_end(1.812, 'X', (0.086, -0.104), -0.083, 1.705, PX) + arm_end(-1.782, 'X', (0.086, -0.104), -0.083, 1.705, NX)
+     + arm_end(-1.759, 'Y', (-0.081, 0.111), -0.083, 1.705, NY),
+     'T wall: through wall faces Y=+0.086/-0.104 ending at X=+1.812/-1.782, stem faces X=-0.081/+0.111 ending at '
+     'Y=-1.759, Z -0.083..1.705; both faces at top and bottom of each of the three free ends'),
+    ('Sandbox Large Cube', 'Box', 'sand_large_cube', box8(-0.915, 0.872, -0.935, 0.852, 0.008, 1.793),
+     'X -0.915..0.872, Y -0.935..0.852, Z 0.008..1.793'),
+    ('Sandbox Large Cube x2', 'Box', 'sand_large_cubex2', box8(-1.709, 1.871, -0.915, 0.860, 0.012, 1.788),
+     'X -1.709..1.871, Y -0.915..0.860, Z 0.012..1.788'),
+    ('Sandbox Large Half Cube', 'Box', 'sand_large_halfcube', box8(-0.444, 0.412, -0.882, 0.880, 0.022, 1.783),
+     'X -0.444..0.412, Y -0.882..0.880, Z 0.022..1.783'),
+    ('Sandbox Large Half Cube x2', 'Box', 'sand_large_halfcube2x', box8(-0.441, 0.438, -1.741, 1.812, 0.010, 1.788),
+     'X -0.441..0.438, Y -1.741..1.812, Z 0.010..1.788'),
+    ('Sandbox Block', 'Box', 'sand_block', box8(-0.498, 0.493, -0.495, 0.500, 0.0, 1.0), 'X -0.498..0.493, Y -0.495..0.500, Z 0..1'),
+    ('Sandbox Block, Flat', 'Box', 'sand_block_flat', box8(-0.5, 0.5, -0.493, 0.5, 0.0, 0.493),
+     'X +-0.5, Y -0.493..0.5, Z 0..0.493'),
+    ('Sandbox Block, Wittle', 'Box', 'sand_block_wittle', box8(-0.227, 0.211, -0.546, 0.465, -0.060, 0.711),
+     'irregular small block: main faces X -0.227..0.211, Y -0.546..0.465, Z -0.060..0.711'),
+    ('Sandbox Block, Large', 'Polygon floor', 'sand_block_large', [
+        ([-0.990, 0.0, 0.490], NX), ([-0.990, 0.0, 0.0], NX), ([0.0, 0.990, 0.490], PY), ([0.0, 0.990, 0.0], PY),
+        ([0.990, 0.4965, 0.490], PX), ([0.990, 0.4965, 0.0], PX), ([-0.4965, -0.990, 0.490], NY), ([-0.4965, -0.990, 0.0], NY),
+        ([0.495, -0.495, 0.490], [D2, -D2, 0.]), ([0.495, -0.495, 0.0], [D2, -D2, 0.])],
+     '5-sided slab Z 0..0.490: sides X=-0.990, Y=+0.990, X=+0.990 (Y 0..0.990), Y=-0.990 (X -0.990..0) and the cut '
+     'corner from (0,-0.993) to (0.993,0); top and bottom midpoint of each side (3.3)'),
+    ('Sandbox Large Cube Pillar', 'Box', 'sand_large_cube_pillar', box8(-0.887, 0.891, -0.890, 0.886, 0.029, 1.807),
+     'slab X -0.887..0.891, Y -0.890..0.886, top 1.807, on a pillar X -0.398..0.402 standing at Z 0.029: box rule over '
+     'the whole piece, the bottom magnets on the slab planes at the pillar base (virtual, 0.49 from the pillar) so '
+     'pillars stack foot on top and stand side by side without the slabs overlapping (checked by simulated joins)'),
+    ('Sandbox Column, Short', 'Box', 'sand_column_short', column(-0.308, 0.285, -0.413, 0.414, 0.0, 1.842, False),
+     'post X -0.308..0.285, Y -0.413..0.414, Z 0..1.842'),
+    ('Sandbox Column, Short Red', 'Box', 'sand_column_short_red', column(-0.307, 0.286, -0.413, 0.414, 0.0, 1.842, False),
+     'post X -0.307..0.286, Y -0.413..0.414, Z 0..1.842'),
+    ('Sandbox Stone Column, Short', 'Box', 'stone_column_short', column(-0.294, 0.280, -0.407, 0.410, 0.012, 1.829, False),
+     'post X -0.294..0.280, Y -0.407..0.410, Z 0.012..1.829'),
+    ('Sandbox Column, Damaged', 'Box', 'sand_column_damaged', box8(-0.299, 0.280, -0.381, 0.403, 0.012, 0.012)[1::2],
+     'post X -0.299..0.280, Y -0.381..0.403 from Z 0.012; broken top (no construction face): bottom edges only'),
+    ('Sandbox Column, Tall', 'Box', 'sand_column_tt', column(-0.305, 0.288, -0.413, 0.414, 0.0, 3.592, True),
+     'tall post X -0.305..0.288, Y -0.413..0.414, Z 0..3.592: 8 edges and the top centre (3.1)'),
+    ('Sandbox Stone Column, Tall', 'Box', 'stone_column_tall', column(-0.317, 0.281, -0.418, 0.411, 0.007, 3.575, True),
+     'tall post X -0.317..0.281, Y -0.418..0.411, Z 0.007..3.575: 8 edges and the top centre (3.1)'),
+    ('Sandbox Ramp', 'Ramp / wedge', 'sand_ramp', wedge3((0.0, -0.994, NY), (0.0, 0.987, PY), 0.007, 0.489),
+     'wedge X +-0.99 rising from Y=-0.994 at Z 0 to the face Y=+0.987, top 0.489'),
+    ('Sandbox Small Cube Ramp', 'Ramp / wedge', 'sand_small_cuberamp', wedge3((0.829, -0.012, PX), (-0.898, -0.012, NX), 0.023, 1.763),
+     'wedge Y -0.890..0.866 rising from X=+0.829 to the face X=-0.898, Z 0.023..1.763'),
+    ('Sandbox Long Cube Ramp', 'Ramp / wedge', 'sand_long_cuberamp', wedge3((1.923, 0.0115, PX), (-1.676, 0.0115, NX), -0.022, 1.776),
+     'wedge Y -0.434..0.457 rising from X=+1.923 to the face X=-1.676, Z -0.022..1.776'),
+    ('Sandbox Lil Ramp 1x1', 'Ramp / wedge', 'sand_1x1_lilramp',
+     wedge3((0.0155, 0.418, PY), (0.0155, -0.478, NY), 0.0, 0.189) + [([0.913, -0.03, 0.0], PX), ([-0.882, -0.03, 0.0], NX)],
+     'curb X -0.882..0.913: vertical face Y=-0.478 (top 0.189) sloping down to Y=+0.418; plus the two end bottoms so '
+     'curbs continue in line'),
+    ('Sandbox Lil Ramp 2x2', 'Ramp / wedge', 'sand_2x2_lilramp',
+     wedge3((0.077, 0.422, PY), (0.077, -0.479, NY), 0.0, 0.189) + [([1.871, -0.0285, 0.0], PX), ([-1.717, -0.0285, 0.0], NX)],
+     'curb X -1.717..1.871: vertical face Y=-0.479 (top 0.189) sloping down to Y=+0.422; plus the two end bottoms'),
+    ('Sandbox Cylinder End', 'Ramp / wedge', 'sand_cylinder_end', wedge3((-0.006, 0.340, PY), (-0.006, -0.225, NY), 0.003, 0.226),
+     'lip X -0.676..0.664: vertical face Y=-0.225 (top 0.226) sloping down to Y=+0.340'),
+    ('Sandbox Pyramid Bridge', 'Ramp / wedge', 'sand_pyr_bridge', wedge3((0.0, 0.465, PY), (0.0, -0.461, NY), 0.010, 0.346),
+     'small wedge X +-0.309 rising from Y=+0.465 to the face Y=-0.461, Z 0.010..0.346'),
+    ('Sandbox Pyramid Corner Extender', 'Ramp / wedge', 'sand_pyr_corner_extender',
+     wedge3((-0.0095, -0.671, NY), (-0.0095, 0.691, PY), 0.0, 0.575),
+     'wedge X -0.339..0.320 rising from Y=-0.671 to the face Y=+0.691, Z 0..0.575'),
+    ('Sandbox Block Ramp', 'Ramp / wedge', 'sand_block_ramp', [
+        ([-0.977, -0.006, 0.012], NX), ([-0.0, 0.978, 0.012], PY),
+        ([0.986, 0.4895, 0.012], PX), ([-0.478, -0.980, 0.012], NY),
+        ([0.495, -0.495, 0.012], [D2, -D2, 0.]), ([0.495, -0.495, 0.497], [D2, -D2, 0.])],
+     'corner ramp (bank rule, 3.4): bottom midpoint of each footprint side, X=-0.977, Y=+0.978, X=+0.986 (Y 0..0.978), '
+     'Y=-0.980 (X -0.977..0.021) and the cut corner; the two high sides are triangles, so only the cut corner (full '
+     'height, top 0.497) also gets its top'),
+    ('Sandbox Slant Cube', 'Box', 'sand_slant_cube',
+     box8(-0.869, 0.892, -0.877, 0.808, -0.011, -0.011)[0::2] + [
+         ([0.0115, 0.808, -1.770], PY), ([0.892, 0.45, -1.770], PX), ([-0.869, 0.45, -1.770], NX)],
+     'overhang block hanging below its top Z=-0.011 (X -0.869..0.892, Y -0.877..0.808), its -Y side sloping in to a '
+     'bottom strip Y 0.092..0.808 at Z=-1.770: top edge midpoints of all four sides, bottom midpoints of the three '
+     'vertical sides'),
+    ('Sandbox Slant Cube Corner', 'Box', 'sand_slant_cube_corner', [
+        ([-0.462, -0.347, -0.014], NX), ([0.415, 0.522, -0.014], PY), ([0.415, -1.230, -0.014], NY), ([1.298, -0.347, -0.014], PX),
+        ([-0.462, 0.096, -1.780], NX), ([-0.0285, 0.522, -1.780], PY)],
+     'corner overhang: top Z=-0.014 over X -0.468..1.298, Y -1.230..0.536, vertical sides X=-0.462 and Y=+0.522, '
+     '-Y and +X sides sloping in to a bottom X -0.463..0.406, Y -0.344..0.536 at Z=-1.780: top midpoints of the four '
+     'sides, bottom midpoints of the two vertical sides'),
+    ('Sandbox Pyramid Corner', 'Ramp / wedge', 'sand_pyr_corner', [
+        ([1.191, 0.1525, 0.040], PX), ([1.191, 0.1525, 0.228], PX), ([-0.259, 1.193, 0.040], PY), ([-0.259, 1.193, 0.228], PY),
+        ([-0.959, 0.3575, 0.037], NX), ([-0.959, 0.3575, 0.708], NX), ([0.357, -0.959, 0.037], NY), ([0.357, -0.959, 0.708], NY)],
+     'stepped corner rising to (-X,-Y), top 1.172: low lip faces X=+1.191 (Y -0.866..1.171) and Y=+1.193 '
+     '(X -0.959..0.441) from Z 0.040 to 0.228; back faces X=-0.959 (Y -0.48..1.195) and Y=-0.959 (X -0.48..1.194) '
+     'from 0.037 to 0.708: bottom and top midpoint of each'),
+    ('Sandbox Bridge', 'Bridge / walkway', 'sand_bridge', [
+        ([0.992, 0.0, 0.243], PX), ([0.992, 0.0, 0.093], PX), ([-0.992, 0.0, 0.243], NX), ([-0.992, 0.0, 0.093], NX)],
+     'slab bridge X +-0.992, Y +-0.5, deck Z 0.243: each end at deck height and 0.15 below (3.5)'),
+    ('Sandbox Large Wood Bridge', 'Bridge / walkway', 'sand_large_wood_bridge', [
+        ([2.100, -0.014, 0.071], PX), ([2.100, -0.014, 0.006], PX), ([-2.142, -0.014, 0.071], NX), ([-2.142, -0.014, 0.006], NX)],
+     'plank X -2.142..2.100, Y -0.868..0.840, Z 0.006..0.071: each end at deck top and underside (thinner than 0.15)'),
+    ('Sandbox Small Wood Bridge', 'Bridge / walkway', 'sand_small_wood_bridge', [
+        ([2.070, -0.026, 0.033], PX), ([2.070, -0.026, -0.032], PX), ([-2.172, -0.026, 0.033], NX), ([-2.172, -0.026, -0.032], NX)],
+     'plank X -2.172..2.070, Y -0.435..0.383, Z -0.032..0.033: each end at deck top and underside'),
+    ('Sandbox Arch Top', 'Bridge / walkway', 'sand_archtop', [
+        ([-0.0055, 1.642, 0.711], PY), ([-0.0055, 1.642, -0.048], PY), ([-0.0055, -1.418, 0.711], NY), ([-0.0055, -1.418, -0.048], NY)],
+     'beam X -0.252..0.241 from Y=-1.418 to +1.642, top 0.711, end blocks down to -0.048: top and bottom of each end'),
+    ('Sandbox Scaffold', 'Structure', 'sand_scaffold', box8(-1.128, 1.083, -0.671, 0.703, 0.0, 2.098),
+     'table: deck X -1.128..1.083, Y -0.671..0.703 at 1.796 on four corner legs from Z=0 whose posts rise to 2.098: '
+     'midpoints of the deck sides at the post-top height and virtual feet on the same planes at Z=0 (3.9, as Bunker '
+     'Stair #9), so a stacked scaffold stands on the posts below and scaffolds join side by side (checked by '
+     'simulated joins)'),
+    ('Sandbox Gatehouse', 'Strut / prop', 'sand_gatehouse', [
+        ([-0.686, 0.0, 0.010], NX), ([0.697, 0.0, 0.010], PX), ([-0.183, 0.488, 0.010], PY), ([-0.183, -0.487, 0.010], NY),
+        ([0.514, 0.0, 3.125], TOP)],
+     'tall post: base X -0.686..0.320, Y -0.487..0.488 at Z 0.010 (one foot per side; the +X foot on the piece\'s full '
+     'width X=0.697 because the slanted top overhangs the base), top face X 0.334..0.694 at 3.125 (top joint, 3.9)'),
+    ('Sandbox Mast House', 'Strut / prop', 'sand_mast_house', [
+        ([0.963, 0.0, -0.049], PX), ([-1.044, 0.0, -0.049], NX), ([-0.0405, 0.249, -0.049], PY), ([-0.0405, -0.251, -0.049], NY),
+        ([-0.7355, 0.0035, 1.928], TOP)],
+     'slanted mast on a base plate X -1.044..0.963, Y -0.251..0.249 at Z=-0.049 (one foot per side) with a flat top '
+     'X -0.982..-0.489 at 1.928 (top joint, 3.9)'),
+    ('Sandbox Tunnel', 'Structure', 'sand_cylinder',
+     mouth((-0.0035, 0.817), (0., 1.), -1.600, -0.031) + mouth((-0.0035, -0.778), (0., -1.), -1.600, -0.031),
+     'square tunnel hanging from Z=-0.031: mouths Y=+0.817/-0.778 (outer rims), passage between X=-0.672/+0.665, '
+     'floor -1.600: each mouth at floor and roof, centred (3.8, U9)'),
+    ('Sandbox Tunnel, L', 'Structure', 'sand_cylinder_lturn',
+     mouth((2.215, 0.2585), (1., 0.), 0.250, 1.795) + mouth((-0.2535, -2.235), (0., -1.), 0.250, 1.795),
+     'L tunnel: +X arm passage Y -0.41..0.927 ending at X=2.215, -Y arm passage X -0.922..0.415 ending at Y=-2.235, '
+     'floor 0.250, top 1.795'),
+    ('Sandbox Tunnel, Three Way', 'Structure', 'sand_cylinder_threeway',
+     mouth((-0.043, 1.601), (0., 1.), 0.231, 1.825) + mouth((-1.653, -0.828), (-0.683, -0.7305), 0.231, 1.825)
+     + mouth((1.582, -0.824), (0.6866, -0.727), 0.231, 1.825),
+     'six-sided tunnel room, floor 0.231, top 1.825; mouths are the three short floor edges (top, lower left, lower '
+     'right), each magnet on the mouth outer plane (0.05-0.06 beyond the floor edge), facing along the mouth normal'),
+]
+AUTHORED += [(n, k, ('sandbox', o), r, b) for n, k, o, r, b in SANDBOX_AUTHORED]
+AUTHORED_OBJECTS = {}
+for _n, _k, _o, _r, _b in AUTHORED:
+    AUTHORED_OBJECTS[(SANDBOX, _o[1]) if isinstance(_o, tuple) else (VOID, _o)] = _n
 AX = {'X': 0, 'Y': 1, 'Z': 2}
 NUM = r'(-?\d+(?:\.\d+)?)'
 
@@ -268,7 +481,8 @@ def main():
         total += len(rows)
         out_pieces.append((name, kind, entries, rows))
     for name, kind, obj, rows, basis in AUTHORED:
-        out_pieces.append((name, kind + '; derived from Void geometry: ' + basis, [],
+        where = 'stock Sandbox' if isinstance(obj, tuple) else 'Void'
+        out_pieces.append((name, kind + '; derived from ' + where + ' geometry: ' + basis, [],
                            [(k + 1, pos, f, UP) for k, (pos, f) in enumerate(rows)]))
         total += len(rows)
     if problems:
@@ -295,7 +509,9 @@ def main():
             for pname, tag in pal['pieces'].items():
                 if int(mp) == VOID:
                     ok = (pname in base_names and tokens(pname) == tokens(name)) or VOID_NAMES.get(pname) == name \
-                        or AUTHORED_OBJECTS.get(pname) == name
+                        or AUTHORED_OBJECTS.get((VOID, pname)) == name
+                elif int(mp) == SANDBOX:
+                    ok = AUTHORED_OBJECTS.get((SANDBOX, pname)) == name or tokens(pname) == tokens(name)
                 else:
                     ok = tokens(pname) == tokens(name)
                 if ok:
@@ -312,8 +528,9 @@ def main():
               '  for (const auto& t : kTables)',
               '    if (t.map == map && t.tag == tag) return &t;',
               '  return nullptr;', '}', '',
-              '// User decisions: Forge Gulch (1730) and Force Cove (1731), 2026-11-26; Void (1755), 2026-11-28.',
-              'bool AdvancedForgeMap(uint32_t map) { return map == 1730 || map == 1731 || map == 1755; }', '',
+              '// User decisions: Forge Gulch (1730) and Force Cove (1731), 2026-11-26; Void (1755), 2026-11-28;',
+              '// Sandbox (730), 2026-11-29.',
+              'bool AdvancedForgeMap(uint32_t map) { return map == 1730 || map == 1731 || map == 1755 || map == 730; }', '',
               '}  // namespace forge', '']
     open(OUT, 'w', encoding='utf8', newline='\n').write('\n'.join(lines))
     print('pieces %d, bound entries %d, magnets %d' % (len(out_pieces), len(tables), total))

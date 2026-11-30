@@ -934,6 +934,425 @@ constexpr MagnetDef kPiece99[] = {
     {{0.f, 1.2f, -2.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 11
     {{0.f, -1.2f, -2.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
 };
+// Sandbox Wall (Wall; derived from stock Sandbox geometry: faces Y=+0.086/-0.104, ends X=-0.893/+0.913, Z -0.080..1.708, 8 magnets)
+constexpr MagnetDef kPiece100[] = {
+    {{0.01f, 0.086f, 1.708f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.01f, 0.086f, -0.08f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.913f, 0.086f, 0.814f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.893f, 0.086f, 0.814f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.01f, -0.104f, 1.708f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.01f, -0.104f, -0.08f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.913f, -0.104f, 0.814f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.893f, -0.104f, 0.814f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Wall x2 (Wall; derived from stock Sandbox geometry: faces Y=+0.111/-0.078, ends X=-1.822/+1.772, Z -0.083..1.705, 8 magnets)
+constexpr MagnetDef kPiece101[] = {
+    {{-0.025f, 0.111f, 1.705f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.025f, 0.111f, -0.083f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.772f, 0.111f, 0.811f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.822f, 0.111f, 0.811f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.025f, -0.078f, 1.705f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.025f, -0.078f, -0.083f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{1.772f, -0.078f, 0.811f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.822f, -0.078f, 0.811f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Wall, Slit (Wall; derived from stock Sandbox geometry: faces Y=+0.096/-0.092, ends X=-0.908/+0.899, Z -0.089..1.699; the slit adds none, 8 magnets)
+constexpr MagnetDef kPiece102[] = {
+    {{-0.0045f, 0.096f, 1.699f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.0045f, 0.096f, -0.089f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.899f, 0.096f, 0.805f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.908f, 0.096f, 0.805f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.0045f, -0.092f, 1.699f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.0045f, -0.092f, -0.089f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.899f, -0.092f, 0.805f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.908f, -0.092f, 0.805f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Wall, Half Door (Wall; derived from stock Sandbox geometry: door wall: faces Y=+0.086/-0.104, Z -0.093..1.700, doorway X -0.726..0.748 to Z 0.894, posts centred -0.807/+0.8285, 10 magnets)
+constexpr MagnetDef kPiece103[] = {
+    {{0.0105f, 0.086f, 1.7f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.0105f, -0.104f, 1.7f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.807f, 0.086f, -0.093f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.807f, -0.104f, -0.093f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.807f, 0.086f, 0.8035f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.807f, -0.104f, 0.8035f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.8285f, 0.086f, -0.093f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.8285f, -0.104f, -0.093f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{0.8285f, 0.086f, 0.8035f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.8285f, -0.104f, 0.8035f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// Sandbox Wall, Low Door (Wall; derived from stock Sandbox geometry: door wall: faces Y=+0.086/-0.104, Z -0.084..1.709, opening X -0.726..0.749 to Z 0.477, posts centred -0.8065/+0.8295, 10 magnets)
+constexpr MagnetDef kPiece104[] = {
+    {{0.0115f, 0.086f, 1.709f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.0115f, -0.104f, 1.709f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.8065f, 0.086f, -0.084f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.8065f, -0.104f, -0.084f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.8065f, 0.086f, 0.8125f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.8065f, -0.104f, 0.8125f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.8295f, 0.086f, -0.084f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.8295f, -0.104f, -0.084f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{0.8295f, 0.086f, 0.8125f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.8295f, -0.104f, 0.8125f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// Sandbox Wall, L (Wall; derived from stock Sandbox geometry: corner wall: X arm faces Y=+0.086/-0.104 ending at X=1.750, Y arm faces X=-0.080/+0.110 ending at Y=-1.759, Z -0.079..1.709; both faces at top and bottom of each free end, 8 magnets)
+constexpr MagnetDef kPiece105[] = {
+    {{1.75f, 0.086f, 1.709f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.75f, 0.086f, -0.079f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.75f, -0.104f, 1.709f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.75f, -0.104f, -0.079f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.08f, -1.759f, 1.709f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.08f, -1.759f, -0.079f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.11f, -1.759f, 1.709f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.11f, -1.759f, -0.079f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Wall, T (Wall; derived from stock Sandbox geometry: T wall: through wall faces Y=+0.086/-0.104 ending at X=+1.812/-1.782, stem faces X=-0.081/+0.111 ending at Y=-1.759, Z -0.083..1.705; both faces at top and bottom of each of the three free ends, 12 magnets)
+constexpr MagnetDef kPiece106[] = {
+    {{1.812f, 0.086f, 1.705f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.812f, 0.086f, -0.083f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.812f, -0.104f, 1.705f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.812f, -0.104f, -0.083f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.782f, 0.086f, 1.705f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.782f, 0.086f, -0.083f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-1.782f, -0.104f, 1.705f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.782f, -0.104f, -0.083f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-0.081f, -1.759f, 1.705f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-0.081f, -1.759f, -0.083f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+    {{0.111f, -1.759f, 1.705f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 11
+    {{0.111f, -1.759f, -0.083f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+};
+// Sandbox Large Cube (Box; derived from stock Sandbox geometry: X -0.915..0.872, Y -0.935..0.852, Z 0.008..1.793, 8 magnets)
+constexpr MagnetDef kPiece107[] = {
+    {{0.872f, -0.0415f, 1.793f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.872f, -0.0415f, 0.008f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.915f, -0.0415f, 1.793f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.915f, -0.0415f, 0.008f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.0215f, 0.852f, 1.793f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.0215f, 0.852f, 0.008f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.0215f, -0.935f, 1.793f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.0215f, -0.935f, 0.008f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Large Cube x2 (Box; derived from stock Sandbox geometry: X -1.709..1.871, Y -0.915..0.860, Z 0.012..1.788, 8 magnets)
+constexpr MagnetDef kPiece108[] = {
+    {{1.871f, -0.0275f, 1.788f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.871f, -0.0275f, 0.012f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.709f, -0.0275f, 1.788f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.709f, -0.0275f, 0.012f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.081f, 0.86f, 1.788f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.081f, 0.86f, 0.012f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.081f, -0.915f, 1.788f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.081f, -0.915f, 0.012f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Large Half Cube (Box; derived from stock Sandbox geometry: X -0.444..0.412, Y -0.882..0.880, Z 0.022..1.783, 8 magnets)
+constexpr MagnetDef kPiece109[] = {
+    {{0.412f, -0.001f, 1.783f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.412f, -0.001f, 0.022f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.444f, -0.001f, 1.783f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.444f, -0.001f, 0.022f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.016f, 0.88f, 1.783f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.016f, 0.88f, 0.022f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.016f, -0.882f, 1.783f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.016f, -0.882f, 0.022f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Large Half Cube x2 (Box; derived from stock Sandbox geometry: X -0.441..0.438, Y -1.741..1.812, Z 0.010..1.788, 8 magnets)
+constexpr MagnetDef kPiece110[] = {
+    {{0.438f, 0.0355f, 1.788f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.438f, 0.0355f, 0.01f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.441f, 0.0355f, 1.788f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.441f, 0.0355f, 0.01f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.0015f, 1.812f, 1.788f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.0015f, 1.812f, 0.01f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.0015f, -1.741f, 1.788f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.0015f, -1.741f, 0.01f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Block (Box; derived from stock Sandbox geometry: X -0.498..0.493, Y -0.495..0.500, Z 0..1, 8 magnets)
+constexpr MagnetDef kPiece111[] = {
+    {{0.493f, 0.0025f, 1.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.493f, 0.0025f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.498f, 0.0025f, 1.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.498f, 0.0025f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.0025f, 0.5f, 1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.0025f, 0.5f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.0025f, -0.495f, 1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.0025f, -0.495f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Block, Flat (Box; derived from stock Sandbox geometry: X +-0.5, Y -0.493..0.5, Z 0..0.493, 8 magnets)
+constexpr MagnetDef kPiece112[] = {
+    {{0.5f, 0.0035f, 0.493f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.5f, 0.0035f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.5f, 0.0035f, 0.493f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.5f, 0.0035f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.5f, 0.493f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.5f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.493f, 0.493f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.493f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Block, Wittle (Box; derived from stock Sandbox geometry: irregular small block: main faces X -0.227..0.211, Y -0.546..0.465, Z -0.060..0.711, 8 magnets)
+constexpr MagnetDef kPiece113[] = {
+    {{0.211f, -0.0405f, 0.711f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.211f, -0.0405f, -0.06f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.227f, -0.0405f, 0.711f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.227f, -0.0405f, -0.06f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.008f, 0.465f, 0.711f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.008f, 0.465f, -0.06f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.008f, -0.546f, 0.711f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.008f, -0.546f, -0.06f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Block, Large (Polygon floor; derived from stock Sandbox geometry: 5-sided slab Z 0..0.490: sides X=-0.990, Y=+0.990, X=+0.990 (Y 0..0.990), Y=-0.990 (X -0.990..0) and the cut corner from (0,-0.993) to (0.993,0); top and bottom midpoint of each side (3.3), 10 magnets)
+constexpr MagnetDef kPiece114[] = {
+    {{-0.99f, 0.f, 0.49f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.99f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 0.99f, 0.49f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 0.99f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.99f, 0.4965f, 0.49f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.99f, 0.4965f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.4965f, -0.99f, 0.49f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.4965f, -0.99f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{0.495f, -0.495f, 0.49f}, {0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.495f, -0.495f, 0.f}, {0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// Sandbox Large Cube Pillar (Box; derived from stock Sandbox geometry: slab X -0.887..0.891, Y -0.890..0.886, top 1.807, on a pillar X -0.398..0.402 standing at Z 0.029: box rule over the whole piece, the bottom magnets on the slab planes at the pillar base (virtual, 0.49 from the pillar) so pillars stack foot on top and stand side by side without the slabs overlapping (checked by simulated joins), 8 magnets)
+constexpr MagnetDef kPiece115[] = {
+    {{0.891f, -0.002f, 1.807f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.891f, -0.002f, 0.029f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.887f, -0.002f, 1.807f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.887f, -0.002f, 0.029f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.002f, 0.886f, 1.807f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.002f, 0.886f, 0.029f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.002f, -0.89f, 1.807f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.002f, -0.89f, 0.029f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Column, Short (Box; derived from stock Sandbox geometry: post X -0.308..0.285, Y -0.413..0.414, Z 0..1.842, 8 magnets)
+constexpr MagnetDef kPiece116[] = {
+    {{0.285f, 0.0005f, 1.842f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.285f, 0.0005f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.308f, 0.0005f, 1.842f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.308f, 0.0005f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.0115f, 0.414f, 1.842f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.0115f, 0.414f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.0115f, -0.413f, 1.842f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.0115f, -0.413f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Column, Short Red (Box; derived from stock Sandbox geometry: post X -0.307..0.286, Y -0.413..0.414, Z 0..1.842, 8 magnets)
+constexpr MagnetDef kPiece117[] = {
+    {{0.286f, 0.0005f, 1.842f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.286f, 0.0005f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.307f, 0.0005f, 1.842f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.307f, 0.0005f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.0105f, 0.414f, 1.842f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.0105f, 0.414f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.0105f, -0.413f, 1.842f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.0105f, -0.413f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Stone Column, Short (Box; derived from stock Sandbox geometry: post X -0.294..0.280, Y -0.407..0.410, Z 0.012..1.829, 8 magnets)
+constexpr MagnetDef kPiece118[] = {
+    {{0.28f, 0.0015f, 1.829f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.28f, 0.0015f, 0.012f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.294f, 0.0015f, 1.829f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.294f, 0.0015f, 0.012f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.007f, 0.41f, 1.829f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.007f, 0.41f, 0.012f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.007f, -0.407f, 1.829f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.007f, -0.407f, 0.012f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Column, Damaged (Box; derived from stock Sandbox geometry: post X -0.299..0.280, Y -0.381..0.403 from Z 0.012; broken top (no construction face): bottom edges only, 4 magnets)
+constexpr MagnetDef kPiece119[] = {
+    {{0.28f, 0.011f, 0.012f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.299f, 0.011f, 0.012f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.0095f, 0.403f, 0.012f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.0095f, -0.381f, 0.012f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// Sandbox Column, Tall (Box; derived from stock Sandbox geometry: tall post X -0.305..0.288, Y -0.413..0.414, Z 0..3.592: 8 edges and the top centre (3.1), 9 magnets)
+constexpr MagnetDef kPiece120[] = {
+    {{0.288f, 0.0005f, 3.592f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.288f, 0.0005f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.305f, 0.0005f, 3.592f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.305f, 0.0005f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.0085f, 0.414f, 3.592f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.0085f, 0.414f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.0085f, -0.413f, 3.592f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.0085f, -0.413f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-0.0085f, 0.0005f, 3.592f}, {0.f, 0.f, 1.f}, {0.f, 0.f, 1.f}},  // 9
+};
+// Sandbox Stone Column, Tall (Box; derived from stock Sandbox geometry: tall post X -0.317..0.281, Y -0.418..0.411, Z 0.007..3.575: 8 edges and the top centre (3.1), 9 magnets)
+constexpr MagnetDef kPiece121[] = {
+    {{0.281f, -0.0035f, 3.575f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.281f, -0.0035f, 0.007f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.317f, -0.0035f, 3.575f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.317f, -0.0035f, 0.007f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.018f, 0.411f, 3.575f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.018f, 0.411f, 0.007f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.018f, -0.418f, 3.575f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.018f, -0.418f, 0.007f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-0.018f, -0.0035f, 3.575f}, {0.f, 0.f, 1.f}, {0.f, 0.f, 1.f}},  // 9
+};
+// Sandbox Ramp (Ramp / wedge; derived from stock Sandbox geometry: wedge X +-0.99 rising from Y=-0.994 at Z 0 to the face Y=+0.987, top 0.489, 3 magnets)
+constexpr MagnetDef kPiece122[] = {
+    {{0.f, -0.994f, 0.007f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.987f, 0.007f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 0.987f, 0.489f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// Sandbox Small Cube Ramp (Ramp / wedge; derived from stock Sandbox geometry: wedge Y -0.890..0.866 rising from X=+0.829 to the face X=-0.898, Z 0.023..1.763, 3 magnets)
+constexpr MagnetDef kPiece123[] = {
+    {{0.829f, -0.012f, 0.023f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.898f, -0.012f, 0.023f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.898f, -0.012f, 1.763f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// Sandbox Long Cube Ramp (Ramp / wedge; derived from stock Sandbox geometry: wedge Y -0.434..0.457 rising from X=+1.923 to the face X=-1.676, Z -0.022..1.776, 3 magnets)
+constexpr MagnetDef kPiece124[] = {
+    {{1.923f, 0.0115f, -0.022f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.676f, 0.0115f, -0.022f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.676f, 0.0115f, 1.776f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// Sandbox Lil Ramp 1x1 (Ramp / wedge; derived from stock Sandbox geometry: curb X -0.882..0.913: vertical face Y=-0.478 (top 0.189) sloping down to Y=+0.418; plus the two end bottoms so curbs continue in line, 5 magnets)
+constexpr MagnetDef kPiece125[] = {
+    {{0.0155f, 0.418f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.0155f, -0.478f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.0155f, -0.478f, 0.189f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.913f, -0.03f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.882f, -0.03f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// Sandbox Lil Ramp 2x2 (Ramp / wedge; derived from stock Sandbox geometry: curb X -1.717..1.871: vertical face Y=-0.479 (top 0.189) sloping down to Y=+0.422; plus the two end bottoms, 5 magnets)
+constexpr MagnetDef kPiece126[] = {
+    {{0.077f, 0.422f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.077f, -0.479f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.077f, -0.479f, 0.189f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.871f, -0.0285f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.717f, -0.0285f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// Sandbox Cylinder End (Ramp / wedge; derived from stock Sandbox geometry: lip X -0.676..0.664: vertical face Y=-0.225 (top 0.226) sloping down to Y=+0.340, 3 magnets)
+constexpr MagnetDef kPiece127[] = {
+    {{-0.006f, 0.34f, 0.003f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.006f, -0.225f, 0.003f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.006f, -0.225f, 0.226f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// Sandbox Pyramid Bridge (Ramp / wedge; derived from stock Sandbox geometry: small wedge X +-0.309 rising from Y=+0.465 to the face Y=-0.461, Z 0.010..0.346, 3 magnets)
+constexpr MagnetDef kPiece128[] = {
+    {{0.f, 0.465f, 0.01f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -0.461f, 0.01f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -0.461f, 0.346f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// Sandbox Pyramid Corner Extender (Ramp / wedge; derived from stock Sandbox geometry: wedge X -0.339..0.320 rising from Y=-0.671 to the face Y=+0.691, Z 0..0.575, 3 magnets)
+constexpr MagnetDef kPiece129[] = {
+    {{-0.0095f, -0.671f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.0095f, 0.691f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.0095f, 0.691f, 0.575f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// Sandbox Block Ramp (Ramp / wedge; derived from stock Sandbox geometry: corner ramp (bank rule, 3.4): bottom midpoint of each footprint side, X=-0.977, Y=+0.978, X=+0.986 (Y 0..0.978), Y=-0.980 (X -0.977..0.021) and the cut corner; the two high sides are triangles, so only the cut corner (full height, top 0.497) also gets its top, 6 magnets)
+constexpr MagnetDef kPiece130[] = {
+    {{-0.977f, -0.006f, 0.012f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.978f, 0.012f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.986f, 0.4895f, 0.012f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.478f, -0.98f, 0.012f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.495f, -0.495f, 0.012f}, {0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.495f, -0.495f, 0.497f}, {0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
+// Sandbox Slant Cube (Box; derived from stock Sandbox geometry: overhang block hanging below its top Z=-0.011 (X -0.869..0.892, Y -0.877..0.808), its -Y side sloping in to a bottom strip Y 0.092..0.808 at Z=-1.770: top edge midpoints of all four sides, bottom midpoints of the three vertical sides, 7 magnets)
+constexpr MagnetDef kPiece131[] = {
+    {{0.892f, -0.0345f, -0.011f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.869f, -0.0345f, -0.011f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.0115f, 0.808f, -0.011f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.0115f, -0.877f, -0.011f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.0115f, 0.808f, -1.77f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.892f, 0.45f, -1.77f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.869f, 0.45f, -1.77f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+};
+// Sandbox Slant Cube Corner (Box; derived from stock Sandbox geometry: corner overhang: top Z=-0.014 over X -0.468..1.298, Y -1.230..0.536, vertical sides X=-0.462 and Y=+0.522, -Y and +X sides sloping in to a bottom X -0.463..0.406, Y -0.344..0.536 at Z=-1.780: top midpoints of the four sides, bottom midpoints of the two vertical sides, 6 magnets)
+constexpr MagnetDef kPiece132[] = {
+    {{-0.462f, -0.347f, -0.014f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.415f, 0.522f, -0.014f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.415f, -1.23f, -0.014f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.298f, -0.347f, -0.014f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.462f, 0.096f, -1.78f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.0285f, 0.522f, -1.78f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
+// Sandbox Pyramid Corner (Ramp / wedge; derived from stock Sandbox geometry: stepped corner rising to (-X,-Y), top 1.172: low lip faces X=+1.191 (Y -0.866..1.171) and Y=+1.193 (X -0.959..0.441) from Z 0.040 to 0.228; back faces X=-0.959 (Y -0.48..1.195) and Y=-0.959 (X -0.48..1.194) from 0.037 to 0.708: bottom and top midpoint of each, 8 magnets)
+constexpr MagnetDef kPiece133[] = {
+    {{1.191f, 0.1525f, 0.04f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.191f, 0.1525f, 0.228f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.259f, 1.193f, 0.04f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.259f, 1.193f, 0.228f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.959f, 0.3575f, 0.037f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.959f, 0.3575f, 0.708f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.357f, -0.959f, 0.037f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.357f, -0.959f, 0.708f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Bridge (Bridge / walkway; derived from stock Sandbox geometry: slab bridge X +-0.992, Y +-0.5, deck Z 0.243: each end at deck height and 0.15 below (3.5), 4 magnets)
+constexpr MagnetDef kPiece134[] = {
+    {{0.992f, 0.f, 0.243f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.992f, 0.f, 0.093f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.992f, 0.f, 0.243f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.992f, 0.f, 0.093f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// Sandbox Large Wood Bridge (Bridge / walkway; derived from stock Sandbox geometry: plank X -2.142..2.100, Y -0.868..0.840, Z 0.006..0.071: each end at deck top and underside (thinner than 0.15), 4 magnets)
+constexpr MagnetDef kPiece135[] = {
+    {{2.1f, -0.014f, 0.071f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.1f, -0.014f, 0.006f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.142f, -0.014f, 0.071f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.142f, -0.014f, 0.006f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// Sandbox Small Wood Bridge (Bridge / walkway; derived from stock Sandbox geometry: plank X -2.172..2.070, Y -0.435..0.383, Z -0.032..0.033: each end at deck top and underside, 4 magnets)
+constexpr MagnetDef kPiece136[] = {
+    {{2.07f, -0.026f, 0.033f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.07f, -0.026f, -0.032f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.172f, -0.026f, 0.033f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.172f, -0.026f, -0.032f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// Sandbox Arch Top (Bridge / walkway; derived from stock Sandbox geometry: beam X -0.252..0.241 from Y=-1.418 to +1.642, top 0.711, end blocks down to -0.048: top and bottom of each end, 4 magnets)
+constexpr MagnetDef kPiece137[] = {
+    {{-0.0055f, 1.642f, 0.711f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.0055f, 1.642f, -0.048f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.0055f, -1.418f, 0.711f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.0055f, -1.418f, -0.048f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// Sandbox Scaffold (Structure; derived from stock Sandbox geometry: table: deck X -1.128..1.083, Y -0.671..0.703 at 1.796 on four corner legs from Z=0 whose posts rise to 2.098: midpoints of the deck sides at the post-top height and virtual feet on the same planes at Z=0 (3.9, as Bunker Stair #9), so a stacked scaffold stands on the posts below and scaffolds join side by side (checked by simulated joins), 8 magnets)
+constexpr MagnetDef kPiece138[] = {
+    {{1.083f, 0.016f, 2.098f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.083f, 0.016f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.128f, 0.016f, 2.098f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.128f, 0.016f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.0225f, 0.703f, 2.098f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.0225f, 0.703f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.0225f, -0.671f, 2.098f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.0225f, -0.671f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// Sandbox Gatehouse (Strut / prop; derived from stock Sandbox geometry: tall post: base X -0.686..0.320, Y -0.487..0.488 at Z 0.010 (one foot per side; the +X foot on the piece's full width X=0.697 because the slanted top overhangs the base), top face X 0.334..0.694 at 3.125 (top joint, 3.9), 5 magnets)
+constexpr MagnetDef kPiece139[] = {
+    {{-0.686f, 0.f, 0.01f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.697f, 0.f, 0.01f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.183f, 0.488f, 0.01f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.183f, -0.487f, 0.01f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.514f, 0.f, 3.125f}, {0.f, 0.f, 1.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// Sandbox Mast House (Strut / prop; derived from stock Sandbox geometry: slanted mast on a base plate X -1.044..0.963, Y -0.251..0.249 at Z=-0.049 (one foot per side) with a flat top X -0.982..-0.489 at 1.928 (top joint, 3.9), 5 magnets)
+constexpr MagnetDef kPiece140[] = {
+    {{0.963f, 0.f, -0.049f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.044f, 0.f, -0.049f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.0405f, 0.249f, -0.049f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.0405f, -0.251f, -0.049f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.7355f, 0.0035f, 1.928f}, {0.f, 0.f, 1.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// Sandbox Tunnel (Structure; derived from stock Sandbox geometry: square tunnel hanging from Z=-0.031: mouths Y=+0.817/-0.778 (outer rims), passage between X=-0.672/+0.665, floor -1.600: each mouth at floor and roof, centred (3.8, U9), 4 magnets)
+constexpr MagnetDef kPiece141[] = {
+    {{-0.0035f, 0.817f, -1.6f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.0035f, 0.817f, -0.031f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.0035f, -0.778f, -1.6f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.0035f, -0.778f, -0.031f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// Sandbox Tunnel, L (Structure; derived from stock Sandbox geometry: L tunnel: +X arm passage Y -0.41..0.927 ending at X=2.215, -Y arm passage X -0.922..0.415 ending at Y=-2.235, floor 0.250, top 1.795, 4 magnets)
+constexpr MagnetDef kPiece142[] = {
+    {{2.215f, 0.2585f, 0.25f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.215f, 0.2585f, 1.795f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.2535f, -2.235f, 0.25f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.2535f, -2.235f, 1.795f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// Sandbox Tunnel, Three Way (Structure; derived from stock Sandbox geometry: six-sided tunnel room, floor 0.231, top 1.825; mouths are the three short floor edges (top, lower left, lower right), each magnet on the mouth outer plane (0.05-0.06 beyond the floor edge), facing along the mouth normal, 6 magnets)
+constexpr MagnetDef kPiece143[] = {
+    {{-0.043f, 1.601f, 0.231f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.043f, 1.601f, 1.825f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.653f, -0.828f, 0.231f}, {-0.683f, -0.7305f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.653f, -0.828f, 1.825f}, {-0.683f, -0.7305f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{1.582f, -0.824f, 0.231f}, {0.6866f, -0.727f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.582f, -0.824f, 1.825f}, {0.6866f, -0.727f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
 }  // namespace
 
 constexpr MagnetTable kTables[] = {
@@ -1043,6 +1462,7 @@ constexpr MagnetTable kTables[] = {
     {1755, 0x4153295F, "Bunker Stair", kPiece64, 11},  // ff_bunker_stair
     {1730, 0xFA981922, "Cannon, Man", kPiece65, 2},  // man_cannon_forge
     {1731, 0xFA981922, "Cannon, Man", kPiece65, 2},  // man_cannon_forge
+    {730, 0xFA981922, "Cannon, Man", kPiece65, 2},  // man_cannon_forge
     {1730, 0x90002990, "Cover, 2", kPiece66, 5},  // ff_cover_2
     {1731, 0x90002990, "Cover, 2", kPiece66, 5},  // ff_cover_2
     {1755, 0x415329B4, "Cover, 2", kPiece66, 5},  // ff_cover_2
@@ -1114,6 +1534,50 @@ constexpr MagnetTable kTables[] = {
     {1755, 0x415328FB, "Bridge, Diagonal, Small", kPiece97, 2},  // ff_bridge_diag_short
     {1755, 0x41532A10, "Tunnel, Short", kPiece98, 10},  // ff_tunnel_2x1
     {1755, 0x4153291F, "Platform, Large", kPiece99, 12},  // ff_plat_tower_4x4
+    {730, 0xF8CD1757, "Sandbox Wall", kPiece100, 8},  // sand_wall
+    {730, 0xF92017AA, "Sandbox Wall x2", kPiece101, 8},  // sand_wallx2
+    {730, 0xF91617A0, "Sandbox Wall, Slit", kPiece102, 8},  // sand_wall_slit
+    {730, 0xF905178F, "Sandbox Wall, Half Door", kPiece103, 10},  // sand_wall_halfdoor
+    {730, 0xF90C1796, "Sandbox Wall, Low Door", kPiece104, 10},  // sand_wall_lowdoor
+    {730, 0xF911179B, "Sandbox Wall, L", kPiece105, 8},  // sand_wall_lsection
+    {730, 0xF91B17A5, "Sandbox Wall, T", kPiece106, 12},  // sand_wall_tsection
+    {730, 0xF93917C3, "Sandbox Large Cube", kPiece107, 8},  // sand_large_cube
+    {730, 0xF94017CA, "Sandbox Large Cube x2", kPiece108, 8},  // sand_large_cubex2
+    {730, 0xF94F17D9, "Sandbox Large Half Cube", kPiece109, 8},  // sand_large_halfcube
+    {730, 0xF95417DE, "Sandbox Large Half Cube x2", kPiece110, 8},  // sand_large_halfcube2x
+    {730, 0xF9B71841, "Sandbox Block", kPiece111, 8},  // sand_block
+    {730, 0xF9BC1846, "Sandbox Block, Flat", kPiece112, 8},  // sand_block_flat
+    {730, 0xF9B2183C, "Sandbox Block, Wittle", kPiece113, 8},  // sand_block_wittle
+    {730, 0xF9C1184B, "Sandbox Block, Large", kPiece114, 10},  // sand_block_large
+    {730, 0xF9F2187C, "Sandbox Large Cube Pillar", kPiece115, 8},  // sand_large_cube_pillar
+    {730, 0xF99B1825, "Sandbox Column, Short", kPiece116, 8},  // sand_column_short
+    {730, 0xF9A2182C, "Sandbox Column, Short Red", kPiece117, 8},  // sand_column_short_red
+    {730, 0xF991181B, "Sandbox Stone Column, Short", kPiece118, 8},  // stone_column_short
+    {730, 0xF9961820, "Sandbox Column, Damaged", kPiece119, 4},  // sand_column_damaged
+    {730, 0xF9A81832, "Sandbox Column, Tall", kPiece120, 9},  // sand_column_tt
+    {730, 0xF9AD1837, "Sandbox Stone Column, Tall", kPiece121, 9},  // stone_column_tall
+    {730, 0xF9E81872, "Sandbox Ramp", kPiece122, 3},  // sand_ramp
+    {730, 0xF97017FA, "Sandbox Small Cube Ramp", kPiece123, 3},  // sand_small_cuberamp
+    {730, 0xF96117EB, "Sandbox Long Cube Ramp", kPiece124, 3},  // sand_long_cuberamp
+    {730, 0xF92517AF, "Sandbox Lil Ramp 1x1", kPiece125, 5},  // sand_1x1_lilramp
+    {730, 0xF93217BC, "Sandbox Lil Ramp 2x2", kPiece126, 5},  // sand_2x2_lilramp
+    {730, 0xF98C1816, "Sandbox Cylinder End", kPiece127, 3},  // sand_cylinder_end
+    {730, 0xF9E3186D, "Sandbox Pyramid Bridge", kPiece128, 3},  // sand_pyr_bridge
+    {730, 0xF9ED1877, "Sandbox Pyramid Corner Extender", kPiece129, 3},  // sand_pyr_corner_extender
+    {730, 0xF9C81852, "Sandbox Block Ramp", kPiece130, 6},  // sand_block_ramp
+    {730, 0xF95C17E6, "Sandbox Slant Cube", kPiece131, 7},  // sand_slant_cube
+    {730, 0xF97517FF, "Sandbox Slant Cube Corner", kPiece132, 6},  // sand_slant_cube_corner
+    {730, 0xF9CD1857, "Sandbox Pyramid Corner", kPiece133, 8},  // sand_pyr_corner
+    {730, 0xF9D3185D, "Sandbox Bridge", kPiece134, 4},  // sand_bridge
+    {730, 0xFA0C1896, "Sandbox Large Wood Bridge", kPiece135, 4},  // sand_large_wood_bridge
+    {730, 0xFA11189B, "Sandbox Small Wood Bridge", kPiece136, 4},  // sand_small_wood_bridge
+    {730, 0xF9F71881, "Sandbox Arch Top", kPiece137, 4},  // sand_archtop
+    {730, 0xF9FC1886, "Sandbox Scaffold", kPiece138, 8},  // sand_scaffold
+    {730, 0xF9D81862, "Sandbox Gatehouse", kPiece139, 5},  // sand_gatehouse
+    {730, 0xF9DD1867, "Sandbox Mast House", kPiece140, 5},  // sand_mast_house
+    {730, 0xF97D1807, "Sandbox Tunnel", kPiece141, 4},  // sand_cylinder
+    {730, 0xF9871811, "Sandbox Tunnel, L", kPiece142, 4},  // sand_cylinder_lturn
+    {730, 0xF982180C, "Sandbox Tunnel, Three Way", kPiece143, 6},  // sand_cylinder_threeway
 };
 
 const MagnetTable* FindMagnets(uint32_t map, uint32_t tag) {
@@ -1123,7 +1587,8 @@ const MagnetTable* FindMagnets(uint32_t map, uint32_t tag) {
   return nullptr;
 }
 
-// User decisions: Forge Gulch (1730) and Force Cove (1731), 2026-11-26; Void (1755), 2026-11-28.
-bool AdvancedForgeMap(uint32_t map) { return map == 1730 || map == 1731 || map == 1755; }
+// User decisions: Forge Gulch (1730) and Force Cove (1731), 2026-11-26; Void (1755), 2026-11-28;
+// Sandbox (730), 2026-11-29.
+bool AdvancedForgeMap(uint32_t map) { return map == 1730 || map == 1731 || map == 1755 || map == 730; }
 
 }  // namespace forge

@@ -88,8 +88,9 @@ Open: elevator and lift materials are grey placeholders; Reach's elevator sounds
 ## Staged (2026-11-28): the good copy with this collision
 
 User 2026-11-28: keep the good-looking ho2h3 Reflection and put the collision fixes into it instead of finishing this
-rebuild. Installed: `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\Reflection_20261128_v3` (content ID
-A7C840F33C36C47DA851F57BC0B4DD3BD703839D, map ID 1756, guardian basis), replacing this rebuild's Reflection_20261127_v8.
+rebuild. Installed: `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\Reflection_20261129_v3` (content ID
+7A3734F196C70F773B24646998767D6E2E4EAF4A, map ID 1756, guardian basis), replacing 20261129_v2 (463E27C9...), v1 (AF456ED5...), v15 (39602FDA...), v13 (01C02A70...) and v5 (29CD00A0...), which replaced this
+rebuild's Reflection_20261127_v8.
 v2 (same map as v1) has Bungie's own Reflection preview from the Reach 360 game (maps\images\m_52_ivory_tower.blf)
 instead of an in-game capture with the weapon in view (user 2026-11-28).
 - Built by `C:\Programming\GitHub\OpenH3M\.local\reflection-swap\build.sh`: the ho2h3 converter with BSP 030's collision taken
@@ -108,6 +109,112 @@ instead of an in-game capture with the weapon in view (user 2026-11-28).
   (5 sounds, 20 events on four audio markers) written into the H3 animation graph (`elevator_sounds.py`); the sound data
   copied unchanged from the Reach 360 map by Inject360 --sound-donor. Ride re-tested (243.0 -> 247.5, landing); surfaces
   checked on screenshots; sound not heard by me (no audio check in the test runs).
+- 2026-11-29, third pass (user on v2: "still needs the correct fade" - the towers met the cloud floor at a hard edge):
+  - `make_h2_sky.py` adds 32 horizontal cloud-coloured sheets under the camera (40 to 381 units down, each 9% opaque,
+    soft-edged `fog_layer` bitmap): the deeper a point on a tower, the more sheets between it and the eye. 12 sheets
+    at 20% showed as steps. Checked looking down from right at the west window (-43.0,-180.6,246.3).
+  - The dark band at the horizon above the bright floor is Halo 2's own: the bowl (ivory_sky) is mapped polar, its
+    horizon ring on the texture's dark rim (cream only around azimuth -152 degrees) and its floor on the cream
+    middle. Not reproduced: the Halo 2 sky shaders' alpha_blend_tint (0.37,0.38,0.47), whose effect is unverified.
+  - Tests on the candidate staged as Reflection_20261129_v3: no shadow; stairs 244.48, ramp, pond, lift 246.16,
+    elevator 247.50, no deaths. The installed copy was NOT re-run in place (the user needed the game).
+- 2026-11-29, second pass (user play test of Reflection_20261129_v1: sky rejected - "not on parity with H2 Ivory
+  Tower": muddy, buildings without textures, no fade to clouds at the bottom; shadow and elevator accepted):
+  - Muddy, cause 1: the map still carried Reach's atmosphere (sky_atm_parameters) for Reach's own backdrop; it fogged
+    the Halo 2 dome and buildings to grey. Halo 2's own fog there is 10% at most (cyclotron.sky: density 0.1, 7-100
+    units). build.sh zeroes the scattering terms (Rayleigh/Mie multipliers and the precomputed betas).
+  - Muddy, cause 2: the window glass (glass_zen_cheap family). Reach fades it out head-on (opacity fresnel 1/3/0);
+    Halo 3 has no view-angle opacity, so its constant alpha drew a patterned film over the whole view. Shown by a test
+    build with the panes on the invisible shader. Base-map alpha scaled to the head-on case (`glass_head_on_alpha.py`,
+    83 -> 17 of 255), diffuse 10 -> 1.5 (`reach_glass_shaders.py`).
+  - Buildings: Halo 2 draws them with tex_bump shaders whose visible panel seams come from the bump map lit by the
+    sun through the lightmap (values: `ho2h3`-style inventory, .local
+eflection-swap\h2sky\shader-inventory.json).
+    A Halo 3 sky object has no lightmap, so that look is baked into self-lit textures, a sun-facing and a shaded
+    version per material (`bake_h2_prelit.py`); `make_h2_sky.py` picks one per face from Halo 2's sun (yaw 150,
+    pitch 40). The earlier plan gave the main building material a plain placeholder texture.
+  - Fade to clouds: Halo 2's ivory_sky is an opaque shallow bowl under the camera, not a glow (it was 35% additive,
+    nearly invisible). Opaque now; the mirrored-dome stopgap is removed. Skyline scale x12 (300-840 units) keeps
+    Halo 2's layer order: buildings and the cloud sheet (with its holes at the buildings) in front of the bowl; at
+    x72 the bowl cut the buildings off just under the horizon. The dark-metal slabs added on 2026-11-28 are out again
+    (they hung above the cloud floor).
+  - Tests on the staged build (Reflection_20261129_v2): west and east window views inspected (towers with louvres and
+    panel seams, cloud above, cloud floor below, clear glass); no shadow at the top-floor spot; waterfall panel present;
+    east stairs 244.48, ramp 246.64, pond, west lift 246.16, elevator 247.50, no deaths; installed copy re-run in
+    place (west window, stairs). The east side has fewer towers than the west (Halo 2's skyline is not even all round).
+- 2026-11-29 (user play test of v15: a huge low-angle player shadow indoors; no visible sky change, void below the
+  horizon, no buildings; elevator materials wrong):
+  - Player shadow. User: "Don't weaken lighting, disable shadows on this map" (the player's own first). Reflection's
+    light probes are more one-directional than stock maps (dominant/ambient median 1.66 against Guardian 1.22,
+    `ho2h3 lmprobe`) and the light is low, hence the long shadow. What removed it: the performance throttles'
+    flag bit 2 "disable first person shadow" (stock split-screen rows have it), set on every row, with max shadow
+    casting objects 0, and Reflection's scenario pointed at the throttles tag (perf globals\default; it named none).
+    Set by build.sh with `ReachPort set` (new: "=|n" ORs into a flags field; field names with " / "). Did NOT remove
+    it, each checked on a screenshot: object flag "does not cast shadow" on all 242 object definitions; "lightmap
+    shadow mode = never" on bipeds, weapons, equipment; max shadow casting objects 0 alone. Lighting data unchanged.
+    Check spots (benchmark points): corridor (-27.2,-176.0,243.6) yaw -2.0, the shadow shows right of the weapon;
+    top floor (-25.6,-185.6,247.7) yaw -2.6 looking down, a full silhouette on the wall at left.
+  - Sky. None of the x1.8 skyline (45-126 units) was drawn in game; my v15 note of "a building" was the window glass.
+    Skyline now x72 (1,800-5,000 units, inside the dome): buildings show out the west and east windows. The dome is
+    mirrored below the horizon with its horizon colour, so no void shows between the haze band and the cloud sheet.
+  - Elevator, against the user's Reach (MCC) screenshot: the whole platform is dark metal. The grate's reflection is
+    Reach's fixed dim cube map; the stock template that fits uses the dynamic reflection, which washed it out white:
+    environment contribution x0.1. metal_scratched (the strips between the grates) had been given a template with no
+    reflection and drew near black, reading as gaps: stock template _0_0_0_1_1_2_0_0_0_0 (dynamic), contribution
+    x0.12. The sides (Reach's marble_flooring_subfloor, dark granite, not in the Halo Online package) use
+    stone_trim_zen_dark instead of the white marble_zen_floor_grey.
+  - The top landing ("half missing"): the level geometry around it matches Reach's source triangle for triangle
+    (`region_compare.py`); the user checked Reach in MCC: it is one-sided there too. Closed.
+  - Tests on the staged build (Reflection_20261129_v1): east stairs 244.48, ramp 246.64, pond, west lift 246.16, elevator
+    247.50, no deaths; shadow and sky views inspected; installed copy re-run in place (stairs, top-floor shadow spot).
+  - CollSwap portal-plane bug reported by the Penance session: Reflection is not affected (`ho2h3 viscompare`: 0 of 34
+    portals differ).
+- v14/v15 (user 2026-11-28 play test of v13: the waterfall at the rocket launcher missing; sky with no floor and no
+  Ivory Tower buildings):
+  - The waterfall is a waterfall_zen sheet at (-27.2,-180.0) whose Reach motion is the specular mask's downward scroll;
+    map cfg `anim_retarget` moves that scroll onto the bump maps, so the reflection slides down it (47% of its pixels
+    change between two frames 5 s apart, against 5% on v13).
+  - Sky (`make_h2_sky.py`): Halo 2 scales a sky by its tag's render model scale (cyclotron 150), but Ivory Tower's export
+    is ~100x Headlong's, so x150 went past Halo 3's far plane (v14 sky black). x2.45 puts the dome near 8,500 units like
+    Tombstone's and Headlong's; the skyline x1.8 (45-126 units, inside the haze, outside the walls); the level's
+    ground plane and dark-metal exterior beyond 25 units added (shaders in reflection_sky_shaders.py, ground texture
+    via h2_bitmaps_to_h3.py). West windows show clouds and a building; the east view is mostly haze.
+  - Tests on v15: east stairs, ramp, pond, west lift 246.16, elevator 243.04->247.50, no deaths; installed copy loads.
+  - Open after v15: see the 2026-11-29 entry above.
+- v6-v13 (user 2026-11-28, against a Reach screenshot: no running water; carved pillars and wall caps black):
+  - Running water: Reach's water surfaces stay on the stock Halo 3 puddle (Reach water drew black, 2026-11-23), but as
+    copies whose ripples move at Reach's own size, direction and speed (`flowing_water.py`, over the kit placeholders
+    water_fountain_zen / water_koi_ponds_zen, ported by basis.sh). Read with ho2h3 `animprobe`.
+  - waterfall_zen is the corridor/atrium marble floor with running water on it (scrolling height map and reflection mask).
+    Map cfg `template` puts it on a stock simple-parallax Cook-Torrance template so the height-map scroll drives;
+    the only stock template with the mask also alpha-tests and drew the floor see-through (v9-v11), so no mask and the
+    reflection scaled by the mask's measured average (0.17, cfg `real_scale`).
+  - Reach-only material models (13/14, 104 shaders) fell to diffuse_only with no reflection; map cfg
+    `reach_material_model cook_torrance` keeps Reach's specular/reflection terms. The carved pillars' gold is their
+    reflection (the carving texture's colour is dark marble under Reach's own blend), so they read gold again; at Reach's
+    strength on Halo 3's dynamic reflection they glowed white, so x0.1 (cfg real_scale).
+  - Water sounds: stock Halo 3 sound scenery (Valhalla brook and creek, Deadlock lapping water) for Reach's 8 water sound
+    objects (cfg `object ssce:`); construct.map is not a donor (it holds a Sword Base test build). Not heard by me.
+  - Tests on v13: corridor screenshot vs Reach; east stairs 243.42->244.48, ramp ->246.64, pond, west lift landing 246.16,
+    elevator 243.18->247.50, no deaths; the installed copy loaded in place. Still open: the wall caps above the white
+    corridor walls read black-grey where Reach shows olive.
+- v4/v5 (user 2026-11-28: "reuse Halo 2's Ivory Tower's non-playable area", keep the interior's look, "port Reach's
+  [glass] shader proper"):
+  - Sky: Halo 2 Ivory Tower's sky (H2EK extract-render-data: dome, haze band, clouds, moon) plus the distant render-only
+    skyline of its level (H2EK extract-structure-data, materials flagged '!(' and its cloud sheet: 894 triangles), merged
+    by `make_h2_sky.py` around Halo 2's building centre; ten self-lit materials at moderate intensity
+    (`reflection_sky_shaders.py`, Tombstone's sky recipe), so nothing outside needs light or can bloom. H3EK render +
+    Tombstone's sky.model/.scenery, ported into the basis; cfg substitutes it for Reach's sky_bright_hazy.
+  - Only the playable BSP 030 is converted (`HO2H3_KEEP_BSPS=1`, tools\ho2h3\DropBsps.cs): Reach's outer city BSPs 000/001
+    are neither loaded nor drawn. Their glowing backdrop material (background_reflection_mountains on a white fallback
+    template) was the window glare. The interior keeps its own baked lighting, unchanged.
+  - Glass: Reach's six m52 glass shaders' own values read from the HREK tags (`reach_glass_inventory.py`; the constant
+    functions decoded from the tag files' 'adgt' data) and built as Halo 3 shaders (`reach_glass_shaders.py`: albedo x
+    detail, material, dynamic environment reflection, alpha blend), over the kit's grey placeholders of the same names,
+    ported into the basis and substituted for the rmgl materials. Not in Halo 3: Reach's view-angle opacity; Reach's
+    normal-map bumps left out (`bump-src` kept for a later pass).
+  - Tests (v4, single-BSP build): east stairs, ramp, pond, west lift, elevator, east view as before, no deaths; west and
+    atrium windows show Halo 2's sky through clear glass (screenshots).
 - Open: BSPs 000/001 keep the converter's ramps
   (no H3EK build of them); not tested on the Xbox 360.
 

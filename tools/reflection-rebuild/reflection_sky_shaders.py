@@ -10,7 +10,7 @@ S = BS.join(['levels', 'test', 'reflection', 'sky', 'shaders', ''])
 BLACK = BS.join(['shaders', 'default_bitmaps', 'bitmaps', 'color_black.bitmap'])
 D = BS.join(['shaders', 'shader.render_method_definition'])
 DOME = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
-CITY = float(sys.argv[3]) if len(sys.argv) > 3 else 0.6
+CITY = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
 ILLUM = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]        # self-lit, opaque
 ILLUM_ADD = [0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0]    # self-lit, additive (haze glow)
 ILLUM_ALPHA = [0, 0, 0, 0, 0, 0, 1, 3, 0, 0, 0, 0, 0]  # self-lit, alpha blend (moon, cloud sheets)
@@ -22,17 +22,21 @@ def illum(name, opts, bitmap, intensity, base=BLACK, extra=()):
         {'name': 'self_illum_color', 'color': [1, 1, 1]}, {'name': 'self_illum_intensity', 'real': intensity}, *extra]}
 
 
+# Sky layers as Halo 2 has them (sky_two_alpha_clouds / sky_one_alpha_env_illum, opacity 1): the dome and the bowl under
+# the horizon (ivory_sky) are opaque; the moon and the cloud layers blend by their masks. (ivory_sky was a 35% additive
+# glow until 2026-11-29, so the bowl was nearly invisible.)
 plan = [
     illum('sky_dome', ILLUM, 'sky_dome', DOME),
-    illum('ivory_sky', ILLUM_ADD, 'ivory_sky', 0.35 * DOME),
+    illum('ivory_sky', ILLUM, 'ivory_sky', DOME),
     illum('moon', ILLUM_ALPHA, 'moon', DOME, base=B + 'moon.bitmap'),
     illum('clouds_low', ILLUM_ALPHA, 'clouds', 0.8 * DOME, base=B + 'clouds_low_mask.bitmap'),
-    illum('cyclotron_clouds', ILLUM_ALPHA, 'dcr_cloudtile', 0.8 * DOME, base=B + 'cyclotron_clouds.bitmap'),
-    illum('exterior_light_metal', ILLUM, 'dark_metal', CITY),
-    illum('nm_building_slopedface', ILLUM, 'nm_building_slopedface', CITY),
-    illum('panel_long', ILLUM, 'panel_long_flat', CITY),
-    illum('long_metal_grey_panels', ILLUM, 'nm_metal_grey_panels', CITY),
-    illum('park_glass_opaque', ILLUM, 'park_glass_opaque_dif', CITY),
+    illum('cyclotron_clouds', ILLUM_ALPHA, 'dcr_cloudtile', DOME, base=B + 'cyclotron_clouds.bitmap'),
 ]
+# the fade sheets under the camera (make_h2_sky.py FOG_DEPTHS)
+plan.append(illum('fog_layer', ILLUM_ALPHA, 'fog_layer', DOME, base=B + 'fog_layer.bitmap'))
+# skyline: the pre-lit textures of bake_h2_prelit.py, one sun-facing and one shaded shader per Halo 2 material
+for m in ('exterior_light_metal', 'dark_metal', 'nm_building_slopedface', 'panel_long', 'long_metal_grey_panels', 'park_glass_opaque'):
+    for v in ('lit', 'shade'):
+        plan.append(illum(m + '_' + v, ILLUM, m + '_' + v, CITY))
 json.dump(plan, open(sys.argv[1], 'w'), indent=1)
 print('planned', len(plan))

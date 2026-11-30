@@ -156,8 +156,13 @@ def main():
         for t, p, f, i in tflags:
             if t == 'Teleporter (src)' and pad_of(p) in group:
                 two_way[pad_of(p)] = (pads[pad_of(p)], exits.get(pad_of(p), f), group[pad_of(p)])
+    # Moved PAD_OUT units along the exit facing: Halo 2 pads sit against a wall (Beaver Creek: about 0.3 units), and a
+    # Halo 3 two-way pad whose arrival space touches a wall reports "Teleporter is blocked" (Beaver Creek, 2026-11-29;
+    # 0.45 out walks through both ways). Halo 2's own arrival point (the receiver flag) is 0.75 out.
+    PAD_OUT = 0.45
     for k, (p, f, g) in sorted(two_way.items()):
-        place('crate', TWO_WAY, p, f, channel=CHANNELS[g % 10]); tally('Halo 2 two-way pad -> stock two-way teleporter')
+        p = (p[0] + PAD_OUT * math.cos(math.radians(f)), p[1] + PAD_OUT * math.sin(math.radians(f)), p[2])
+        place('crate', TWO_WAY, p, f, team='neutral', channel=CHANNELS[g % 10]); tally('Halo 2 two-way pad -> stock two-way teleporter')
     for el in blocks(xml, 'netgame flags'):
         typ = (field(el, 'type') or '').split(',', 1)[-1]; pos = P(field(el, 'position'))
         team = TEAM.get((field(el, 'team designator') or '').split(',')[0], 'neutral'); ident = int(field(el, 'identifier') or 0)
@@ -166,6 +171,7 @@ def main():
         if typ not in FLAG_TO_H3: tally('flag type without a stock mapping: ' + typ); continue
         tag = FLAG_TO_H3[typ]
         chan = CHANNELS[ident % 10] if typ.startswith('Teleporter') else None
+        if typ.startswith('Teleporter'): team = 'neutral'   # stock H3 teleporters are neutral; a team-owned one is unusable to others
         place('crate', tag, pos, float(field(el, 'facing') or 0), team=team, order=ident if typ == 'Territories flag' else 0,
               radius=2.0 if typ == 'Territories flag' else None, channel=chan); tally(typ)
     for h, pts in sorted(hills.items()):
