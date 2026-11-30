@@ -245,6 +245,9 @@ Supersedes the packages-folder line above and, for packages only, the "inside th
   All 16 placed effect types (pollen, drips, waterfall spray/foam/mist, steam, fog) are left out; the water surfaces
   stay. Map-specific. Same day, user executive decision: only the standing water stays; the waterfall scenery goes
   too, and the cave walls by the waterfall get fixed.
+- Penance water and lighting, user 2026-11-29: the standing water is Reach's own water converted in full ("not a partial
+  conversion"), not a stock Halo 3 substitute. The cave rock keeps Reach's lighting, carried into the Halo 3 lightmap
+  (chosen over a fresh Halo 3 bake). The map is lifted in overall brightness. Map-specific.
 - Penance collision, user 2026-11-28: the official H3 tool's collision from the HREK source is over original H3's
   limits (53,676/32,767 surfaces). Simplify the collision of the cave rock only (main_chamber2, main_chamber_wet,
   rock_beach_dark and the invisible rock); every Covenant-built floor, walkway, wall and ramp keeps its authored

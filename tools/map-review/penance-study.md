@@ -290,3 +290,59 @@ sets the scroll period to 1e9 s; preview is MCC's HREACHMP_PENANCELARGE. Loads o
 points, no fault). Staged in place of v5. Content ID 8BC00FCC138D2752CD5DBC3A5177D03B3EF4BAB7. The black faceted rock is STILL there
 (runs\wall_v6\shot_170000ms.png): the decal constants were wrong but were not its cause, or not all of it.
 
+
+## v8 (2026-11-29): root causes of the black rock and the missing water, traced in the map data
+
+- Black faceted rock: Reach lights the cave rock (main_chamber2 / main_chamber_wet, 34,633 faces in 26 clusters) per vertex.
+  Those parts carry PerVertexLightmapPart and their vertices have no lightmap texcoords; Halo 3 sampled the lightmap with texcoords
+  read past the end of the buffer. No stock Halo 3 map lights a cluster per vertex, and clearing the cluster's lightmap image so the
+  per-vertex buffer would be used changed nothing (test t2). v8 = 'flat': every such vertex gets one real lightmap texcoord
+  borrowed from the nearest lightmapped vertex (private ho2h3 copy, ClusterLighting.cs). Facets gone; rock too dark, with
+  brightness steps between clusters. Next: bake the per-vertex colours into lightmap texels (TagTool has both encoders).
+- Water: the converter dropped all 10 TesselatedWaterParameters buffers and read the water vertex buffers at the wrong stride.
+  Rebuilt in the 360 layout (WaterTriangleIndices 12 bytes/triangle, parameters 36 bytes/vertex; WaterStreams.cs). Halo 3's water
+  draw (sub_824631C0) binds mesh slot 1 unconditionally: removing it crashed test t1. Pools (z -4.45, x -17..1, y -7..11) use the
+  stock Valhalla water shader for now; the canyon water (z 1.92) keeps its converted Reach shader.
+- v6/v7's decal constants and wet-layer settings stay. v8 content ID 40DB5FF5ACEDDF16F4625E55F1B312461C922ECE; loads, no fault in three runs.
+
+
+## v9 (2026-11-29)
+
+As v8, with both water surfaces on their converted Reach shaders (user: Reach's own water, not a stock substitute). Staged at the
+user's instruction before I had seen the pool (the pool area is a kill zone: a player placed at its edge dies within 5 s; runs w2-w3).
+Loads, no fault in two runs. Content ID B8A659EEDD097925AC9E21A8523A27B95D7766CC.
+
+
+## v10 (2026-11-29): Reach water translated for Halo 3's water program; Reach rock lighting baked into the lightmap
+
+User: "dig deep and not give me a partial conversion" (water still opaque in v9); "Carry Reach's lighting" (rock).
+All converter changes are in the private copy `.local\penance\ho2h3-src` (built to `ho2h3-bin-fix`); tools\ho2h3 is not edited here.
+
+Water (ReachWater.cs, WaterStreams.cs; source read side by side: HaloShaderGenerator water_shading.fx = Halo 3,
+water_shading_reach.fx = Reach, in the earlier workspace's Powerhouse shader folder):
+- v9 was opaque because Reach's numbers were copied into Halo 3's different formulas. Halo 3 fades refraction linearly to zero
+  AT refraction_extinct_distance (20 units; the walkways are about that far), Reach stays clear to that distance then falls 1/d.
+  Halo 3's slope_range was 0 (no ripples; Reach uses slope_scaler), and Halo 3 multiplies the water colour by the lightmap value
+  (dark in the cave) where Reach uses 1 + it.
+- Translation: murkiness x ln 2, depth-dominant ratio 1, extinct distance x 16/3 (least-squares fit), slope_range = 2 x slope_scaler,
+  wave heights 1 / mean shape red, fresnel coefficient = Reach's value at straight-down viewing (0), reflection coefficient x 256 x
+  mean-fresnel ratio (0.0933), watercolour coefficient x 1.348 (1 + mean lightmap on the pool) with the water's lightmap texcoords
+  pointed at a white texel. Template: Longshore's `_0_1_1_1_2_0_1_3` (painted edge transparency), cfg `template` line.
+- Not convertible by values (Halo 3 water program has no input): the fresnel CURVE (Halo 3 rises to full reflection at grazing
+  angles; Reach peaks at 8%), normal_variation_tweak, foam_coefficient / foam_cut, the 0.945 shape-alpha (Halo 3 paint reads the
+  colour texture's alpha = 1), mip floor of the wave arrays. Exact parity needs Reach's water pixel program compiled for the 360
+  (Xbox 360 SDK fxc and the Powerhouse shader toolchain exist; no water program has been compiled with it yet).
+- The canyon water outside (skybox_water) is translated the same way but still on the construct template (no paint / foam variant
+  with a pure colour exists in stock): not reviewed.
+- The pool area is a kill zone; shots are taken from the walkway spawn (-10.0, -1.2, 0.6) with the camera pitched down after the
+  benchmark completes (tools\penance-port\shots.sh; stick input is ignored while the benchmark holds the view).
+
+Rock (LightmapBake.cs): the per-vertex lighting of 34,633 faces in 26 clusters is written into the lightmap as one 4x4 texel block
+per triangle in a strip under the atlas (1792x1792 -> 1792x2104, +5.3 MB; 211 texcoord buffers rescaled; 80,592 vertices added by
+un-sharing). Per-vertex colours 2-5 are the same SH coefficients the lightmap images 0-3 hold, colour 1 the intensity image
+(TagTool VmfConversion / ReachLightmapConverter). The strip is compressed by TagTool's LightmapCompressor on the atlas's own scales.
+Result (runs\v10\shot_170000ms.png, kept as .local\penance\v10_rock_wall.png): teal-lit textured rock, no facets, no cluster steps.
+
+Brightness: exposure, its range and the auto-brightness target each +0.6 stop (x1.5) in the map's camera settings (fix_shaders.sh).
+
+Staged as Penance_20261129_v10, content ID EC2351461347D1EFC97FA280B46A6109926CECBB. Loads; six shots inspected, no fault.

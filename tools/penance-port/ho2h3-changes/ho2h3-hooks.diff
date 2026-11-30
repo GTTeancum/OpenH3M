@@ -1,0 +1,75 @@
+--- a/tools/ho2h3/CollSwap.cs
++++ b/tools/ho2h3/CollSwap.cs
+@@ -86,8 +86,14 @@
+             if (sbsp.ClusterPortals != null)
+                 foreach (var portal in sbsp.ClusterPortals)
+                 {
+-                    int oi = (int)(portal.PlaneIndex & 0x7FFFFFFF); if (oi >= oldStruct.Planes.Count) continue;
+-                    var op = oldStruct.Planes[oi].Value; int ni = -1;
++                    // Penance private copy (2026-11-29): a portal still names its plane in the SOURCE's large collision BSP
++                    // (nothing earlier renumbers it); the converted structure's own planes are a different list, so 39 of
++                    // Penance's 148 portals were skipped (index past its end) and 109 matched the wrong plane. Take the value
++                    // from the source tree (LeafClusters.OrigTree) when it is there.
++                    var srcPlanes = LeafClusters.OrigTree?.Planes;
++                    int oi = (int)(portal.PlaneIndex & 0x7FFFFFFF);
++                    if (srcPlanes == null ? oi >= oldStruct.Planes.Count : oi >= srcPlanes.Count) continue;
++                    var op = srcPlanes != null ? srcPlanes[oi].Value : oldStruct.Planes[oi].Value; int ni = -1;
+                     for (int k = 0; k < neu.Planes.Count && ni < 0; k++)
+                     {
+                         var q = neu.Planes[k].Value;
+--- a/tools/ho2h3/Geometry.cs
++++ b/tools/ho2h3/Geometry.cs
+@@ -157,7 +157,8 @@
+             Table(24, vbs.Count, 0, k =>
+             {
+                 var vb = vbs[k]; (byte[] data, int stride, int count, int format)? c = null;
+-                try { if (vb?.Data?.Data != null && vb.Count > 0) c = Vertices(vb, inVer, inPlat); } catch (Exception ex) { log.Add($"geometry {where}: vertex buffer {k} ({vb?.Format}): {ex.Message}"); }
++                if (vb != null && WaterStreams.Prebuilt.TryGetValue(vb, out var pre)) c = pre;   // water streams already in the 360 layout (WaterStreams.cs)
++                else try { if (vb?.Data?.Data != null && vb.Count > 0) c = Vertices(vb, inVer, inPlat); } catch (Exception ex) { log.Add($"geometry {where}: vertex buffer {k} ({vb?.Format}): {ex.Message}"); }
+                 if (c == null) { dropped++; c = (new byte[16], 16, 1, (int)(vb?.Format ?? VertexBufferFormat.World)); }
+                 var desc = new byte[0x1C]; void P32(int at, uint v) { desc[at] = (byte)(v >> 24); desc[at + 1] = (byte)(v >> 16); desc[at + 2] = (byte)(v >> 8); desc[at + 3] = (byte)v; }
+                 P32(0, (uint)c.Value.count); desc[4] = (byte)(c.Value.format >> 8); desc[5] = (byte)c.Value.format; desc[6] = (byte)(c.Value.stride >> 8); desc[7] = (byte)c.Value.stride; P32(8, (uint)c.Value.data.Length);
+--- a/tools/ho2h3/Lightmaps.cs
++++ b/tools/ho2h3/Lightmaps.cs
+@@ -39,6 +39,10 @@
+                 if (lbsp[i]?.Geometry?.Meshes?.Count > 0 && sbspTag != null && convert.Any(t => t.Index == sbspTag.Index))
+                 {
+                     var sbsp = cache.Deserialize<ScenarioStructureBsp>(stream, sbspTag);
++                    // Reach per-vertex structure parts: baked into the lightmap (LightmapBake.cs); HO2H3_CLUSTER_PER_VERTEX = flat | native | off for the
++                    // earlier fallbacks (ClusterLighting.cs)
++                    string pvMode = Environment.GetEnvironmentVariable("HO2H3_CLUSTER_PER_VERTEX") ?? "bake";
++                    if (pvMode != "bake" || !LightmapBake.Apply(cache, stream, lbsp[i], sbsp, log)) ClusterLighting.Apply(cache, lbsp[i], sbsp, log);
+                     sbsp.Geometry = lbsp[i].Geometry; preDefs[sbspTag.Index] = sbsp;
+                     log.Add($"lightmap: {sbspTag.Name} takes its lightmap BSP's geometry ({lbsp[i].Geometry.Meshes.Count} meshes)");
+                 }
+--- a/tools/ho2h3/Resources.cs
++++ b/tools/ho2h3/Resources.cs
+@@ -258,7 +258,7 @@
+         TagTool.Tags.Resources.RenderGeometryApiResourceDefinition GeoDef(TagTool.Geometry.RenderGeometry rg, string where)
+         {
+             if (rg?.Resource == null) return null;
+-            if (!_geo.TryGetValue(rg.Resource, out var d)) { d = _cache.ResourceCache.GetRenderGeometryApiResourceDefinition(rg.Resource); GeometryConvert.FixPartOffsets(rg, d, _log, where); _geo[rg.Resource] = d; }
++            if (!_geo.TryGetValue(rg.Resource, out var d)) { if (!ClusterLighting.Preloaded.TryGetValue(rg.Resource, out d)) d = _cache.ResourceCache.GetRenderGeometryApiResourceDefinition(rg.Resource); WaterStreams.Fix(rg, d, _log, where); GeometryConvert.FixPartOffsets(rg, d, _log, where); _geo[rg.Resource] = d; }
+             return d;
+         }
+ 
+@@ -281,6 +281,8 @@
+                 var d = res?.Texture?.Definition; if (d == null) { _log.Add($"bitmap {tag.Name} [{i}]: no texture data"); continue; }
+                 var b = d.Bitmap; int w = b.Width, h = b.Height, levels = Math.Max(1, (int)b.MipmapCount), type = (int)b.BitmapType, format = (int)b.Format, curve = (int)b.Curve;
+                 byte[] prim = d.PrimaryResourceData?.Data, sec = d.SecondaryResourceData?.Data;
++                // lightmap images rebuilt by LightmapBake (taller image with the per-vertex strip appended)
++                if (i == 0 && LightmapBake.BitmapOverride.TryGetValue(tag.Name, out var lmo)) { w = lmo.w; h = lmo.h; prim = lmo.primary; if (bitm.Images.Count > 0) { bitm.Images[0].Width = (short)w; bitm.Images[0].Height = (short)h; } _log.Add($"bitmap {tag.Name} [0]: replaced by the baked lightmap image {w}x{h}"); }
+                 if (prim == null || prim.Length == 0) { _log.Add($"bitmap {tag.Name} [{i}]: empty primary data"); continue; }
+                 // texture arrays (Halo Online keeps the lightmap layer stacks as 3D textures; stock Halo 3 uses arrays,
+                 // Guardian: 1024x1024x8 DXT5, slices back to back): each slice recoded and tiled as a 2D texture, slices
+--- a/tools/ho2h3/Shaders.cs
++++ b/tools/ho2h3/Shaders.cs
+@@ -297,6 +297,8 @@
+                     else rc.Arg0 = rc.Arg1 = rc.Arg2 = rc.Arg3 = d.DefaultFloatArgument;
+                     real.Add(rc);
+                 }
++                // Reach water shaders: values translated for the Halo 3 water program's formulas (ReachWater.cs)
++                if (ReachWater.Applies(type, hoTemplate.Name)) ReachWater.Translate(_ho, _hoStream, where, tag.Name, hoReal, p.RealConstants, hoTex, p.TextureConstants, h3Real, real, _log);
+                 // Reach's material models (Halo Online options Halo 3 lacks, e.g. two_lobe_phong_reach) fall back to diffuse_only,
+                 // which has no diffuse coefficient: the surface came out at full albedo, twice or more Reach's brightness, and
+                 // white walls clipped to flat white (Reflection's m52_wall_interior_zen, user 2026-11-28). The source diffuse

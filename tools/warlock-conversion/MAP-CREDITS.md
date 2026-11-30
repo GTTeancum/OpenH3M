@@ -204,3 +204,16 @@ This project's contribution is the Halo 3 Editing Kit rebuild and the original X
 Halo 3: ODST New Mombasa materials, shader types and textures by Bungie (H3ODSTEK, Halo: MCC; user-approved, since
 Mythic ships on ODST disc 2) and one Halo 3 Storm material; Halo 2's painted art kept where it fits its geometry. Notes, content ID and
 limitations: `tools/headlong-port/README.md`.
+
+## Penance — Reach Anniversary map converted from its Halo Online port, 2026-11-29
+
+| Map | Original map/game | Exact source | Credited source creators |
+|---|---|---|---|
+| Penance | Penance, Halo: Reach Anniversary map pack (2011), a remake of Damnation, Halo: Combat Evolved (Bungie, 2001) | `reach_advanced_multiplayer_v2.pak` (ElDewrito / Halo Online mod package, local copy `.local\reference\eldewrito-reach-amp\`), scenario `levels\dlc\cex_damnation\cex_damnation`; collision built by the official Halo 3 tool from the official Halo: Reach Editing Kit source (HREK, Halo: MCC) | Reach map: Certain Affinity (developer credit as for Battle Canyon; not checked separately for Penance); original Damnation: Bungie. Halo Online port: AMP Collective (attribution as named by the package's source folder; individual authors not verified). |
+
+Package `Penance_20261129_v10`, content ID EC2351461347D1EFC97FA280B46A6109926CECBB, map ID 1761.
+This project's contribution is the original Xbox 360 Halo 3 adaptation: ho2h3 conversion, HREK collision swap (cave
+rock simplified), stock Halo 3 gameplay objects, effects and waterfall left out (user), Reach water translated for
+Halo 3's water program, Reach per-vertex rock lighting carried into the lightmap, brightness lift, LIVE package.
+Preview image: Bungie/343's Penance picture from Halo: MCC (levelstexturepack `HREACHMP_PENANCELARGE`).
+Evidence: `tools\map-review\penance-study.md`.

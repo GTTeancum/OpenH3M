@@ -1674,3 +1674,51 @@ basis map's stock Halo 3 sandbox blocks.
 - Halo 3 draws only the structure BSP the camera is in; Reach draws every active BSP. Reach maps that keep
   their shell, roof or distant scenery in separate BSPs (Reflection's 000 and 001) need those BSPs folded into
   the playable one. Open design item.
+
+## Halo Online package route: findings from Penance (2026-11-29)
+
+Penance (Reach `cex_damnation`) was converted from the AMP Collective's Halo Online package with ho2h3, collision from
+the official Halo 3 tool built from the HREK source (Reflection route). Map evidence: `tools/map-review/penance-study.md`;
+converter changes awaiting merge: `tools/penance-port/ho2h3-changes/README.md`. Reusable findings, each checked in game:
+
+Crashes
+- Reach particle emitter shape 11 (custom points) has no Halo 3 case: the emitter shape switch traps on load
+  (0xC000001D). Convert to Halo 3 line emitters (`tools/penance-port/custom_points_to_line.py`).
+- Never empty a render method's Routing Info block to stop an animation: the passes still count its entries and the
+  game reads entry 0 through a null pointer on load. Slow the function instead (period 3 s -> 1e9 s).
+- Halo 3's water draw binds a water mesh's lightmap texcoord slot unconditionally; removing it crashes.
+
+Geometry and visibility
+- Portal plane indices refer to the source (large) collision planes, not the converted ones; mapping them against the
+  converted planes leaves walls undrawn.
+- Water surfaces need Halo 3's own water streams: 12-byte water triangle indices and 36-byte tessellation parameters
+  per water vertex. Halo Online stores both de-indexed; converted as-is the water draws as one flat slab or not at all.
+
+Lighting
+- Reach lights some structure parts per vertex (no lightmap texcoords, a per-vertex colour buffer per cluster). Halo 3
+  lights clusters from the lightmap only and ignores cluster per-vertex buffers (tested), so those faces draw black and
+  faceted. Fix: write the per-vertex lighting into the lightmap (one 4x4 texel block per triangle, TagTool's own
+  lightmap encoder on the atlas's scales). A per-vertex colour holds exactly one lightmap texel's values.
+- Per-map brightness: the camera settings tag (cfxs) carries Reach's exposure. Lift exposure, its range and the
+  auto-brightness target by the same number of stops so the lift is not adapted away.
+
+Shaders
+- Where the Reach template is missing from the package, ho2h3 rebuilds constants from a guessed order. Check the
+  result against a stock Halo 3 shader of the same template: Penance's lichen and rock decals came out one slot off
+  (tiling 0, drawn as dark smears).
+- Reach terrain "wet" layers (a water normal map as detail bump, scrolled, with a strong cube-map reflection) read as
+  water running down rock in Halo 3. When not wanted, give the layer the base layer's textures and lighting values.
+- Reach water cannot be copied into Halo 3's water program by value: the formulas differ (read from HaloShaderGenerator
+  water_shading.fx vs water_shading_reach.fx). Translations: murkiness x ln 2; refraction by vertical depth;
+  extinction distance x 16/3 (Halo 3 goes fully opaque AT that distance); slope range = 2 x Reach slope_scaler (else
+  no ripples); wave heights 1 / mean shape-texture red; fresnel = Reach's straight-down value; reflection x 256 x
+  mean-fresnel ratio; water colour x (1 + lightmap value), with the water's lightmap texcoords on a white texel.
+  Not reachable by value: Halo 3's fresnel always rises to full reflection at grazing angles (Reach peaks at the
+  coefficient), and Reach's normal_variation_tweak / foam_coefficient / foam_cut / shape-alpha edge transparency.
+  Exact parity needs Reach's water pixel program compiled for the 360 (open; the XDK fxc and the Powerhouse shader
+  toolchain are installed).
+- A stock substitute shader proves geometry but is not the conversion: the user wants each map's own water.
+
+Testing
+- Benchmark placement holds the camera; scripted stick input only takes effect after the benchmark completes
+  (`tools/penance-port/shots.sh`). Some areas are kill zones: a player placed at the edge of Penance's pool dies.

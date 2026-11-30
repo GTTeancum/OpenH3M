@@ -36,4 +36,12 @@ F="$W|Postprocess[0]/Float Constants"
 c() { A+=("$F[$1]/Constant=$2 $2 $2" "$F[$1]/Constant w=$2"); }
 c 20 1.0; c 21 0.1; c 22 5.0; c 23 1.0; c 24 0.05; c 25 0.001; c 26 0.5; c 27 0.0; c 28 0.0
 A+=("$F[9]/Constant=16.0 16.0 0.0" "$F[9]/Constant w=0.0")
+# 4. Overall brightness (user 2026-11-29: "the whole map is a bit darker overall"; per-map brightness fixes are authorized,
+#    AGENTS.md). The map's camera settings are Reach's (exposure 1 stop, range -0.1..1.2, auto brightness -3) read by Halo
+#    3's exposure code. Lifted by PENANCE_EXPOSURE_LIFT stops (default 0.6 = x1.5): exposure, its range and the auto
+#    brightness target all move by the same amount, so the lift is not adapted away.
+L=${PENANCE_EXPOSURE_LIFT:-0.6}
+X='cfxs:levels\dlc\cex_damnation\post_fx\cex_damnation'
+ev() { /c/Users/smmel/AppData/Local/Programs/Python/Python312/python.exe -c "print(f'{$1:.4f}')"; }
+A+=("$X|Exposure / Strength=$(ev "1+$L")" "$X|Exposure / Exposure Range=$(ev "-0.1+$L") $(ev "1.2+$L")" "$X|Exposure / Auto Brightness=$(ev "-3+$L")")
 $RP set "$M" "${A[@]}" | tail -1
