@@ -63,12 +63,41 @@ def stage_stock_palette(i):
     if getattr(i, 'gulch_partition', None):
         from forge_reach_scenery import scenery_array
         arrays['Map Variant Scenery Palette'] = scenery_array(i)
+    extras = getattr(i, 'forge_extra_weapons', None)
+    if extras:
+        # User 2026-11-29 (Headlong): CE Magnum and Reach DMR as Forge-only items. The weapons are already native 360
+        # tags in the basis map (ported into a private copy of the slot map with Inject360); each gets one more Forge
+        # weapon row, cloned from a stock weapon's row (its limit, price and flags), pointing at the new weapon with
+        # its own display name. Nothing is placed on the map and no stock row is changed.
+        import struct
+        from forge_scenery_labels import stage_label_text
+        name = 'Map Variant Weapon Palette'
+        count, payload = arrays[name]; payload = bytearray(payload); labels = {}; report = []
+        def find(tag_name):
+            for k, t in c.tags.items():
+                if t['group'] == 'weap' and c.name(k) == tag_name: return (t['salt'] << 16) | k
+            raise ValueError('Forge extra weapon is not in the basis map: ' + tag_name)
+        for tag_name, like, key, label in extras:
+            datum, like_datum = find(tag_name), find(like)
+            rows = [payload[o:o+48] for o in range(0, len(payload), 48) if struct.unpack_from('>I', payload, o+12)[0] == like_datum]
+            if not rows: raise ValueError('Forge extra weapon: no stock row for ' + like)
+            row = bytearray(rows[0]); sid = i.target_strings.id_for_text(key)
+            struct.pack_into('>I', row, 12, datum); struct.pack_into('>I', row, 16, sid)
+            labels[sid] = label.encode('utf8') + b'\0'; payload += row
+            report.append(dict(weapon=tag_name, row_cloned_from=like, label_key=key, label=label, datum=hex(datum)))
+        arrays[name] = (count + len(extras), bytes(payload))
+        stage_label_text(i.registry, labels)
+        i.forge_extra_report = report
     stage(b,{'arrays':arrays,'unresolved':[]},ds)
     # Preserve actual native Forge budget, rather than the MCC expanded budget.
     for f in ds:
         if 'budget' in f.get('name','').lower() and f.tag.lower()=='float32':
             at=int(f.get('offset'),0)
-            b.put(i.registry.address(root+at),'f',c.unpack('f',root+at)[0])
+            native = c.unpack('f',root+at)[0]
+            extra = float(getattr(i, 'forge_budget_extra', 0) or 0)
+            b.put(i.registry.address(root+at),'f',native+extra)
+            i.forge_budget_report = dict(field=f.get('name'), native=native, extra=extra)
+            print('forge budget:', f.get('name'), native, '+', extra, flush=True)
     return {name:count for name,(count,_) in arrays.items()}
 
 

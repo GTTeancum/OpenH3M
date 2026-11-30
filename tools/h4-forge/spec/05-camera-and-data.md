@@ -114,18 +114,29 @@ the camera point or by the monitor-follow stage. They can be omitted.
 
 Inputs: the point H from A.2 step 3, tick interval t, the held object's linear
 velocity v and angular velocity ω (82260CF0), its origin R (8225EA20), and the
-editor's cached position C_e (editor +8/+12/+16; written elsewhere by the held
-update).
+editor's cached position C_e (editor +8/+12/+16; see below for its writers).
 
 1. **Linear part.**
    - Predicted travel p = |v| × t.
    - If there is no held object, k = 1.
    - Else if p ≤ 0.001 (82128C0C (off 0x128C0C)), k = 0 (no linear prediction).
-   - Else k = min(1, |C_e − R| / p). C_e is the held object's origin captured at
-     grab time (82449ED8 writes it via 8225EA20; no other writer was found in the
-     Forge functions). So the prediction never projects further than the object
-     has actually moved since it was grabbed; a freshly grabbed, stationary object
-     gets no linear prediction.
+   - Else k = min(1, |C_e − R| / p).
+   - **C_e (corrected in Round 6).** It is the held object's origin (8225EA20)
+     stored at the **end of the previous editor tick**, not only at grab. Writers:
+     - 82449ED8 at grab (first value);
+     - the editor tick 8244D0E0 at 8244D628–8244D648, every tick, after the
+       hold-distance policy, held update and monitor follow (8244D608, 8244D610,
+       8244D618). It runs only when the player is a local holder (8244D514 →
+       822ED938) and has a valid held object (held datum ≠ −1 at 8244D63C). It is
+       also reached when the held-tick gate fails (8244D5B0) and after the
+       alternate path 82451FC0 (8244D624); it is not reached for non-local
+       holders.
+     So within a tick, prediction (inside 8244AF48) compares the object's origin
+     queried now with the origin saved at the end of the previous tick (or at
+     grab, on the first tick). The linear look-ahead never projects further than
+     the distance between those two origins; an object whose origin did not move
+     since the previous tick end gets no linear prediction. For a non-local
+     holder, C_e keeps its grab-time value.
    - H' = H + v × k × t.
 2. **Angular part**, only if the held object has a physics instance with at least
    one rigid body:
@@ -928,9 +939,12 @@ the focus (A.4 steps 4 and 9). The same test with the same mask serves 82451BA8
 by a local player, the sine of the elevation from the monitor's physics point to
 the held object's offset point) and 8244AF48 (relaxation toward 0).
 
-**R3.** Editor +8/+12/+16 = the held object's origin at grab (82449ED8 via
-8225EA20). No other writer in the Forge functions; whole-program offset matches
-could not be attributed to the editor record and were not counted.
+**R3 (corrected in Round 6).** Editor +8/+12/+16 = the held object's origin,
+written at grab (82449ED8 via 8225EA20) and rewritten at the end of every editor
+tick for a local holder with a valid held object (8244D0E0 at
+8244D628–8244D648; see A.3). The Round 3 statement "written only at grab" was
+wrong: the earlier search only covered the extracted functions, and 8244D0E0 is
+not in the extraction.
 
 **R6.** About 50 Halo 4 functions address 8407F2B0, mostly other camera modes
 (824B81C0–824BCF30 range). On the Forge path only 822E15E0 (field of view,
@@ -1172,3 +1186,12 @@ Nest) and the 24 anchorless pieces in B.4 group 5.
   section 03. The world test is confirmed not to use the table.
 - R9 updated: the layer-27 row is settled; the assignment of surfaces and objects
   to layers remains open.
+
+## Round 6 changes
+
+- A.3 and R3: the cached origin C_e that caps linear prediction is rewritten at
+  the end of every editor tick (8244D0E0, 8244D628–8244D648) for a local holder
+  with a valid held object, including when the held-tick gate fails and after the
+  alternate path; non-local holders keep the grab-time value. Prediction
+  therefore uses the origin saved at the end of the previous tick. Verified by
+  disassembling 8244D460–8244D67C from the Halo 4 image.

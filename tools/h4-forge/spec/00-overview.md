@@ -46,7 +46,7 @@ translated Halo 4 shaders. This document replaces all of that with a written des
   dominant axis. Snap steps off/90/45/30/15/5; snapping applies only after the first turn since grab, jumping at the
   half-step. Snap starts off.
 - **Coordinate panel:** X/Y/Z -1000..1000 step 0.1; Pitch/Yaw/Roll -180..179 in whole degrees (step follows the
-  snap setting); only changed fields are applied; result kept inside map bounds. Preview/cancel are our design.
+  snap setting); a change to any field applies the whole pose rebuilt from all six (already-rounded) fields, so the first edit snaps all six to the 0.1 / whole-degree grid (04 5.4, Round 6); edits apply live and Back keeps the edited pose (no undo copy); result kept inside map bounds.
 - **Physics modes:** Phased moves on a keyframed path while held, then freezes when dropped without the
   settle-and-validate step; Fixed freezes when dropped; Normal returns to free physics. Normal/Fixed are checked
   once settled (Halo 4 deletes a Normal piece that settles somewhere invalid).

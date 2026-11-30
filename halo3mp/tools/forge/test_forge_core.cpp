@@ -146,6 +146,24 @@ int main() {
     Check(Near(ProcessSticks(r).forward, expect, 1e-4f), "half deflection through both dead zones");
     r = {}; r.rt = 25; Check(!(ProcessSticks(r).trigger > 0.1f), "trigger 25/255 below threshold");
     r.rt = 26; Check(ProcessSticks(r).trigger > 0.1f, "trigger 26/255 above threshold (spec: about 26/255)");
+    // Stick layout and look inversion preferences (04 1.2 stage C steps 2 and 4).
+    r = {}; r.ry = 32767;
+    Check(Near(ProcessSticks(r).lookB, 1.f, 1e-4f), "look pitch follows the right stick");
+    Check(Near(ProcessSticks(r, 0, true).lookB, -1.f, 1e-4f), "inverted look negates pitch");
+    Check(Near(ProcessSticks(r, 0, true).lookA, 0.f) && Near(ProcessSticks(r, 0, true).forward, 0.f), "inversion touches pitch only");
+    Check(Near(ProcessSticks(r, 1).forward, 1.f, 1e-4f) && Near(ProcessSticks(r, 1).lookB, 0.f), "swapped sticks: right stick moves");
+    Check(Near(ProcessSticks(r, 3).forward, 1.f, 1e-4f), "swapped legacy: right stick Y moves");
+    Check(Near(ProcessSticks(r, 2).lookB, 1.f, 1e-4f), "legacy: right stick Y still looks");
+    r = {}; r.lx = 32767;
+    Check(Near(ProcessSticks(r, 1).lookA, -1.f, 1e-4f) && Near(ProcessSticks(r, 1).left, 0.f), "swapped sticks: left stick X turns");
+    Check(Near(ProcessSticks(r, 2).lookA, -1.f, 1e-4f) && Near(ProcessSticks(r, 2).left, 0.f), "legacy: left stick X turns");
+    Check(Near(ProcessSticks(r, 3).left, -1.f, 1e-4f) && Near(ProcessSticks(r, 3).lookA, 0.f), "swapped legacy: left stick X strafes");
+    r = {}; r.rx = 32767;
+    Check(Near(ProcessSticks(r, 2).left, -1.f, 1e-4f) && Near(ProcessSticks(r, 2).lookA, 0.f), "legacy: right stick X strafes");
+    Check(Near(ProcessSticks(r, 3).lookA, -1.f, 1e-4f), "swapped legacy: right stick X turns");
+    r = {}; r.ly = 32767;
+    Check(Near(ProcessSticks(r, 1).lookB, 1.f, 1e-4f) && Near(ProcessSticks(r, 1).forward, 0.f), "swapped sticks: left stick Y looks");
+    Check(Near(ProcessSticks(r, 1, true).lookB, -1.f, 1e-4f), "swapped sticks with inverted look");
   }
   // Magnet step: snap, pull-away, out of range, orientation gap (01 5.2-5.4).
   if (const MagnetTable* wall = FindMagnets(1731, 0x900029C2)) {

@@ -49,6 +49,7 @@ AF_IMPORT(sub_82651968);AF_IMPORT(sub_8265FD48);AF_IMPORT(sub_822385C8);AF_IMPOR
 AF_IMPORT(sub_820D8FA0);AF_IMPORT(sub_820B1928);AF_IMPORT(sub_820B04B0);AF_IMPORT(sub_820F6550);
 AF_IMPORT(sub_820B06A0);AF_IMPORT(sub_82267DD8);AF_IMPORT(sub_8227EB28);AF_IMPORT(sub_820B0B60);
 AF_IMPORT(sub_82284078);AF_IMPORT(sub_8232E8B8);AF_IMPORT(sub_821F04C0);
+AF_IMPORT(sub_821DE1C8);AF_IMPORT(sub_821E1F10);AF_IMPORT(sub_821E25B0);AF_IMPORT(sub_820B8768);
 
 namespace advanced_forge {
 namespace {
@@ -57,7 +58,12 @@ using V=forge::Vec3;
 constexpr uint32_t kNone=forge::kNone;
 
 std::atomic<bool> enabled=true;
-bool failed=false;
+// Failure latch. One internal error must not switch the feature off for the whole process (audit H3-04):
+// the latch is cleaned up at the next Forge tick (authored physics restored, editors cleared), cleared when
+// the world changes (new map/round), and re-armed at the next grab, at most kMaxFailures times per world.
+bool failed=false,failureCleaned=true;
+unsigned failures=0;
+constexpr unsigned kMaxFailures=3;
 std::atomic<rex::graphics::CommandProcessor*> markerRenderer=nullptr;
 std::shared_future<std::shared_ptr<const rex::graphics::SceneMarkerMaterial>> markerMaterial;
 
@@ -72,11 +78,22 @@ void PutVec(uint8_t* b,uint32_t a,const V& v){for(unsigned i=0;i<3;++i)PutF(b,a+
 bool Tracing(){return !REXCVAR_GET(halo3mp_advanced_forge_trace).empty();}
 void CheckFinite(const V& v,const char* what){for(float f:v)if(!std::isfinite(f))throw std::runtime_error(what);}
 
-// Reserve a guest stack frame below the caller's for native out-parameters.
+// Guest stack room for a scratch frame plus the native callee's own frames, against the thread's stack
+// limit (KPCR +0x74: the lowest usable address of the running thread's stack). Audit H3-09: frames used to
+// be reserved with no check against it.
+bool GuestStackFits(PPCContext& ctx,uint8_t* base,uint32_t bytes){
+ if(ctx.r1.u32<0x5000||ctx.r1.u32>=0xc0000000||bytes>=ctx.r1.u32)return false;
+ if(!Ptr(ctx.r13.u32))return true;
+ const auto limit=U(base,ctx.r13.u32+0x74);
+ // The limit describes this stack only when it lies below r1; otherwise there is nothing to compare with.
+ return !Ptr(limit)||limit>ctx.r1.u32||uint64_t(limit)+bytes<=ctx.r1.u32;
+}
+// Reserve a guest stack frame below the caller's for native out-parameters. calleeDepth: stack the native
+// routine called with this frame needs for itself. A frame that would not fit is refused, not written.
 struct Frame {
  PPCContext call;uint32_t at;
- Frame(PPCContext& ctx,uint8_t* base,uint32_t bytes):call(ctx){
-  if(ctx.r1.u32<0x5000||ctx.r1.u32>=0xc0000000)throw std::runtime_error("Invalid native stack");
+ Frame(PPCContext& ctx,uint8_t* base,uint32_t bytes,uint32_t calleeDepth=0x2000):call(ctx){
+  if(!GuestStackFits(ctx,base,bytes+calleeDepth))throw std::runtime_error("Invalid native stack");
   call.r1.u32-=bytes;PutU(base,call.r1.u32,ctx.r1.u32);at=call.r1.u32+0x60;
  }
 };
@@ -121,9 +138,43 @@ struct PhysicsObject {
  std::optional<forge::PhysicsMode> mode;
  bool releasedPhysics=false;   // the last physics transition came from our release
  bool keyframedOverride=false; // keyframed request for Halo 3's body constructor
+ bool passThrough=false;       // held Normal/Fixed: its bodies ignore placed Forge objects (see PassThroughSet)
  uint32_t settlePlayer=kNone;  // releasing player, for the settle validity rule
 };
 std::unordered_map<uint32_t,PhysicsObject> physicsObjects;
+// Held pieces that pass through placed Forge objects (spec 01 5.5 item 4, 04 4.3, Round 6c: "held piece vs
+// placed objects = no collision; held piece vs level geometry = collides"). Halo 4's mechanism is not in the
+// spec; in Halo 3 the level and authored-fixed pieces share one collision layer, so no layer can separate
+// them. Instead Halo 3's own body-pair veto helper (sub_82273B80, hooked below) answers "do not collide" for
+// a pair made of a held piece's body and another placed crate/scenery object's body. Only a return value
+// changes; no game memory is written. The set is read by that hook (possibly from the physics step), so it
+// is atomic. Every change is followed by Halo 3's body rebuild, which makes Havok ask the filter again.
+struct PassThroughSet {
+ std::array<std::atomic<uint32_t>,16> objects;
+ std::atomic<uint32_t> count{0};
+ PassThroughSet(){for(auto& object:objects)object.store(kNone);}
+ bool Contains(uint32_t datum)const{
+  if(datum==kNone)return false;
+  for(const auto& object:objects)if(object.load(std::memory_order_relaxed)==datum)return true;
+  return false;
+ }
+ void Set(uint32_t datum,bool on){
+  if(datum==kNone)return;
+  if(on){
+   if(Contains(datum))return;
+   for(auto& object:objects){
+    uint32_t expected=kNone;
+    if(object.compare_exchange_strong(expected,datum)){count.fetch_add(1);return;}
+   }
+   return;   // more held pieces than players: cannot happen; the piece simply stays solid
+  }
+  for(auto& object:objects){
+   uint32_t expected=datum;
+   if(object.compare_exchange_strong(expected,kNone))count.fetch_sub(1);
+  }
+ }
+ void Clear(){for(auto& object:objects)object.store(kNone);count.store(0);}
+} passThrough;
 struct ControllerAttachmentState {uint32_t object=0,instance=0;};
 std::unordered_map<uint32_t,ControllerAttachmentState> controllerAttachments;
 uint32_t physicsEngine=0,physicsHeaders=0,physicsMap=0,physicsTick=0;
@@ -143,8 +194,25 @@ struct NativeEditorSlot {
 };
 std::array<NativeEditorSlot,16> nativeEditors;
 // Raw controller state per controller, as the game last read it (XInputGetState).
-std::array<std::optional<forge::RawSticks>,4> rawSticks;
+std::array<std::optional<forge::RawSticks>,4> rawSticks;      // by controller number
+std::array<std::atomic<bool>,4> inputSuppressed{};            // by local-user slot, from Halo 3's own test
 void ClearNativeEditors(){for(auto& slot:nativeEditors)slot=NativeEditorSlot{};}
+// Leaving edit mode / failure clean-up: every editor lets go, but the player's Magnets, Magnet Strength and
+// Rotation Snap settings stay. Spec 03 1.2-1.3 resets those only at session start and on the variant-reset
+// event (audit MAG-4 / GS-10: they used to be wiped on every switch to play mode).
+void ResetNativeEditorsKeepingPreferences(){
+ for(auto& slot:nativeEditors){
+  if(!slot.editor){slot=NativeEditorSlot{};continue;}
+  const auto player=slot.player;
+  const bool magnets=slot.editor->magnetsEnabled;
+  const auto strength=slot.editor->sensitivity;
+  const auto snap=slot.editor->rotationSnapMode;
+  slot=NativeEditorSlot{};
+  slot.player=player;
+  slot.editor.emplace();forge::InitializeEditor(*slot.editor);
+  slot.editor->magnetsEnabled=magnets;slot.editor->sensitivity=strength;slot.editor->rotationSnapMode=snap;
+ }
+}
 
 struct NativeGrabTransaction {uint32_t player,datum;bool selected=false;std::string error;};
 thread_local NativeGrabTransaction* nativeGrabTransaction=nullptr;
@@ -256,18 +324,16 @@ std::optional<bool> AuthoredKeyframedBody(uint8_t* base,uint32_t object){
  for(uint32_t i=0;i<count;++i)if(H(base,bodies+i*176+0x1a)==4)return true;
  return false;
 }
-forge::PhysicsMode AuthoredPhysics(uint8_t* base,uint32_t object){
- if(U(base,object+0xac)&kFrozen)return forge::PhysicsMode::Fixed;
- const auto phmo=PhysicsModel(base,object);
- if(!phmo)return forge::PhysicsMode::Normal;
- const auto count=U(base,phmo+0x58),bodies=U(base,phmo+0x5c);
- if(!count||count>1024||!Ptr(bodies))return forge::PhysicsMode::Normal;
- for(uint32_t i=0;i<count;++i)if(H(base,bodies+i*176+0x1a)!=5)return forge::PhysicsMode::Normal;
- return forge::PhysicsMode::Fixed;
-}
+// Default physics mode (spec 04 4.1, Round 6 R6.3): Normal. Halo 4 never defaults to Fixed; Phased only for
+// definitions flagged phased-in-Forge, a flag Halo 3 definitions do not have. In state 0 an authored-fixed
+// body simply stays fixed, so a dropped Normal piece falls, settles and then holds, as in stock Halo 3.
+// (The earlier rule derived Fixed from authored-fixed bodies and froze pieces where they were dropped.)
+forge::PhysicsMode AuthoredPhysics(uint8_t*,uint32_t){return forge::PhysicsMode::Normal;}
 void ResetWorldState(){
- physicsObjects.clear();controllerAttachments.clear();settledInvalid.clear();
+ physicsObjects.clear();controllerAttachments.clear();settledInvalid.clear();passThrough.Clear();
  ClearNativeEditors();ClearAnchorWorld();
+ if(failed||failures)REXLOG_INFO("Advanced Forge: failure latch cleared by a world change ({} failures)",failures);
+ failed=false;failureCleaned=true;failures=0;
 }
 // Local Forge on a map the user enabled (Forge Gulch, Force Cove).
 bool PhysicsWorld(PPCContext& ctx,uint8_t* base){
@@ -438,10 +504,13 @@ bool NativeObjectFullyOutside(PPCContext& ctx,uint8_t* base,uint32_t datum){
  if(!NativePointOutsideWorld(ctx,base,NativePhysicsPoint(ctx,base,datum)))return false;
  return NativeCollisionVerticesOutside(ctx,base,datum);
 }
-// Settle validity (spec 04 4.6): not fully outside, and the origin inside the
-// scenario's playable volumes (Halo 3 counterpart of the world point test).
-bool NativePlacementValid(PPCContext& ctx,uint8_t* base,uint32_t datum){
- if(NativeObjectFullyOutside(ctx,base,datum))return false;
+// Settle validity (spec 04 4.6, decoded in Round 6). A dequeued piece is kept only if (1) it is not
+// completely outside the world, (2) its origin is inside one of the scenario's safe-zone trigger volumes (or
+// the scenario lists none: Halo 3's sub_821AA050 is the same test), (3) it is at rest. Condition 3 holds by
+// construction: Halo 3's settle queue only dequeues an unparented piece inside the safe zone once it is at
+// rest. Condition 4 concerns teleporters and spawn points only, which are not Advanced Forge pieces. Halo 4
+// has NO soft-kill-surface rule; Halo 3's own (sub_82100108) is switched off for our pieces in its hook.
+bool NativeOriginInSafeZone(PPCContext& ctx,uint8_t* base,uint32_t datum){
  const auto origin=NativeObjectOrigin(ctx,base,datum);
  Frame f(ctx,base,0x100);
  PutVec(base,f.at,origin);
@@ -465,6 +534,33 @@ bool NativeCoupledSceneryEligible(uint8_t* base,uint32_t datum){
  if(!object||!SceneryType(ObjectType(base,datum))||U(base,object+16)!=kNone)return false;
  const auto instance=NativePhysicsInstance(base,object);
  return instance&&(U(base,instance+4)&(1u<<3))!=0;
+}
+// Can our drive move this held piece at all (audit H3-01)? It needs a physics instance in the world whose
+// selected body is not a fixed motion (Halo 3 motion type 7 ignores velocities). Model-only scenery (spawn
+// points, goal markers) and bodies Halo 3 keeps fixed are moved only by Halo 3's own held-object block.
+bool NativeDrivableScenery(uint8_t* base,uint32_t datum){
+ if(!NativeCoupledSceneryEligible(base,datum))return false;
+ const auto object=ObjectPointer(base,physicsHeaders,datum);
+ const auto instance=NativePhysicsInstance(base,object);
+ const auto count=BodyCount(base,instance);
+ const int selected=int8_t(base[instance+12]);
+ if(count==0||count>64||selected<0||uint32_t(selected)>=count)return false;
+ const auto entries=U(base,instance+32);
+ if(!Ptr(entries))return false;
+ const auto body=U(base,entries+uint32_t(selected)*72+64);
+ return Ptr(body)&&uint64_t(body)+416<0xc0000000ULL&&base[body+168]!=7;
+}
+// The monitor follows a held piece by driving its selected Havok body (spec 02 4.1). Halo 3 creates no
+// body for a biped whose physics flags say so and then moves it by writing its position; such a monitor
+// cannot follow, so the hold is left to Halo 3 (audit CAM-4: the drive used to do nothing, silently).
+bool NativeMonitorDrivable(uint8_t* base,uint32_t monitor){
+ const auto object=ObjectPointer(base,physicsHeaders,monitor);
+ if(!object||ObjectType(base,monitor)!=0)return false;
+ const auto instance=NativePhysicsInstance(base,object);
+ if(!instance)return false;
+ const auto count=BodyCount(base,instance);
+ const int selected=int8_t(base[instance+12]);
+ return count>0&&count<=64&&selected>=0&&uint32_t(selected)<count;
 }
 uint32_t NativeRoot(uint8_t* base,uint32_t datum){
  std::vector<uint32_t> visited;
@@ -528,10 +624,30 @@ std::vector<uint32_t> NativeNearbyObjects(PPCContext& ctx,uint8_t* base,uint32_t
  }
  return result;
 }
-// Serialize the current pose into Halo 3's map variant (stock settling path).
-void SyncNativeSceneryPose(PPCContext& ctx,uint8_t* base,uint32_t datum){
- auto call=ctx;call.r3.u32=1;call.r4.u32=datum;
- __imp__sub_82284078(call,base);
+// Halo 3 bookkeeping of its skipped held block (audit H3-05). Stock writes the held object's position into
+// its map-variant record every tick (sub_8227FA50 -> sub_822837C8), so a save, a round restart or the end of
+// the game while a piece is held stores where the piece is. This is that routine's record write (read the
+// record, replace origin / forward / up, store it, raise the object-updated flag) through Halo 3's own
+// record functions, without its two other effects, which fight our drive: the velocity reset and the pose
+// re-seat (audit H3-06 / GS-07 / RP-03: called at manipulation stop they stalled a turning piece for a
+// tick). The record lives in Halo 3's variant; only Halo 3's own routines touch it.
+void WriteNativeVariantPose(PPCContext& ctx,uint8_t* base,uint32_t datum){
+ const auto object=ObjectPointer(base,physicsHeaders,datum);
+ if(!object)return;
+ const int32_t slot=int16_t(H(base,object+24));
+ if(slot<0||slot>=640||U(base,physicsEngine+0x1ac+uint32_t(slot)*0x54)!=datum)return;   // not this variant's record
+ const auto origin=NativeObjectOrigin(ctx,base,datum);
+ const auto orientation=NativeObjectOrientation(ctx,base,datum);
+ const auto variant=physicsEngine+120;
+ Frame f(ctx,base,0x100);          // record scratch: 84 bytes at f.at, as in sub_822837C8's own frame
+ const auto record=f.at;
+ f.call.r3.u32=record;__imp__sub_821DE1C8(f.call,base);
+ f.call.r3.u32=variant;f.call.r4.s64=slot;f.call.r5.u32=record;__imp__sub_821E1F10(f.call,base);
+ if(!(f.call.r3.u32&255))return;   // Halo 3 could not read the record: nothing is written
+ PutVec(base,record+16,origin);PutVec(base,record+28,orientation[0]);PutVec(base,record+40,orientation[1]);
+ f.call.r3.u32=variant;f.call.r4.s64=slot;f.call.r5.u32=record;f.call.r6.u32=1;__imp__sub_821E25B0(f.call,base);
+ const auto tls=U(base,ctx.r13.u32),mode=Ptr(tls)?U(base,tls+128):0;
+ if(Ptr(mode)&&base[mode+20]!=4){f.call.r3.u32=datum;f.call.r4.u32=2;__imp__sub_820B8768(f.call,base);}
 }
 // First body's local centre of mass (spec 05 A.3).
 V NativePredictionLocalPoint(uint8_t* base,uint32_t datum){
@@ -544,7 +660,10 @@ V NativePredictionLocalPoint(uint8_t* base,uint32_t datum){
  if(!Ptr(body)||uint64_t(body)+316>=0xc0000000ULL)throw std::runtime_error("Invalid first body");
  V point=Vec(base,body+304);
  const auto motion=base[body+168];
- if((U(base,instance+4)&(1u<<8))&&(motion==7||motion==6)&&U(base,entry+16)>0){
+ // Halo 3's own physics-point routine (sub_820AFBC0) substitutes the authored centre only for a fixed body
+ // (motion 7) and takes it from the physics model body's centre of mass at +96; a keyframed body keeps
+ // the Havok body's own local centre (audit CAM-2 / H3-07: this used +44 and included motion 6).
+ if((U(base,instance+4)&(1u<<8))&&motion==7&&U(base,entry+16)>0){
   const auto indices=U(base,entry+12);
   if(!Ptr(indices))throw std::runtime_error("Invalid body binding");
   const auto index=static_cast<int8_t>(base[indices]);
@@ -555,7 +674,7 @@ V NativePredictionLocalPoint(uint8_t* base,uint32_t datum){
    const auto bodies=U(base,phmo+92);
    const uint64_t record=uint64_t(bodies)+uint32_t(index)*176ull;
    if(!Ptr(bodies)||record+176>=0xc0000000ULL)throw std::runtime_error("Invalid authored body range");
-   point=Vec(base,uint32_t(record)+44);  // authored centre-of-mass offset
+   point=Vec(base,uint32_t(record)+96);  // authored centre of mass
   }
  }
  CheckFinite(point,"Nonfinite prediction point");
@@ -608,6 +727,30 @@ void SubmitNativeMonitorView(PPCContext& ctx,uint8_t* base,uint32_t localIndex,u
  f.call.r3.u32=localIndex;f.call.r4.u32=f.at;
  __imp__sub_820B04B0(f.call,base);
 }
+// View update (spec 05 A.4 step 11). In the normal case the follow facing g equals the view D it was built
+// from, and Halo 4's store changes nothing. Halo 3's unit facing D is a ROUNDED copy (0.044 degree steps) of
+// the exact player-control angles, so writing angles(g) back every tick threw the look stick's fine input
+// away (audit CAM-1). Unchanged direction: no write. Changed direction (capped step, contact, obstruction):
+// the turn from D to g is applied to the exact control angles.
+void SubmitNativeMonitorViewChange(PPCContext& ctx,uint8_t* base,uint32_t localIndex,uint32_t monitor,const V& view,const V& facing){
+ if(std::abs(facing[0]-view[0])<=1e-6f&&std::abs(facing[1]-view[1])<=1e-6f&&std::abs(facing[2]-view[2])<=1e-6f)return;
+ const auto tls=U(base,ctx.r13.u32);
+ const auto controls=U(base,tls+120);
+ if(localIndex<4&&Ptr(controls)&&U(base,controls+localIndex*236+16)==monitor){
+  // Exact yaw / pitch kept by Halo 3's player control (controls + index*236 + 28 / + 32).
+  const float yaw=F(base,controls+localIndex*236+28),pitch=F(base,controls+localIndex*236+32);
+  const V exact{std::cos(yaw)*std::cos(pitch),std::sin(yaw)*std::cos(pitch),std::sin(pitch)};
+  // Use the exact angles only if they really are this view (within Halo 3's rounding); otherwise fall
+  // back to writing the facing itself.
+  if(std::isfinite(yaw)&&std::isfinite(pitch)&&forge::Dot(exact,view)>0.999998f){
+   const float newYaw=yaw+std::atan2(facing[1],facing[0])-std::atan2(view[1],view[0]);
+   const float newPitch=std::clamp(pitch+std::asin(std::clamp(facing[2],-1.f,1.f))-std::asin(std::clamp(view[2],-1.f,1.f)),-1.5707963f,1.5707963f);
+   SubmitNativeMonitorView(ctx,base,localIndex,monitor,V{std::cos(newYaw)*std::cos(newPitch),std::sin(newYaw)*std::cos(newPitch),std::sin(newPitch)});
+   return;
+  }
+ }
+ SubmitNativeMonitorView(ctx,base,localIndex,monitor,facing);
+}
 // Write the flattened forward and notify (spec 02 4.1 step 2).
 void SubmitNativeMonitorOrientation(PPCContext& ctx,uint8_t* base,uint32_t monitor,const V& facing){
  const auto object=ObjectPointer(base,physicsHeaders,monitor);
@@ -638,7 +781,7 @@ forge::ContactSet CollectNativeContacts(PPCContext& ctx,uint8_t* base,uint32_t d
  if(!object)throw std::runtime_error("Invalid contact datum");
  const auto type=ObjectType(base,datum);
  const auto origin=NativeObjectOrigin(ctx,base,datum);
- Frame f(ctx,base,0x2300);
+ Frame f(ctx,base,0x2300,0x9000);   // sub_822385C8's own frame is 33,152 bytes
  const auto collection=f.at,point=f.call.r1.u32+0x2100;
  const auto reference=point+16,flags=point+32;
  PutVec(base,point,center);PutVec(base,reference,origin);
@@ -873,11 +1016,17 @@ void SubmitNativeMonitorTarget(PPCContext& ctx,uint8_t* base,uint32_t datum,cons
  const auto object=ObjectPointer(base,physicsHeaders,datum);
  if(!object||ObjectType(base,datum)!=0||U(base,object+16)!=kNone)throw std::runtime_error("Monitor target requires a biped root");
  const auto instance=NativePhysicsInstance(base,object);
- if(!instance)return;
+ static uint32_t reportedBodiless=kNone;
+ const auto bodiless=[&]{
+  if(reportedBodiless!=datum){reportedBodiless=datum;REXLOG_ERROR("Advanced Forge: monitor {:08X} has no drivable physics body; it cannot follow the held piece",datum);}
+ };
+ if(!instance){bodiless();return;}
  const auto count=BodyCount(base,instance),entries=U(base,instance+32);
  if(count>64||(count&&!Ptr(entries)))throw std::runtime_error("Invalid monitor body table");
  bool upright=false;
- for(uint32_t i=0;i<count;++i)upright|=(base[entries+i*72+68]&1)!=0;
+ // Halo 3's own rule of this shape (pose sync sub_82332FF0, angular setter sub_820FAED0) reads bit 1 of the
+ // body record flags, not bit 0 (audit HU-2).
+ for(uint32_t i=0;i<count;++i)upright|=(base[entries+i*72+68]&2)!=0;
  auto submission=pose;
  if(upright){
   V facing;
@@ -885,7 +1034,7 @@ void SubmitNativeMonitorTarget(PPCContext& ctx,uint8_t* base,uint32_t datum,cons
   SubmitNativeMonitorOrientation(ctx,base,datum,facing);
  }
  const int selected=int8_t(base[instance+12]);
- if(selected<0||uint32_t(selected)>=BodyCount(base,instance))return;
+ if(selected<0||uint32_t(selected)>=BodyCount(base,instance)){bodiless();return;}
  auto body=NativeControlledBody(ctx,base,datum,uint32_t(selected));
  ApplyBodyCommand(body,forge::DriveBody(submission,tau,body.state));
  RememberControllerAttachment(base,datum);
@@ -918,7 +1067,7 @@ std::optional<NativeRayHit> NativeRay(PPCContext& ctx,uint8_t* base,uint64_t mas
                                       const std::vector<uint32_t>& exclusions){
  CheckFinite(origin,"Nonfinite ray");CheckFinite(displacement,"Nonfinite ray");
  auto call=ctx;
- if(ctx.r1.u32<0x5000)throw std::runtime_error("Invalid ray stack");
+ if(!GuestStackFits(ctx,base,0x200+0x2000))throw std::runtime_error("Invalid ray stack");
  call.r1.u32-=0x200;
  const auto frame=call.r1.u32,start=frame+0x80,delta=frame+0x90,output=frame+0xa0;
  PutU(base,frame,ctx.r1.u32);
@@ -1058,6 +1207,11 @@ void TransitionNativeSceneryPhysics(PPCContext& ctx,uint8_t* base,uint32_t datum
  forge::PhysicsFlags flags;
  if(!forge::PhysicsStateFlags(state,localHolder,flags))return;
  const bool create=NativePhysicsInstance(base,object.pointer)==0&&state!=0;
+ // Held Normal or Fixed (state 1 with a holder): pass through placed Forge objects. It follows "has a
+ // holder", not the state: a released Normal piece that is still settling is also state 1 and is solid.
+ // Set before the rebuild, so the new bodies' pairs are filtered with it.
+ object.passThrough=holder!=nullptr&&state==1;
+ passThrough.Set(datum,object.passThrough);
  RebuildSceneryPhysics(ctx,base,datum,object,flags,create);
  if(U(base,object.pointer+172)&kFrozen)PutU(base,object.pointer+172,U(base,object.pointer+172)|kAtRest);
  if(holder&&before){
@@ -1069,13 +1223,17 @@ void TransitionNativeSceneryPhysics(PPCContext& ctx,uint8_t* base,uint32_t datum
 void RestoreRuntimePhysics(PPCContext& ctx,uint8_t* base,uint32_t datum,PhysicsObject& object,bool frozen,bool forceDynamic){
  if(!PhysicsValid(base,datum,object))return;
  const bool removeKeyframed=object.keyframedOverride;
+ // A pass-through piece must be rebuilt even when its flags already match, or its bodies would keep
+ // ignoring placed objects (the pair veto is only consulted when pairs are created).
+ const bool wasPassThrough=object.passThrough;
+ object.passThrough=false;passThrough.Set(datum,false);
  SceneryBodyConstructionScope authoredConstruction(datum,false);
  const auto before=U(base,object.pointer+0xac);
  const auto changed=frozen?(before|kFrozen):(before&~kFrozen);
  if(changed!=before)PutU(base,object.pointer+0xac,changed);
  auto call=ctx;call.r3.u32=datum;
  if(bool(before&kForceDynamic)!=forceDynamic){call.r4.u32=forceDynamic;__imp__sub_8232EB28(call,base);}
- else if(changed!=before||removeKeyframed){call.r4.u32=0;__imp__sub_821CB8D8(call,base);}
+ else if(changed!=before||removeKeyframed||wasPassThrough){call.r4.u32=0;__imp__sub_821CB8D8(call,base);}
  object.keyframedOverride=false;
 }
 bool PhysicsHeld(uint8_t* base,uint32_t datum){
@@ -1127,22 +1285,53 @@ void SyncPhysicsPose(PPCContext& ctx,uint8_t* base,uint32_t datum,const PhysicsO
  auto sync=ctx;sync.r3.u32=0;sync.r4.u32=datum;__imp__sub_82284078(sync,base);
 }
 // Leaving Forge editing: restore authored Halo 3 physics on every touched object.
-void RestorePhysics(PPCContext& ctx,uint8_t* base){
- ClearNativeEditors();controllerAttachments.clear();ClearAnchorWorld();
- if(!PhysicsWorld(ctx,base)){physicsObjects.clear();return;}
+// keepChosenModes: the last editor switched to play mode (not a failure). Halo 4 keeps a piece's physics
+// mode with the piece; our saved variant cannot hold it (spec overview), so it lasts for the session: a
+// released piece the player set to Fixed or Phased stays frozen where it was placed through play mode and
+// keeps its mode when editing resumes (audit RP-02: modes used to be forgotten on every switch). Everything
+// else returns to its authored Halo 3 physics.
+void RestorePhysics(PPCContext& ctx,uint8_t* base,bool keepChosenModes=false){
+ ResetNativeEditorsKeepingPreferences();controllerAttachments.clear();ClearAnchorWorld();
+ if(!PhysicsWorld(ctx,base)){physicsObjects.clear();passThrough.Clear();return;}
  restoringPhysics=true;
  struct Guard{~Guard(){restoringPhysics=false;}} guard;
- for(auto& [datum,object]:physicsObjects){
-  if(!object.mode||!PhysicsValid(base,datum,object))continue;
-  RestoreRuntimePhysics(ctx,base,datum,object,bool(object.original&kFrozen),bool(object.original&kForceDynamic));
-  SyncPhysicsPose(ctx,base,datum,object);
+ for(auto it=physicsObjects.begin();it!=physicsObjects.end();){
+  auto& object=it->second;
+  if(!object.mode||!PhysicsValid(base,it->first,object)){passThrough.Set(it->first,false);it=physicsObjects.erase(it);continue;}
+  if(keepChosenModes&&ModeOf(object)!=forge::PhysicsMode::Normal&&object.releasedPhysics&&
+     (U(base,object.pointer+172)&kFrozen)){++it;continue;}
+  RestoreRuntimePhysics(ctx,base,it->first,object,bool(object.original&kFrozen),bool(object.original&kForceDynamic));
+  SyncPhysicsPose(ctx,base,it->first,object);
+  it=physicsObjects.erase(it);
  }
- physicsObjects.clear();
 }
 void Fail(PPCContext& ctx,uint8_t* base,const char* stage,const std::exception& e){
- REXLOG_ERROR("Advanced Forge {} failed: {}",stage,e.what());
- failed=true;
+ REXLOG_ERROR("Advanced Forge {} failed: {} (failure {} of {} before it stays off on this map)",stage,e.what(),failures+1,kMaxFailures);
+ if(!failed)++failures;
+ failed=true;failureCleaned=true;
  try{RestorePhysics(ctx,base);}catch(const std::exception& r){REXLOG_ERROR("Advanced Forge restoration failed: {}",r.what());}
+}
+// Sites that cannot clean up where they fail (inside Halo 3's own operations) latch here; the next Forge
+// tick restores authored physics and clears the editors (FailureHousekeeping).
+void LatchFailure(const char* stage,const std::exception& e){
+ REXLOG_ERROR("Advanced Forge {} failed: {} (failure {} of {} before it stays off on this map)",stage,e.what(),failures+1,kMaxFailures);
+ if(!failed)++failures;
+ failed=true;failureCleaned=false;
+}
+// Once per Forge tick, on the game thread, outside any Halo 3 operation of ours.
+void FailureHousekeeping(PPCContext& ctx,uint8_t* base){
+ PhysicsWorld(ctx,base);   // notices a world change even while latched (ResetWorldState clears the latch)
+ if(failed&&!failureCleaned){
+  failureCleaned=true;
+  try{RestorePhysics(ctx,base);}catch(const std::exception& r){REXLOG_ERROR("Advanced Forge restoration failed: {}",r.what());}
+ }
+}
+// A grab re-arms the feature after a cleaned-up failure, a limited number of times per world.
+void RearmAfterFailure(){
+ if(failed&&failureCleaned&&failures<kMaxFailures){
+  failed=false;
+  REXLOG_INFO("Advanced Forge: re-armed after failure {} of {}",failures,kMaxFailures);
+ }
 }
 PhysicsObject& CapturePhysics(uint8_t* base,uint32_t datum,uint32_t pointer){
  auto it=physicsObjects.find(datum);
@@ -1180,9 +1369,21 @@ std::optional<NativeInputFrame> ReadNativeSceneryInput(PPCContext& ctx,uint8_t* 
  // zones and response curves), from the controller's raw state.
  const auto tls=U(base,ctx.r13.u32),controls=U(base,tls+120);
  const auto unit=U(base,U(base,U(base,tls+96)+68)+(player&65535)*880+40);
+ // The player's controller: Halo 3 keeps user slot and controller number apart
+ // (mapping word at *(tls+216)+52+player*4, as sub_820A86D8 reads it).
+ const auto mapping=U(base,tls+216);
+ const uint32_t controller=Ptr(mapping)?U(base,mapping+52+(player&65535)*4):kNone;
  for(uint32_t i=0;i<4&&Ptr(controls);++i)
-  if(U(base,controls+i*236+16)==unit&&rawSticks[i]){
-   const auto sticks=forge::ProcessSticks(*rawSticks[i]);
+  if(U(base,controls+i*236+16)==unit){
+   // Halo 3 decides whether there is input at all (menus, control locks):
+   // when it suppressed this user's controls its zeroed values stand.
+   if(controller>=4||!rawSticks[controller]||inputSuppressed[i].load())break;
+   // Stick layout and look inversion: the controller's Halo 3 preferences
+   // (sub_820908C8: block 0x82A09500 + controller*52, layout +36, inversion +38).
+   const uint32_t preferences=0x82A09500u+controller*52u;
+   const unsigned layout=H(base,preferences+36)&3;
+   const bool invert=base[preferences+38]!=0;
+   const auto sticks=forge::ProcessSticks(*rawSticks[controller],layout,invert);
    // Triggers carry no dead zone or curve (spec 04 1.2); Halo 3's analog stays.
    frame.forward=sticks.forward;frame.left=sticks.left;
    if(frame.rotationAvailable){frame.lookA=sticks.lookA;frame.lookB=sticks.lookB;}
@@ -1267,7 +1468,12 @@ void RunHeldStage(PPCContext& ctx,uint8_t* base,uint32_t player,uint32_t datum,u
   const auto definition=TagDefinition(base,U(base,monitorObject));
   auto call=ctx;call.r3.u32=monitor;__imp__sub_820EA138(call,base);
   const float peak=definition?F(base,definition+720):1.f,fraction=float(call.f1.f64);
-  w.boost=1.f+(peak-1.f)*fraction;
+  // Spec 02 2.1 (Round 6): Halo 4's boost fraction only changes for units whose definition enables it and
+  // otherwise stays at its initial value. Halo 3's own movers use this same formula only when unit +1096
+  // bit 4 is set (sub_8238B290 at 0x8238B540); without that gate the multiplier is 1 (audit HU-5 / H3-11:
+  // the log showed 2.25 latched for 20 seconds).
+  const bool boostEnabled=(H(base,monitorObject+1096)&0x10)!=0;
+  w.boost=boostEnabled?1.f+(peak-1.f)*fraction:1.f;
  }
  w.bounds=NativeVariantBounds(base);
  w.monitorReference=NativeObjectOrigin(ctx,base,monitor);
@@ -1277,6 +1483,7 @@ void RunHeldStage(PPCContext& ctx,uint8_t* base,uint32_t player,uint32_t datum,u
  w.contact=[&](V& cached){return ResolveNativeSceneryContact(ctx,base,datum,cached);};
  // Magnets: scenery only, and only while enabled (spec 01 5.2).
  forge::MagnetObject heldMagnets;
+ forge::MagnetPair tracedPair;
  const bool magnetPiece=MagnetTableOf(base,datum)!=nullptr;
  w.magnets=[&](forge::Pose& submission,bool& snapped)->uint32_t{
   forge::MagnetPair pair;snapped=false;
@@ -1300,6 +1507,7 @@ void RunHeldStage(PPCContext& ctx,uint8_t* base,uint32_t player,uint32_t datum,u
     return list;
    };
    pair=forge::MagnetStep(e,mw,submission,snapped);
+   tracedPair=pair;
   }
   ApplyVisibility(slot,forge::SetMagnetTarget(e,pair.candidate,true));
   return pair.candidate;
@@ -1326,8 +1534,9 @@ void RunHeldStage(PPCContext& ctx,uint8_t* base,uint32_t player,uint32_t datum,u
  fw.monitorContactActive=(U(base,monitorObject+172)&kContact)!=0;
  if(fw.monitorContactActive){
   const auto* contact=PlayerContact(base,tls,player,true);
-  if(!contact)throw std::runtime_error("Monitor contact normal unknown");
-  fw.monitorContactNormal=contact->normal;
+  // An unknown stored normal is read as zero (spec 05 A.4 step 7 just reads the record): step 7 then
+  // removes nothing. It used to throw and switch the feature off (audit CAM-3 / C-3).
+  fw.monitorContactNormal=contact?contact->normal:V{};
  }
  fw.pointOutsideWorld=[&](const V& p){return NativePointOutsideWorld(ctx,base,p);};
  const auto exclusions=std::vector<uint32_t>{datum,monitor};
@@ -1345,14 +1554,38 @@ void RunHeldStage(PPCContext& ctx,uint8_t* base,uint32_t player,uint32_t datum,u
  if(Tracing()&&(e.focusOutside||obstructionRays))
   REXLOG_INFO("Advanced Forge camera: tick {} focus outside {} rays {} hits {} clear fraction {} leash {}",tick,e.focusOutside,obstructionRays,obstructionHits,e.obstruction.fraction,e.leash);
  SubmitNativeMonitorTarget(ctx,base,monitor,follow.monitorTarget,forge::tuning::kMonitorDriveTime);
- SubmitNativeMonitorView(ctx,base,localIndex,monitor,follow.facing);
+ SubmitNativeMonitorViewChange(ctx,base,localIndex,monitor,fw.camera.view,follow.facing);
  PublishAnchors(ctx,base,localIndex,slot);
  // Halo 3's menus read its own distance cache.
  PutF(base,physicsEngine+0xe1d8+(player&65535)*4,e.holdDistance);
- if(Tracing()&&tick%30==0)
-  REXLOG_INFO("Advanced Forge held: tick {} held {:08X} target {:08X} snapped {} distance {} pose {},{},{} forward {},{},{} shown {}",
-   tick,datum,held.magnetCandidate,held.snapped,e.holdDistance,held.submission.position[0],held.submission.position[1],held.submission.position[2],
-   held.submission.forward[0],held.submission.forward[1],held.submission.forward[2],slot.shown.size());
+ if(Tracing()){
+  // Every tick, and what actually happened rather than only what was commanded (audit A17 / MAG-9): the
+  // body's real pose beside the command, the chosen magnet pair and the gap left between them, the
+  // monitor, the camera history and the input state.
+  const auto S=[](const V& v){return fmt::format("{},{},{}",v[0],v[1],v[2]);};
+  forge::Pose bodyPose;
+  if(instance&&BodyCount(base,instance)>0)bodyPose=forge::Pose::Unpack(NativeSceneryBodyPose(ctx,base,datum,0));
+  const auto motion=NativeObjectVelocities(ctx,base,datum);
+  float gap=-1.f;V heldMagnet{},targetMagnet{};uint32_t targetTag=0;
+  if(tracedPair.candidate!=kNone){
+   gap=forge::Length(forge::Sub(tracedPair.candidateMarker.worldPosition,tracedPair.heldMarker.worldPosition));
+   heldMagnet=tracedPair.heldMarker.localPosition;targetMagnet=tracedPair.candidateMarker.localPosition;
+   if(const auto target=ObjectPointer(base,physicsHeaders,tracedPair.candidate))targetTag=U(base,target);
+  }
+  REXLOG_INFO("Advanced Forge held: tick {} held {:08X} target {:08X} tag {:08X} state {} snapped {} gap {} held magnet {} target magnet {} "
+              "command {} forward {} body {} forward {} origin {} point {} velocity {} spin {} contact {} pass-through {} "
+              "distance {} leash {} offset scale {} shown {}",
+   tick,datum,held.magnetCandidate,targetTag,tracedPair.state,held.snapped,gap,S(heldMagnet),S(targetMagnet),
+   S(held.submission.position),S(held.submission.forward),S(bodyPose.position),S(bodyPose.forward),
+   S(NativeObjectOrigin(ctx,base,datum)),S(NativePhysicsPoint(ctx,base,datum)),S(motion[0]),S(motion[1]),
+   (U(base,object+172)&kContact)!=0,passThrough.Contains(datum),e.holdDistance,e.leash,e.offsetScale,slot.shown.size());
+  REXLOG_INFO("Advanced Forge monitor: tick {} origin {} eye {} point {} view {} facing {} target {} pitch history {} clear fraction {} "
+              "contact {} input active {} distance {} roll {} yaw {} pitch {} suppressed {}",
+   tick,S(fw.monitorReference),S(NativeSelectionOrigin(ctx,base,monitor)),S(NativePhysicsPoint(ctx,base,monitor)),
+   S(fw.camera.view),S(follow.facing),S(follow.monitorTarget.position),e.pitchHistory,e.obstruction.fraction,
+   fw.monitorContactActive,slot.input.active,slot.input.distance,slot.input.roll,slot.input.yaw,slot.input.pitch,
+   localIndex<4&&inputSuppressed[localIndex].load());
+ }
  if(Tracing()&&forge::Length(w.monitorMovement)>0)
   REXLOG_INFO("Advanced Forge movement: tick {} unit movement {},{},{} facing {},{},{} boost {} precision {} velocity {},{},{} target {},{},{}",
    tick,w.monitorMovement[0],w.monitorMovement[1],w.monitorMovement[2],w.monitorDesiredFacing[0],w.monitorDesiredFacing[1],w.monitorDesiredFacing[2],
@@ -1372,18 +1605,21 @@ bool DispatchHeldStage(PPCContext& ctx,uint8_t* base,uint32_t player,uint32_t da
   // Spec 03 2.1 step 6: refresh the held origin.
   slot.editor->heldOrigin=NativeObjectOrigin(ctx,base,datum);
   if(!coupled)return true;
-  // Halo 3 bookkeeping of the skipped native block: serialize once when
-  // manipulation stops.
-  const auto dirty=physicsEngine+58520+(player&65535);
-  if(slot.input.active)base[dirty]=1;
-  else if(base[dirty]){SyncNativeSceneryPose(ctx,base,datum);base[dirty]=0;}
+  // Halo 3 bookkeeping of the skipped native block: the variant record follows the piece every tick
+  // (position and orientation). Stock's "serialize when manipulation stops" (its per-player dirty byte)
+  // is not run: it re-seats the body and zeroes the velocities our drive just set. The byte stays clear
+  // while our stage owns the hold, so a later stock hold does not inherit it.
+  WriteNativeVariantPose(ctx,base,datum);
+  base[physicsEngine+58520+(player&65535)]=0;
  }catch(const std::exception& e){Fail(ctx,base,"held stage",e);}
  return true;
 }
 }  // namespace
 
 bool OwnsKeyframedSceneryPose(PPCContext& ctx,uint8_t* base,uint32_t datum){
- if(failed||!OwnedSceneryEditor(datum)||!PhysicsWorld(ctx,base))return false;
+ // Called from a hook under Halo 3's frames: never throw (audit H3-08).
+ try{if(failed||!OwnedSceneryEditor(datum)||!PhysicsWorld(ctx,base))return false;}
+ catch(const std::exception& e){LatchFailure("keyframed pose ownership",e);return false;}
  const auto found=physicsObjects.find(datum);
  if(found==physicsObjects.end()||!found->second.keyframedOverride||!PhysicsValid(base,datum,found->second))return false;
  const auto object=found->second.pointer;
@@ -1436,6 +1672,67 @@ REX_HOOK_RAW(sub_82206B90){
  }
  __imp__sub_82206B90(ctx,base);
 }
+// Halo 3's "are this user's controls suppressed" test (menus, control locks;
+// user r3). Observed only: the raw-stick path must honour the same decision.
+extern "C" void __imp__sub_822250C0(PPCContext& __restrict,uint8_t*);
+REX_HOOK_RAW(sub_822250C0){
+ const auto user=ctx.r3.u32;
+ __imp__sub_822250C0(ctx,base);
+ if(user<4)inputSuppressed[user].store((ctx.r3.u32&255)!=0);
+}
+// Body-pair veto (Halo 3's helper inside its body-vs-body collision filter; single caller, return address
+// 0x822737F8; r3 / r4 = the two Havok collidables; non-zero = do not collide). A held Normal/Fixed piece
+// ignores other placed crate/scenery objects of the map variant. The level's body has no owning object and
+// always takes the stock path, so the held piece still collides with the level. Read-only; never throws;
+// every guest pointer is range-checked and any doubt falls back to Halo 3's own answer.
+namespace advanced_forge { namespace {
+uint32_t CollidableOwnerObject(uint8_t* base,uint32_t collidable){
+ if(!Ptr(collidable)||uint64_t(collidable)+32>=0xc0000000ULL||base[collidable+24]!=1)return kNone;   // not a rigid body
+ const uint64_t body=uint64_t(collidable)+int64_t(int8_t(base[collidable+16]));
+ if(body<0x10000||body+96>=0xc0000000ULL)return kNone;
+ const int32_t count=int32_t(U(base,uint32_t(body)+80));
+ const auto properties=U(base,uint32_t(body)+76);
+ if(count<=0||count>16||!Ptr(properties)||uint64_t(properties)+uint64_t(count)*16>=0xc0000000ULL)return kNone;
+ uint32_t instance=kNone;
+ for(int32_t i=0;i<count;++i)if(U(base,properties+i*16)==8193){instance=U(base,properties+i*16+12);break;}   // owner instance datum
+ if(instance==kNone||instance==0)return kNone;                                                           // the level: no owner
+ const auto pool=U(base,0x828e62b4);
+ if(!Ptr(pool))return kNone;
+ const auto entries=U(base,pool+68);
+ const uint32_t index=instance&65535;
+ if(!Ptr(entries)||index>=U(base,pool+32)||uint64_t(entries)+uint64_t(index)*144+144>=0xc0000000ULL)return kNone;
+ return U(base,entries+index*144+8);
+}
+bool HeldPiecePassesThrough(PPCContext& ctx,uint8_t* base,uint32_t a,uint32_t b,uint32_t& heldObject,uint32_t& otherObject){
+ const auto objectA=CollidableOwnerObject(base,a),objectB=CollidableOwnerObject(base,b);
+ if(objectA==kNone||objectB==kNone||objectA==objectB)return false;
+ const bool heldA=passThrough.Contains(objectA),heldB=passThrough.Contains(objectB);
+ if(heldA==heldB)return false;                       // neither is a held piece (or both are: stock)
+ const auto other=heldA?objectB:objectA;
+ heldObject=heldA?objectA:objectB;otherObject=other;
+ const auto tls=U(base,ctx.r13.u32);
+ const auto array=Ptr(tls)?U(base,tls+168):0;
+ const auto headers=Ptr(array)?U(base,array+68):0;
+ if(!Ptr(headers)||uint64_t(headers)+uint64_t(other&65535)*16+16>=0xc0000000ULL)return false;
+ const auto pointer=ObjectPointer(base,headers,other);
+ if(!pointer||uint64_t(pointer)+32>=0xc0000000ULL)return false;
+ const auto type=base[headers+(other&65535)*16+3];
+ return SceneryType(type)&&H(base,pointer+24)!=0xffff;   // a placed crate/scenery object of the map variant
+}
+}}
+extern "C" void __imp__sub_82273B80(PPCContext& __restrict,uint8_t*);
+REX_HOOK_RAW(sub_82273B80){
+ uint32_t heldObject=kNone,otherObject=kNone;
+ if(passThrough.count.load(std::memory_order_relaxed)!=0&&ctx.lr==0x822737F8&&
+    HeldPiecePassesThrough(ctx,base,ctx.r3.u32,ctx.r4.u32,heldObject,otherObject)){
+  if(Tracing()){
+   static std::atomic<unsigned> reported{0};
+   if(reported.fetch_add(1)<200)REXLOG_INFO("Advanced Forge pass-through: held {:08X} ignores placed object {:08X}",heldObject,otherObject);
+  }
+  ctx.r3.u64=1;return;
+ }
+ __imp__sub_82273B80(ctx,base);
+}
 // Manipulation input (Halo 3's counterpart of spec 04 1).
 REX_HOOK_RAW(sub_821F04C0){
  const auto player=ctx.r3.u32;
@@ -1462,9 +1759,9 @@ REX_HOOK_RAW(sub_823316D8){
  try{pose=NativeCompensatedAttachment(ctx,base);}
  catch(const std::exception& e){
   if(auto* grab=nativeGrabTransaction)grab->error=e.what();
-  else{failed=true;REXLOG_ERROR("Advanced Forge attachment compensation failed: {}",e.what());}
+  else{LatchFailure("attachment compensation",e);}
  }
- if(!pose){__imp__sub_823316D8(ctx,base);return;}
+ if(!pose||!GuestStackFits(ctx,base,0x100+0x2000)){__imp__sub_823316D8(ctx,base);return;}
  const auto stack=ctx.r1.u32;
  ctx.r1.u32-=0x100;
  const auto input=ctx.r1.u32+0x60;
@@ -1518,7 +1815,9 @@ REX_HOOK_RAW(sub_821FCA48){
 extern "C" void __imp__sub_821E7A90(PPCContext& __restrict,uint8_t*);
 REX_HOOK_RAW(sub_821E7A90){
  __imp__sub_821E7A90(ctx,base);
- InitializeNativePlayerContact(ctx,base,ctx.r3.u32);
+ // Under Halo 3's frames: never throw (audit H3-08).
+ try{InitializeNativePlayerContact(ctx,base,ctx.r3.u32);}
+ catch(const std::exception& e){LatchFailure("player contact initialisation",e);}
 }
 extern "C" void __imp__sub_821EF708(PPCContext& __restrict,uint8_t*);
 REX_HOOK_RAW(sub_821EF708){
@@ -1600,7 +1899,7 @@ REX_HOOK_RAW(sub_8227E710){
    auto& editor=nativeEditors[i];
    if(!editor.editor||!editor.ownsMonitorContact||U(base,physicsEngine+0xe198+i*4)!=variant||editor.editor->held!=datum)continue;
    try{SelectNativeHeldEditor(selection,base,editor.player,kNone);}
-   catch(const std::exception& e){failed=true;REXLOG_ERROR("Advanced Forge removal reset failed: {}",e.what());}
+   catch(const std::exception& e){LatchFailure("removal reset",e);}
   }
  }
  __imp__sub_8227E710(ctx,base);
@@ -1622,7 +1921,7 @@ REX_HOOK_RAW(sub_82280860){
     }
     ApplyVisibility(slot,change);
     slot.shown.erase(datum);
-   }catch(const std::exception& error){failed=true;REXLOG_ERROR("Advanced Forge deletion cleanup failed: {}",error.what());}
+   }catch(const std::exception& error){LatchFailure("deletion cleanup",error);}
   }
  }
  __imp__sub_82280860(ctx,base);
@@ -1649,7 +1948,7 @@ REX_HOOK_RAW(sub_8227FDF8){
    if(!pointer)throw std::runtime_error("Released object lost");
    placement=!skipPlacement&&U(base,pointer+16)==kNone;
    SelectNativeHeldEditor(ctx,base,releasePlayer,kNone);
-  }catch(const std::exception& e){failed=true;ours=false;REXLOG_ERROR("Advanced Forge release reset failed: {}",e.what());}
+  }catch(const std::exception& e){ours=false;LatchFailure("release reset",e);}
  }
  {
   struct Scope {
@@ -1681,7 +1980,7 @@ REX_HOOK_RAW(sub_8227FDF8){
    REXLOG_INFO("Advanced Forge released: {:08X} origin {},{},{} forward {},{},{}",heldBefore,origin[0],origin[1],origin[2],orientation[0][0],orientation[0][1],orientation[0][2]);
   }
   it->second.settlePlayer=ModeOf(it->second)==forge::PhysicsMode::Phased?kNone:releasePlayer;
- }catch(const std::exception& e){failed=true;REXLOG_ERROR("Advanced Forge release physics failed: {}",e.what());}
+ }catch(const std::exception& e){LatchFailure("release physics",e);}
 }
 // Physics capture before Halo 3's grab changes the body, and the settle
 // dequeue transition (Halo 3's counterpart of the settle processor).
@@ -1699,11 +1998,16 @@ REX_HOOK_RAW(sub_8227E770){
     SelectAndTransition(ctx,base,datum,it->second,ModeOf(it->second),nullptr);
     // Spec 04 4.5 step 4 / 4.6: a dequeued object is checked once settled.
     if(it->second.settlePlayer!=kNone){
-     const bool valid=NativePlacementValid(ctx,base,datum);
-     if(Tracing())REXLOG_INFO("Advanced Forge settle check: {:08X} valid {} fully outside {}",datum,valid,NativeObjectFullyOutside(ctx,base,datum));
+     const bool outside=NativeObjectFullyOutside(ctx,base,datum),safe=NativeOriginInSafeZone(ctx,base,datum);
+     const bool valid=!outside&&safe;
+     // A piece about to be deleted is always logged with the reason (audit C-1: deletions were silent).
+     if(!valid||Tracing()){
+      const auto origin=NativeObjectOrigin(ctx,base,datum);
+      REXLOG_INFO("Advanced Forge settle check: {:08X} valid {} fully outside {} origin in safe zone {} at {},{},{}",datum,valid,outside,safe,origin[0],origin[1],origin[2]);
+     }
      if(!valid)settledInvalid.push_back(datum);
     }
-   }catch(const std::exception& e){failed=true;REXLOG_ERROR("Advanced Forge settle transition failed: {}",e.what());}
+   }catch(const std::exception& e){LatchFailure("settle transition",e);}
    return;
   }
  }
@@ -1722,7 +2026,7 @@ REX_HOOK_RAW(sub_8227E770){
    auto* holder=OwnedSceneryEditor(datum);
    if(holder||it->second.releasedPhysics){
     try{SelectAndTransition(ctx,base,datum,it->second,ModeOf(it->second),holder);}
-    catch(const std::exception& e){failed=true;REXLOG_ERROR("Advanced Forge physics reapply failed: {}",e.what());}
+    catch(const std::exception& e){LatchFailure("physics reapply",e);}
    }
   }
  }
@@ -1747,11 +2051,26 @@ REX_HOOK_RAW(sub_82280720){
  __imp__sub_82280720(ctx,base);
  if(requestedPlay&&!physicsObjects.empty()){
   auto maintenance=ctx;
-  if(PhysicsWorld(maintenance,base)&&H(base,physicsEngine+57748)==0)RestorePhysics(maintenance,base);
+  if(PhysicsWorld(maintenance,base)&&H(base,physicsEngine+57748)==0)RestorePhysics(maintenance,base,true);
  }
 }
 // Halo 3's deferred update (settle queue). Invalidly settled objects are
 // deleted afterwards (spec 04 4.6, user decision 3).
+// Halo 3's own settle rule S1: delete a settled piece whose bounding sphere touches a soft-kill surface
+// (called from the settle dequeue, return address 0x82283D80, object r3). Halo 4's rule has no such test
+// (spec 04 4.6), so for a piece released through Advanced Forge the answer is "no"; every other caller and
+// every other object keeps Halo 3's behaviour.
+extern "C" void __imp__sub_82100108(PPCContext& __restrict,uint8_t*);
+REX_HOOK_RAW(sub_82100108){
+ const auto datum=ctx.r3.u32;
+ const bool settle=ctx.lr==0x82283D80;
+ __imp__sub_82100108(ctx,base);
+ if(!settle||!(ctx.r3.u32&255)||!enabled.load()||failed||restoringPhysics)return;
+ const auto it=physicsObjects.find(datum);
+ if(it==physicsObjects.end()||!it->second.releasedPhysics||!PhysicsValid(base,datum,it->second))return;
+ REXLOG_INFO("Advanced Forge: {:08X} settled touching a soft-kill surface; kept (Halo 4 has no such rule)",datum);
+ ctx.r3.u64=0;
+}
 extern "C" void __imp__sub_82283A30(PPCContext& __restrict,uint8_t*);
 REX_HOOK_RAW(sub_82283A30){
  const bool world=PhysicsWorld(ctx,base);
@@ -1768,10 +2087,10 @@ REX_HOOK_RAW(sub_82283A30){
   if(!(flags&1)||(flags&0x20))continue;
   auto removal=ctx;removal.r3.u32=it->second.settlePlayer;removal.r4.u32=slot;
   __imp__sub_822802D0(removal,base);
-  REXLOG_INFO("Advanced Forge deleted an object that settled outside the playable space: {:08X}",datum);
+  REXLOG_INFO("Advanced Forge deleted an object that settled completely outside the world or outside the safe zone: {:08X}",datum);
  }
  for(auto it=physicsObjects.begin();it!=physicsObjects.end();){
-  if(!PhysicsValid(base,it->first,it->second))it=physicsObjects.erase(it);else ++it;
+  if(!PhysicsValid(base,it->first,it->second)){passThrough.Set(it->first,false);it=physicsObjects.erase(it);}else ++it;
  }
 }
 // Render view rectangles per local observer.
@@ -1867,6 +2186,7 @@ REX_HOOK_RAW(sub_82281268){
  const auto targetOutput=ctx.r4.u32;
  auto rayContext=ctx;
  __imp__sub_82281268(ctx,base);
+ const bool nativeFound=(ctx.r3.u32&255)!=0;
  if(!forgeTick||!enabled.load()||failed||player==kNone||(player&65535)>=16||!PhysicsWorld(rayContext,base))return;
  try{
   const auto contact=PlayerContact(base,U(base,rayContext.r13.u32),player,false);
@@ -1903,10 +2223,13 @@ REX_HOOK_RAW(sub_82281268){
    if(object&&H(base,object+24)!=0xffff&&kind)target=candidate;
   }
   e.aimed=target;
-  const auto nativeTarget=targetOutput?U(base,targetOutput):kNone;
+  const auto nativeTarget=nativeFound&&targetOutput?U(base,targetOutput):kNone;
   const auto isScenery=[base](uint32_t datum){return ObjectPointer(base,physicsHeaders,datum)&&SceneryType(ObjectType(base,datum));};
-  // Scenery targeting follows the spec; weapons and vehicles stay with Halo 3.
-  if(isScenery(target)||(target==kNone&&isScenery(nativeTarget))){
+  // Scenery targeting follows the spec; weapons and vehicles stay with Halo 3. With no target on either
+  // side (open space or bare ground) the aim point is the editor's too: Halo 3 creates new pieces at this
+  // cached point, and its own reach is 5.0 where the editor's is max(hold distance, 7.5) (spec 03 2.2, 5.1;
+  // audit GS-04: a new piece used to appear 5.0 away and the camera then backed off).
+  if(isScenery(target)||(target==kNone&&(nativeTarget==kNone||isScenery(nativeTarget)))){
    const auto index=player&65535;
    PutVec(base,physicsEngine+57880+index*12,e.aimPoint);
    if(hit)PutVec(base,physicsEngine+58072+index*12,hit->normal);
@@ -1914,13 +2237,15 @@ REX_HOOK_RAW(sub_82281268){
    if(targetOutput)PutU(base,targetOutput,target);
    ctx.r3.u32=target!=kNone?1:0;
   }
- }catch(const std::exception& e){failed=true;REXLOG_ERROR("Advanced Forge aim ray failed: {}",e.what());}
+ }catch(const std::exception& e){LatchFailure("aim ray",e);}
 }
 // Forge initializer: new session, new editors (spec 03 1.2).
 extern "C" void __imp__sub_82280D80(PPCContext& __restrict,uint8_t*);
 REX_HOOK_RAW(sub_82280D80){
  __imp__sub_82280D80(ctx,base);
  ClearNativeEditors();controllerAttachments.clear();physicsObjects.clear();settledInvalid.clear();ClearAnchorWorld();
+ passThrough.Clear();
+ failed=false;failureCleaned=true;failures=0;   // a new Forge session starts clean (audit H3-04)
 }
 // Variant reset event: reset every editor (spec 03 1.2).
 extern "C" void __imp__sub_82280F98(PPCContext& __restrict,uint8_t*);
@@ -1938,7 +2263,16 @@ REX_HOOK_RAW(sub_82280F98){
    if(selected!=kNone&&nativeSlot<640&&U(base,physicsEngine+0x1ac+nativeSlot*0x54)==selected){
     const auto object=ObjectPointer(base,physicsHeaders,selected);
     if(object&&SceneryType(ObjectType(base,selected))){
-     PutU(base,physicsEngine+0xe198+i*4,kNone);
+     // The held piece survived the reset: let go through Halo 3's own release (no placement), then put the
+     // piece into its released physics state (audit H3-10: the holder slot used to be cleared directly,
+     // leaving the piece in its held physics state with no holder).
+     auto release=ctx;release.r3.u32=slot.player;release.r4.u32=0;release.r5.u32=1;
+     __imp__sub_8227FDF8(release,base);
+     const auto it=physicsObjects.find(selected);
+     if(it!=physicsObjects.end()&&PhysicsValid(base,selected,it->second)&&!PhysicsHeld(base,selected)){
+      SelectAndTransition(ctx,base,selected,it->second,ModeOf(it->second),nullptr);
+      it->second.releasedPhysics=true;it->second.settlePlayer=kNone;
+     }
      PutF(base,physicsEngine+0xe1d8+i*4,slot.editor->holdDistance);
     }
    }
@@ -1946,14 +2280,14 @@ REX_HOOK_RAW(sub_82280F98){
    ClearPlayerAnchors(slot.player);
   }
   controllerAttachments.clear();
- }catch(const std::exception& e){failed=true;REXLOG_ERROR("Advanced Forge editor reset failed: {}",e.what());}
+ }catch(const std::exception& e){LatchFailure("editor reset",e);}
 }
 // State replacement / history lifecycle.
 extern "C" void __imp__sub_821ABAB0(PPCContext& __restrict,uint8_t*);
 REX_HOOK_RAW(sub_821ABAB0){
  __imp__sub_821ABAB0(ctx,base);
  {std::lock_guard lock(nativeHistoryMutex);nativeHistoryPhases={};}
- ClearNativeEditors();controllerAttachments.clear();physicsObjects.clear();settledInvalid.clear();
+ ClearNativeEditors();controllerAttachments.clear();physicsObjects.clear();settledInvalid.clear();passThrough.Clear();
  for(auto& contact:nativePlayerContacts)contact.normalKnown=false;
  ClearAnchorWorld();
 }
@@ -2078,7 +2412,7 @@ REX_HOOK_RAW(sub_823317C0){
    try{attachment->fallbackVelocity=NativeObjectVelocities(ctx,base,attachment->parent);}catch(const std::exception& e){grab->error=e.what();}
   }
   try{ApplyNativeDetachFallback(ctx,base,*attachment);}
-  catch(const std::exception& e){if(grab)grab->error=e.what();else{failed=true;REXLOG_ERROR("Deferred detach velocity failed: {}",e.what());}}
+  catch(const std::exception& e){if(grab)grab->error=e.what();else LatchFailure("deferred detach velocity",e);}
  }
 }
 // Grab detaches a child whose root is a valid object (spec 03 3.2 step 2).
@@ -2133,7 +2467,7 @@ REX_HOOK_RAW(sub_822836D8){
     if(radius<0.0001f)radius=1.f;
     PutVec(base,ctx.r4.u32,point);
     creation->radius=radius;
-   }catch(const std::exception& e){failed=true;REXLOG_ERROR("Advanced Forge creation placement failed: {}",e.what());}
+   }catch(const std::exception& e){LatchFailure("creation placement",e);}
   }
  }
  __imp__sub_822836D8(ctx,base);
@@ -2150,6 +2484,7 @@ extern "C" void __imp__sub_8227E810(PPCContext& __restrict,uint8_t*);
 REX_HOOK_RAW(sub_8227E810){
  const auto player=ctx.r3.u32,slot=ctx.r4.u32;
  std::optional<NativeGrabTransaction> grab;
+ if(enabled.load())RearmAfterFailure();
  if(enabled.load()&&!failed&&slot<640&&player!=kNone&&(player&65535)<16&&PhysicsWorld(ctx,base)){
   const auto datum=U(base,physicsEngine+0x1ac+slot*0x54);
   const auto pointer=ObjectPointer(base,physicsHeaders,datum);
@@ -2159,7 +2494,7 @@ REX_HOOK_RAW(sub_8227E810){
     if(nativeGrabTransaction)throw std::runtime_error("Nested grab");
     CapturePhysics(base,datum,pointer);
     grab=NativeGrabTransaction{player,datum};
-   }catch(const std::exception& e){failed=true;REXLOG_ERROR("Advanced Forge grab preparation failed: {}",e.what());}
+   }catch(const std::exception& e){LatchFailure("grab preparation",e);}
   }
  }
  {
@@ -2176,8 +2511,22 @@ REX_HOOK_RAW(sub_8227E810){
   object.releasedPhysics=false;object.settlePlayer=kNone;
   // Physics state for a held object (spec 03 3.2 step 6).
   SelectAndTransition(ctx,base,grab->datum,object,ModeOf(object),&*slotRef.editor);
+  // Audit H3-01: a piece our drive cannot move is handed back to Halo 3's own held-object handling, whole:
+  // editor selection cleared (so the held stage, input, aim ray and release all stand aside), authored
+  // physics restored, then Halo 3's own held rebuild, which our grab transaction had skipped.
   const auto world=NativeSelectionWorld(ctx,base,player);
-  if(world.monitor==kNone)throw std::runtime_error("Grab without a monitor");
+  const bool pieceDrivable=NativeDrivableScenery(base,grab->datum);
+  const bool monitorDrivable=world.monitor!=kNone&&NativeMonitorDrivable(base,world.monitor);
+  if(!pieceDrivable||!monitorDrivable){
+   REXLOG_INFO("Advanced Forge: {:08X} is left to Halo 3's own holding ({})",grab->datum,
+               !pieceDrivable?"the piece has no drivable physics body":"the monitor has no drivable physics body");
+   SelectNativeHeldEditor(ctx,base,player,kNone);
+   RestoreRuntimePhysics(ctx,base,grab->datum,object,bool(object.original&kFrozen),bool(object.original&kForceDynamic));
+   physicsObjects.erase(grab->datum);
+   auto call=ctx;call.r3.u32=grab->datum;call.r4.u32=1;
+   __imp__sub_8227E770(call,base);
+   return;
+  }
   // Pose, distance and held point (steps 7-10).
   forge::GrabInput g;
   const auto pointer=ObjectPointer(base,physicsHeaders,grab->datum);
@@ -2193,7 +2542,16 @@ REX_HOOK_RAW(sub_8227E810){
    }
    g.bounds=NativeVariantBounds(base);
    g.monitorPoint=NativePhysicsPoint(ctx,base,world.monitor);
-   g.monitorForward=NativeObjectOrientation(ctx,base,world.monitor)[0];
+   // Spec 03 3.2 step 9 (Round 6): F is the monitor OBJECT's forward basis vector, which in Halo 4 is level
+   // (the body router flattens it). Not the view: the projection is the level distance to the aim hit.
+   // Halo 3's free-flying monitor carries a PITCHED forward until our follow has flattened it (run ab1-main:
+   // (0, 0.92, 0.39) at the first grab while looking up), so it is flattened here by the router's own rule;
+   // every grab then measures the same way.
+   {
+    forge::Pose facing;facing.forward=NativeObjectOrientation(ctx,base,world.monitor)[0];
+    V level{};forge::FlattenBipedTarget(facing,level);
+    g.monitorForward=level;
+   }
    g.runtimeRadius=RuntimeRadius(base,pointer);
    g.heldPhysicsPoint=NativePhysicsPoint(ctx,base,grab->datum);
   }
@@ -2227,11 +2585,19 @@ REX_HOOK_RAW(sub_8227E810){
     probes+=fmt::format(" ({},{},{})={}",p[0],p[1],p[2],NativePointOutsideWorld(ctx,base,p));
    REXLOG_INFO("Advanced Forge outside-world probes:{}",probes);
   }
-  if(Tracing())REXLOG_INFO("Advanced Forge grab: {:08X} tag {:08X} type {} map {} distance {} magnets {}",grab->datum,U(base,pointer),ObjectType(base,grab->datum),physicsMap,slotRef.editor->holdDistance,MagnetTableOf(base,grab->datum)!=nullptr);
+  if(Tracing()){
+   REXLOG_INFO("Advanced Forge grab: {:08X} tag {:08X} type {} map {} distance {} magnets {}",grab->datum,U(base,pointer),ObjectType(base,grab->datum),physicsMap,slotRef.editor->holdDistance,MagnetTableOf(base,grab->datum)!=nullptr);
+   const auto S=[](const V& v){return fmt::format("{},{},{}",v[0],v[1],v[2]);};
+   const auto& ed=*slotRef.editor;
+   REXLOG_INFO("Advanced Forge grab detail: {:08X} aim {} monitor point {} monitor forward {} piece point {} piece origin {} grab offset {} offset scale {} mode {}",
+    grab->datum,S(ed.aimPoint),S(g.monitorPoint),S(g.monitorForward),S(g.heldPhysicsPoint),S(NativeObjectOrigin(ctx,base,grab->datum)),
+    S(ed.grabOffset),ed.offsetScale,unsigned(ModeOf(object)));
+  }
  }catch(const std::exception& e){Fail(ctx,base,"grab initialization",e);}
 }
 // Halo 3 Forge per-player update with the Advanced Forge held stage.
 REX_HOOK_RAW(sub_82281A98){
+ if(enabled.load()){auto housekeeping=ctx;FailureHousekeeping(housekeeping,base);}
  RunNativeForgeTick(ctx,base,DispatchHeldStage);
 }
 #include "advanced_forge_menu.inl"
@@ -2246,11 +2612,14 @@ REX_HOOK_RAW(sub_824F5D40){
 REX_HOOK_RAW(sub_82267DD8){
  const auto request=SceneryConstructionRequest(base,ctx.r3.u32);
  if(!request||!request->keyframed||!Ptr(ctx.r3.u32)||U(base,ctx.r3.u32+8)!=request->datum){__imp__sub_82267DD8(ctx,base);return;}
- if(!Ptr(ctx.r4.u32)||!Ptr(ctx.r8.u32))throw std::runtime_error("Invalid body creation descriptor");
- const auto phmo=U(base,ctx.r4.u32+72);
- if(!Ptr(phmo))throw std::runtime_error("Missing body physics model");
- const auto count=U(base,phmo+88),address=ctx.r8.u32;
- if(count>64)throw std::runtime_error("Body motion array exceeds native capacity");
+ // This hook runs underneath Halo 3's own frames: it must never throw (audit H3-08). On an unexpected
+ // descriptor the original runs unchanged and the failure is latched for the next tick's clean-up.
+ const auto phmo=Ptr(ctx.r4.u32)?U(base,ctx.r4.u32+72):0;
+ const auto count=Ptr(phmo)?U(base,phmo+88):0,address=ctx.r8.u32;
+ if(!Ptr(ctx.r4.u32)||!Ptr(address)||!Ptr(phmo)||count>64||uint64_t(address)+count>=0xc0000000ULL){
+  LatchFailure("keyframed body construction",std::runtime_error("unexpected body creation descriptor"));
+  __imp__sub_82267DD8(ctx,base);return;
+ }
  struct RestoreMotion {uint8_t* destination;std::vector<uint8_t> original;~RestoreMotion(){std::copy(original.begin(),original.end(),destination);}}
   restore{base+address,std::vector<uint8_t>(base+address,base+address+count)};
  std::fill_n(base+address,count,uint8_t(6));

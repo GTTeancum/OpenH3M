@@ -51,7 +51,10 @@ NativeEditorSlot* MenuEditor(PPCContext& ctx,uint8_t* base,uint32_t screen,uint3
  if(!(U(base,pointer+0xac)&kConnected)&&!physicsObjects.contains(datum))return nullptr;
  auto* owner=OwnedSceneryEditorSlot(datum);
  if(!owner){
-  for(auto& slot:nativeEditors)if(slot.player!=kNone&&slot.editor){owner=&slot;break;}
+  // Not held: the player who opened the menu is the one aiming at the piece (audit MAG-10: it used to be
+  // the first editor of any player, the wrong one in split screen). Otherwise the first editor.
+  for(auto& editor:nativeEditors)if(editor.player!=kNone&&editor.editor&&editor.editor->aimed==datum){owner=&editor;break;}
+  if(!owner)for(auto& editor:nativeEditors)if(editor.player!=kNone&&editor.editor){owner=&editor;break;}
   if(!owner)return nullptr;
  }
  CapturePhysics(base,datum,pointer);
@@ -274,7 +277,9 @@ REX_HOOK_RAW(sub_824F6928){
  __imp__sub_824F6928(ctx,base);
 }
 REX_HOOK_RAW(sub_824C00B0){
- if(advanced_forge::MenuFor(base,ctx.r3.u32)){ctx.r3.u64=advanced_forge::UIVirtual(ctx,base,ctx.r3.u32,0x14);return;}
+ // Under Halo 3's UI frames: never throw (audit H3-08); fall back to the stock routine.
+ try{if(advanced_forge::MenuFor(base,ctx.r3.u32)){ctx.r3.u64=advanced_forge::UIVirtual(ctx,base,ctx.r3.u32,0x14);return;}}
+ catch(const std::exception& e){REXLOG_ERROR("Advanced Forge menu row query failed: {}",e.what());}
  __imp__sub_824C00B0(ctx,base);
 }
 REX_HOOK_RAW(sub_824F54B8){
@@ -292,8 +297,10 @@ REX_HOOK_RAW(sub_824F5190){
  if(advanced_forge::ExtraRow(menu,ctx.r4.u32)){
   if(ctx.r5.u32==266){
    const unsigned row=ctx.r4.u32-menu->row;
-   advanced_forge::UIText(base,ctx.r6.u32,advanced_forge::ChoiceText(*menu,row,advanced_forge::CurrentChoice(ctx,base,*menu,row)));
-   ctx.r3.u64=1;
+   try{
+    advanced_forge::UIText(base,ctx.r6.u32,advanced_forge::ChoiceText(*menu,row,advanced_forge::CurrentChoice(ctx,base,*menu,row)));
+    ctx.r3.u64=1;
+   }catch(const std::exception& e){REXLOG_ERROR("Advanced Forge menu row text failed: {}",e.what());ctx.r3.u64=0;}
   }else ctx.r3.u64=0;
   return;
  }
@@ -317,13 +324,17 @@ REX_HOOK_RAW(sub_824F6268){
  using namespace advanced_forge;
  const auto screen=ctx.r3.u32,list=ctx.r6.u32,source=ctx.r7.u32;
  const auto* main=MenuFor(base,source);
- const auto selectedRow=ctx.r5.u32==0x10539&&main?UIVirtual(ctx,base,list,0x14):0xffffffff;
+ // Under Halo 3's UI frames: never throw (audit H3-08). A failed query hands the event to the stock routine.
+ uint32_t selectedRow=0xffffffff;
+ try{if(ctx.r5.u32==0x10539&&main)selectedRow=UIVirtual(ctx,base,list,0x14);}
+ catch(const std::exception& e){REXLOG_ERROR("Advanced Forge menu selection query failed: {}",e.what());__imp__sub_824F6268(ctx,base);return;}
  const bool customMain=ExtraRow(main,selectedRow);
  const auto valueRow=ctx.r5.u32==0x10544&&Ptr(source)&&U(base,source)==0x82056918?PropertyRow(U(base,source+4)):-1;
  const bool customValue=valueRow>=0;
  if(!customMain&&!customValue){__imp__sub_824F6268(ctx,base);return;}
  uint32_t datum=0;
- if(!MenuEditor(ctx,base,screen,datum)){ctx.r3.u64=0;return;}
+ try{if(!MenuEditor(ctx,base,screen,datum)){ctx.r3.u64=0;return;}}
+ catch(const std::exception& e){REXLOG_ERROR("Advanced Forge menu editor lookup failed: {}",e.what());ctx.r3.u64=0;return;}
  auto* menu=ScreenMenu(base,screen);
  if(!menu||menu->datum!=datum){ctx.r3.u64=0;return;}
  try{

@@ -188,7 +188,9 @@ std::array<float, 2> ShapeInput(InputState& state, const InputFrame& frame);
 // dead zones and curves). Raw XInput shorts in, +X right, +Y up.
 struct RawSticks { int16_t lx = 0, ly = 0, rx = 0, ry = 0; uint8_t lt = 0, rt = 0; };
 struct ProcessedSticks { float forward = 0, left = 0, lookA = 0, lookB = 0, trigger = 0; };
-ProcessedSticks ProcessSticks(const RawSticks& raw);
+// layout: the player's stick layout preference (0 default, 1 swapped, 2 legacy, 3 both); invertLook: the
+// look-inversion preference (04 1.2 stage C steps 2 and 4).
+ProcessedSticks ProcessSticks(const RawSticks& raw, unsigned layout = 0, bool invertLook = false);
 float EvaluateCurve(const ravine::CurveSegment* segments, unsigned count, float x);
 
 void InitializeEditor(Editor& e);

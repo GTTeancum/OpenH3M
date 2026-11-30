@@ -164,6 +164,20 @@ Each tick, per player:
    (82452588).
 5. Held-object work (section 4.4) runs after this.
 6. Finally, if an object is held, refresh heldOrigin from the object (8225EA20).
+   Exact scope (Round 6): this is 8244D0E0 at 8244D628–8244D640. It runs every
+   tick for a local holder (822ED938) whose held datum is valid, after the held
+   update and monitor follow. It also runs when the held-tick gate of 4.4
+   fails and on the alternate path. It does not run for non-local players. The
+   other writer is selection (1.3 step 3, at every grab). So heldOrigin =
+   the object origin as of the end of the previous tick's held stage. This is
+   the value spec 05 A.3's prediction reads.
+
+   Not written at grab: editor +136..171 (remembered quantized basis) and
+   +172..223 (body-0 pose cache) are written by none of the grab
+   initialisation (82450E10), selection/reset (82449ED8) or constructor
+   (82449DD8). They keep their values from the previous hold until the held
+   update rewrites them (spec 02 §1.2 steps 4 and 16). The release transaction
+   82451250 was not checked for these offsets.
 
 The aim ray must run before any grab is initialised: grab initialisation reads
 aimPoint (2.4/2.3). The grab entry points do not re-run the ray themselves; they
@@ -366,15 +380,43 @@ In order:
    transform, else object transform; 82452820). Then constrain pose.position
    with the variant bounds (3.3). Scale and basis are untouched.
 9. **Initial hold distance** (size-aware policy):
-   - M = monitor's physics point; F = monitor's forward vector (82243068: the
-     optional attachment-orientation service if enabled on the monitor, else the
-     object's forward basis vector).
+   - M = monitor's physics point (82260B58); F = monitor's forward vector from
+     82243068 (Round 6):
+     - The attachment-orientation branch (8281F4E0) is taken only when monitor
+       object +304 is valid and bit 0 of +308 is set. Bit 0 is set only by the
+       network-prediction correction setters 82821790 / 828218D8, and only
+       when the simulation state (8230DE48) is 4 or 5 and the object has a
+       correction record (828211D8). A host or local game never takes it.
+     - Otherwise F = the monitor object's forward basis vector, object
+       +112..120 (8229D4E0; composed through the parent node if the monitor is
+       attached). This is **not** the view vector (+1260) and not the desired
+       facing (+1212).
+     - That vector is level. Biped physics is built by 824A2EA8, which creates
+       the biped's body records through 824A3220 with the "active" argument 1,
+       so 824A4D20 sets bit 0 of body record +56. Scenery uses 824A0FD0 with
+       argument 0. With that bit present, every monitor-follow submission
+       through the body router (spec 02 §4.1 step 2) writes the flattened
+       forward into object +112.
+     - So F = normalize(g.x, g.y, 0), where g is the facing (monitor →
+       focal point) of the most recent monitor-follow submission. If that is
+       shorter than 1e-4, F = (1, 0, 0).
+     - Not decoded: the branch conditions inside 824A2EA8 around its two
+       824A3220 calls. The statement assumes an ordinary monitor biped takes one
+       of them.
    - projected = F · (aimPoint − M). (Original order: Y product, then fused Z add,
      then fused X add; each component difference rounded first.)
    - holdDistance := clampHoldDistance(projected) (rule D, 4.2), which also
      applies any active push/pull input this tick.
    - This is a projection onto the forward axis, not a Euclidean distance, and it
      uses the stored aimPoint — not the object's position or the clamped pose.
+     At grab nothing is held, so aimPoint is the **surface hit** of the latest
+     aim ray: the point at the hit fraction on the aimed piece's collision model
+     (82416DF8 → 82416120, written to the ray result +8..+16 and copied to
+     editor +44..+52 by 8244C740). Only on a miss is it the ray end. It is never
+     the object origin or physics point. With a level F the projection drops
+     the vertical component, so looking steeply down or up at a piece gives a
+     shorter distance than the straight-line one. How the held stage and camera
+     then use holdDistance is specified in 02/05, not here.
 10. heldPoint := the object's physics point (taken after the physics state
     change).
 11. For a local holder, send a replication message to each recipient (822E8E20 /
@@ -855,9 +897,36 @@ plus the chooser's layer 1, resolves to layer 2 or 28.
     all Box-motion blocks placed Normal (layer 4), the layer-28 gadgets and
     weapons/equipment (layer 6).
   - A held piece blocks it (layer 4, 6 or 17; 28 for the small one-way door).
+  - Qualifier (Round 6c): layer-table results describe filter eligibility
+    only. A held Normal/Fixed piece is **not solid against placed Forge
+    objects** in Halo 4 (gameplay fact; mechanism not yet located, see 04
+    §4.3 and 01 §5.5). Ray and probe results are unaffected: they test
+    collision models and filter words, not contact response.
 
 Assumption to note: the "frozen" column assumes the body builder hands the
 layer chooser motion 5 for a frozen object, as the frozen-motion rule in spec 04
 §4.3 implies. The input that carries this (824A2578 → 824A1C30) was not traced
 to the bit. For Fixed-authored bodies the frozen and placed results are the same
 either way.
+
+## Round 6 changes
+
+- 3.2 step 9: F identified exactly. It is the monitor object's forward basis
+  (+112), not the view. It is level, because biped bodies carry the active bit
+  that makes the body router flatten the monitor's forward. The
+  attachment-orientation branch is network-prediction only (simulation state 4
+  or 5) and is never taken in a host or local game.
+- 3.2 step 9: confirmed aimPoint at grab is the collision-model surface hit,
+  not the object origin or physics point.
+- 2.1 step 6: exact writer location and conditions of the per-tick heldOrigin
+  refresh (8244D628–8244D640). Spec 05 A.3's "written only at grab" is
+  incomplete.
+- 2.1 step 6: stated that grab writes neither the quantized-basis memory
+  (+136..171) nor the body-pose cache (+172..223). Spec 02 §6's "reset at grab"
+  for those two rows is incorrect.
+
+## Round 6c changes
+
+- Layer consequences: added the qualifier that held Normal/Fixed pieces are
+  not solid against placed objects (mechanism not yet located; 04 §4.3).
+  Aim-ray and spawn-probe conclusions are unchanged.

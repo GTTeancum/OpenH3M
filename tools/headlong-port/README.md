@@ -68,7 +68,18 @@ Tombstone, Beaver Creek and Elongation (`tools\map-review\speed-review\H2-PORT-R
    - Bake `bake.py ... medium --blob 333` (30-45 minutes).
 
 ## Package (staged 2026-11-29)
-- `Headlong_20261129_v5`, content ID **03A25548FE830D5EAE62112EC0C2B1C039C32382**: v2 plus the playtest fixes (see
+- `Headlong_20261130_v2`, content ID **65FAD81F41EAFB2097E6B02F8663D0EDE7B48965**: v9 plus the ramp as lightmapped level
+  geometry (rebaked) and a new menu thumbnail. Staged 2026-11-30, replacing v9 (deleted); map file 82 MB. Installed copy
+  loads, 30 FPS at the ramp (`run-installed-v10`).
+- Previous: `Headlong_20261129_v9`, content ID C694E167F4C22AB05ADC931A94351358A841E6DD: v8 plus the CE Magnum and Reach DMR
+  as Forge-only weapons and a Forge budget of 1,084 (see "Forge-only CE Magnum and DMR" below). Staged 2026-11-29,
+  replacing v8 (deleted); map file 81 MB. Installed copy loads (`run-installed-v9b`).
+- Previous: `Headlong_20261129_v8`, content ID E746DFE3922FF085CFBDBE2C1B0568FE1DFF6C09: v5 plus the second-playtest fixes
+  (ramp mesh subdivided and rebaked, teleporters at floor height, lift sound, wall-lamp emissive 4.5; see "Second
+  playtest" below). Staged 2026-11-29 in the game folder, replacing v5 (deleted); map file 77.8 MB, 360 of 640
+  placements. Installed copy loads, 30 FPS at the checked spots (`run-installed-v8`). Blast-mark squares and the
+  staircase visibility fault are NOT fixed in v8.
+- Previous: `Headlong_20261129_v5`, content ID 03A25548FE830D5EAE62112EC0C2B1C039C32382: v2 plus the playtest fixes (see
   "Playtest fixes" below; ramp rebake, hanging loads cast no shadow). Staged in the game folder, replacing v2
   (content ID FA03346F19A726E9B8D25E2FF8DD7BDF87A4A8C3, deleted); map file about 77 MB. Loads, 30 FPS at the checked spots.
 - `Headlong_20261129_v2`, content ID FA03346F19A726E9B8D25E2FF8DD7BDF87A4A8C3: v9 plus the ODST materials (see
@@ -257,3 +268,76 @@ readers `clusters.py`, `sbsp_errors.py`, converted-map probe `probe_out.py`, sha
   floor 237 -> 67 of 255, `run-v6-a`); set to 4.5 and rebaked.
 - v6 candidate checks (hidden desktop): ramp bands gone in six views (`walk-runs\v6ramp`); walking onto the sender
   teleports to the receiver (`walk-runs\v6tele`); 30 FPS. v6 not staged (rooms too dark; superseded).
+- Result of the no-mask fix (candidate v7, `walk-runs7brute`): the square is unchanged, lighter than its
+  surroundings (linear-light ratio about 1.2 on the grating floor, 1.8 on the dark_metal wall), on materials that no
+  longer read the specular mask. So the square does not come through the specular mask alone; step 2 or 3 of the
+  trace above is incomplete (the MCC PC shaders were read, not the console's). `no_spec_mask_revert.py` restored the
+  21 materials (options and coefficients from the pre-edit dumps); v8 carries the original materials. Open. Not yet
+  done: the same shot on a stock map's metal-typed surface (splits a Headlong fault from PC-port behaviour), and
+  reading the console (Xenon) decal and lighting shaders.
+- Lamp level accepted by the user ("Lights are fine now", 4.5). Ramp check rule (user): more than one picture, from
+  slight angle changes; v8: nine views across turns and steps, clean (`walk-runs8ramp`).
+
+## Forge-only CE Magnum and DMR (user 2026-11-29: "I want them here"; "only need to be Forge items")
+The two asset-library weapons (`worksset-library\ce_magnum`, `reach_dmr`; user override of the stock-asset policy for
+these assets, recorded there) are in Headlong's Forge weapon list and nowhere on the map.
+- Route. Inject360 cannot open the converted Headlong map (Blamite: string segment not aligned), so the weapons go in
+  before conversion: `Inject360 port` from `.localsset-kit-h3\mapssset_library_test.map` into a private copy of
+  the stock slot map (`.local\headlong\weapons\zanzibar.map`; 25 tags injected, 44 stock tags reused: animations,
+  firing effects and sounds, HUD), with the pickup strings of `port_asset_library.ps1` and no retargets; then
+  `.local\headlong\weapons
+esalt.py` gives the 25 injected tags stock-style datum salts (Blamite salts them 0x4153;
+  the engine's simulation definition table is searched with signed differences and the converter checks it).
+- Converter (`build_scenario_checkpoint.py`): `--forge-extra-weapon TAG=LIKE|KEY|LABEL` appends one Forge weapon row per
+  weapon, cloned from a stock row (CE Magnum from the Magnum's, DMR from the Battle Rifle's: limit, price $2), with a
+  new label; a basis that differs from the disc map is accepted only with this option and only inside the project.
+  `--forge-budget-extra N` adds to the slot map's native Forge budget. Both are set in `.local\headlong
+ebuild.sh`
+  (`WEAPONS=0` builds without them).
+- Forge budget (user 2026-11-29: "You can increase the budget by a good $200"): the native budget is 700 and Headlong's
+  default objects cost 884, so Forge showed $0 and every item type not already on the map was greyed out (stock
+  Assault Rifle included). Budget is now 1,084 = 884 + 200 usable.
+- Checked on the hidden desktop in Forge (`.local\headlong\weaponsorge_test.sh`, runs `run-forge-ce`,
+  `run-forge-dmr`): both rows are listed ("CE MAGNUM", "DMR", $2) and selectable, each spawns its own model (pistol;
+  scoped rifle with lit ammo counter), budget reads $198 after one placement. Normal mode: map as v8.
+- NOT checked: picking up, firing, sounds, damage in play. The scripted pick-up fails for the stock Magnum too (the
+  script, not the weapons), so these need a person. Tag values (damage 25 / 17.5 and the rest) are in the asset READMEs.
+
+## Ramp as level geometry and new thumbnail (2026-11-30)
+- Ramp (user: "Still issues with this road, though far less noticeable now"): the two ramp pieces were instanced
+  geometry, which the H3 tool lights per vertex; subdividing (v8) reduced the patches but could not remove them.
+  `headlong.v7.ass` renames the two instances (`%highway_segment` -> `highway_segment_lower`, `%highway_segment02` ->
+  `highway_segment_upper`; the `%` prefix is what makes them instances), so they import as ordinary level geometry and
+  get lightmap pixels like the rest of the level (from `headlong.v5.ass`, the original ramp mesh; the subdivision is not
+  needed). Import `import-10.log`: same notes as before plus 8 "overlapping surfaces" reports, all on the ramp's side
+  walls (inner and outer kerb faces, back to back by design, not visible faces fighting). Lights and fixtures reapplied
+  (wall lamps 4.5), rebaked medium (blob 333, 44 min). Check: nine views across small turns and steps
+  (`walk-runs10ramp`, user rule: more than one picture from slight angle changes): even lighting, no patches.
+- Thumbnail (user: "Just make a --nohud switch that turns off the hud and guns for screenshots, then grab fresh
+  thumbnails"; "one between the second and third positions ... get the ramp road as part of the thumbnail shot"): full
+  frame from (7, -11, 6.1) facing 1.872 rad, taken with the PC port's new `--nohud` switch (`run-thumb6\spawn-2.png`,
+  copied to `.local\headlong\preview.png`): yellow-windowed tower, the ramp, the New Mombasa billboard.
+  Halo 2's original preview is kept as `.local\headlong\preview-h2.png`.
+
+## PC port: --nohud (screenshots without HUD and first-person weapon)
+`halo3mp\src\map_benchmark.cpp` (developer build; used with the spawn benchmark, `run_pc_port.py
+--extra-args=--nohud=true`). Worked out from the game's own code (no guessing of offsets):
+- Script command table: the Mythic executable's function table matches Assembly's Halo 3 script list one-to-one by
+  signature (all 1,473 commands; `.local\headlong\study\hs_align.py`), which gives each command's code address.
+- HUD: `chud_show` (0x822EEBC0) sets byte 324 of the block at TLS+348; every HUD element asks 0x8213F490 "shown?" =
+  flag[0] && flag[element]. The flag itself is restored every frame, so the switch makes 0x8213F490 answer "no".
+- First-person weapon: `camera_set_flying_cam_at_point` (0x822F2488) shows the route: director (TLS+268, 352 bytes per
+  user) -> director_set_camera_mode (0x82211DD8) mode 2 (flying) -> camera vtable +20 position, +24 forward. At each
+  capture the switch puts the flying camera at the player's exact eye position and direction (re-applied every frame,
+  because multiplayer camera code switches back to first person each frame), moves the player two units behind the
+  camera, captures, then restores the first-person camera.
+- Built into `C:\X360\ISOs\H3M\.local\OpenH3M-source\workexglue-sdk\out\win-amd64\halo3mp.exe` (the test build);
+  the installed `C:\X360\OpenH3M\Spartan.exe` does not have it yet. Default off; no effect without the switch.
+
+## Blast-mark squares: PC-port fault (2026-11-30, finding from the Reflection session)
+Not a Headlong or map-data fault. The PC port blends Halo 3's albedo buffer in gamma space
+(`gamma_render_target_as_unorm16` forced off in `halo3mp\src\halo3mp_app.h`), so double-multiply decals brighten their
+whole square; it reproduces on stock Valhalla. Decal data in converted maps is identical to stock (also found here,
+"Decal cards" above). No map-side fix; the port fix awaits the user's go-ahead. Details:
+`tools\reflection-rebuild\README.md`, section "Blast-mark / bullet-mark squares". The earlier map-side attempts (surface
+types, no-mask materials) are superseded; the no-mask change was reverted.

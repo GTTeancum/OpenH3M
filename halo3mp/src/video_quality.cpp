@@ -6,6 +6,7 @@ void ObserveDeveloperSimulation(PPCContext&, uint8_t*);
 void UpdateMapBenchmark(PPCContext&, uint8_t*);
 void ApplyMapBenchmarkInput(PPCContext&, uint8_t*, uint32_t, uint32_t);
 #endif
+void UpdatePositionMark(PPCContext&, uint8_t*);   // position_mark.cpp: Ctrl+[ position and look log
 #include <rex/ui/video_metrics.h>
 #include "video_options.h"
 #include <bit>
@@ -196,6 +197,7 @@ REX_HOOK_RAW(sub_82160F28) {
   ObserveDeveloperSimulation(ctx, base);
   UpdateMapBenchmark(ctx, base);
 #endif
+  UpdatePositionMark(ctx, base);
   sky_reproduction::Reproduction::Get().FrameState(ctx, base);
   // The original chooses the current map's authored ptag and split-screen row.
   __imp__sub_82160F28(ctx, base);

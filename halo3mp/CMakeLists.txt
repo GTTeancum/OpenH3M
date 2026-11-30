@@ -20,6 +20,7 @@ set(HALO3MP_SOURCES
     src/video_quality_settings.cpp
     src/pc_video_settings.cpp
     src/pc_video_menu.cpp
+    src/position_mark.cpp
 )
 
 if(WIN32)

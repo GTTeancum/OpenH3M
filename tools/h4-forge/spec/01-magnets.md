@@ -398,6 +398,127 @@ These follow from the rules above, not from extra code:
   pair separation reaches R, when the orientation gap reaches Θ, when the
   candidate leaves the query radius, or when magnets are disabled.
 
+### 5.5 No safeguard against an unreachable snap (Round 6)
+
+Halo 4 has nothing that prevents or releases a snap whose pose overlaps the
+target. Each item below was checked:
+
+1. **No facing test between the two markers.** The only angle test (3.3)
+   compares the held piece's own real orientation with its requested
+   orientation. Its alignment input is the editor orientation after the Euler
+   copy in 4.2: all three held angles overwrite the face-to-face angles
+   (`sub_82582AD0`, re-verified at `82582C0C..82582C30`). Two pieces turned
+   158° apart pass whenever the held piece has caught up with its own target
+   rotation.
+2. **No reachability, stall or timeout release.** `sub_8244EED8` keeps no
+   timer or counter. The pair is revalidated each tick from the held body's
+   real marker position (1.2, built from live nodes). A body that stalls short
+   of the snap keeps a pair separation equal to the stall gap (0.26 in the
+   audit). While that gap stays below R the snap stays valid, and the body is
+   commanded into the target every tick for as long as it is held. The drive
+   (spec 02 §4.2) has no tolerance, and its teleport branch is unreachable
+   (maximum distance = float max).
+3. **No grab-time grace.** `8244A8D8` skips the whole update only when the
+   piece has no physics instance or no bodies (`8244A990..8244A9D8`).
+   Otherwise the magnet step runs from the first held tick, so a re-grab
+   re-snaps at once whenever a valid pair exists.
+4. **No magnet-specific collision exemption; held-vs-placed collision is
+   UNRESOLVED (corrected after challenge).**
+   - The target identity (editor +4) is read only by selection reset
+     (`sub_82449ED8`), the event dispatcher (`824500A8`, magnet toggle) and
+     marker display (`sub_8244A118`, `sub_825826B0`). No physics or
+     collision-filter code reads it. (Search of all recompiled sources for
+     loads of editor +4 at its absolute offset.) So nothing pairs the held
+     piece with its *magnet target* specifically.
+   - Established gameplay fact (coordinator, 2026-11-29): in Halo 4 Forge a
+     held piece passes freely through placed Forge objects. The static
+     reading below does **not** show the mechanism, so it is incomplete.
+     The earlier statement "a held Normal or Fixed piece collides with its
+     target" is withdrawn.
+   - What was read and does **not** explain pass-through:
+     1. State selection (`sub_8244A180`): a held Normal or Fixed piece gets
+        state 1, and a Phased piece held by the local player gets state 2.
+     2. Flag application (`sub_8244A2A0`): state 1 sets 0x200000 only;
+        state 2 (local holder) sets 0x200000 and 0x400000.
+     3. Body constructor (`824A39A0`, `halo4_recomp.32.cpp`):
+        - with 0x200000 set, an authored-Fixed body gets motion 3 (dynamic,
+          box inertia), or 4 (keyframed) when 0x400000 is also set;
+        - layer 17 for scenery, 4 for other types; flag 0x80 forces layer 18
+          and Fixed;
+        - filter word = (root index + 1) << 16 | layer, with sub-system bits
+          zero;
+        - quality byte 5 or 3; keyframed bodies also get creation-info
+          +16 |= 0x10.
+        Nothing there marks the body as a phantom or as having no collision
+        response.
+     4. Final layer chooser for unheld fixed bodies (`824A2A48`): layer 1,
+        or 17 when 0x200000 is set.
+     5. Ravine collision table (spec 05): row 4 and row 17 enable layers 1
+        and 4.
+     6. Edit/play switch (`8244BEC8` → `823C9B48` → `82939B70` /
+        `82939C98`, read in Round 6b). It visits every variant object.
+        - Play mode: sets object +256 0x200, hides it through +16 bit 0, and
+          removes it from the physics world.
+        - Edit mode: reverses this and adds the object to the world.
+        - It only acts on objects whose root object header has flag 0x40
+          (`822CE090`). This looks like the edit-mode-only objects (spawn
+          points and the like).
+        - It does not take placed pieces out of collision in edit mode.
+   - Round 6c, also read and ruled out:
+     - the per-tick object update `8293E878`, which uses 0x200000 only to
+       decide whether to call the body-to-object sync (`82989480` /
+       `8293F510`);
+     - the rigid-body creation info: defaults from `82CD2F20`, filled by
+       `824A39A0`. The collision-response byte +196 stays 1 (simple
+       contact), the contact-callback delay +198 stays 0xFFFF, motion is at
+       +180 and quality at +182. No phantom and no RESPONSE_NONE;
+     - collision-side use of the held state: the holder queries `82449B18`
+       / `82449BD8` are called only from Forge editor code (`8244A180`,
+       `8244A2A0`, `8244EC08`, `821DEF70`, `82685DA0`, and the
+       `8244CAC8` / `8268A6D0` / `8270D9F8` / `8270E1E8` callers);
+     - object collision suppression `82939DC8` (object +16 bit 41, clears
+       the collision-model-active bit 7). It is called only from `82A11880`,
+       `82A11988`, `82A2E2B8` and `82A2E328`, not from grab, the held
+       transition or the held update;
+     - grab `82450E10` and release `82451250` callees: no listener or filter
+       registration identified. `82939170`, `829449D0`, `82936B78`,
+       `8295D1A8`/`8297E5F8` and `8244F5D8`/`8244F838` were not read in
+       full.
+   - Still not located, and where it may be:
+     - Havok world-level contact listeners or response modifiers
+       (registered outside the Forge code; their vtables are not
+       identified);
+     - the body-to-object sync `8293F510` and the remainder of the rebuild
+       `8249A070` / `824A1C30` / `824ADCC8`;
+     - the grab callees not read in full.
+   - Earlier list of likely places for the missing mechanism:
+     - Havok contact listeners or collision-response modifiers registered on
+       the world or on held bodies;
+     - any run-time change to the world's group filter after it is built
+       from the tag;
+     - the remaining fields of the rigid-body creation info handed to
+       `82CD43D0`;
+     - the per-tick object update `8293E878` / `8293E1B0`, which reads
+       0x200000 and clears 0x40000000.
+   - The Forge code's own contact handling for the held piece is soft-ceiling
+     only (spec 02 §3.1). So whether placed pieces block a held piece is
+     decided entirely by the physics-engine setup, which is where the gap
+     lies.
+5. **Detach paths are only those of 5.4:** movement above 0.5, pair
+   separation ≥ R, orientation gap ≥ Θ, the target leaving the query, or
+   magnets off.
+
+Conclusion (corrected). From the code, items 1–3 and 5 stand: no
+facing test, no stall or timeout release, no grab grace, and the fixed detach
+paths. On item 4: given the established fact that held pieces pass through
+placed objects, Halo 4 reaches the snapped pose even when it overlaps the
+target. The pieces end up merged at the magnet; they do not stall short.
+The 158° case therefore snaps into an overlapping, merged position in
+Halo 4. The stall seen in the audit comes from our held body being solid
+against placed pieces, which differs from Halo 4. It is not caused by the
+magnet rules in 2–5.4. The code mechanism for the pass-through remains
+UNRESOLVED (item 4, "not yet read").
+
 ---
 
 ## 6. Tuning constants
@@ -680,3 +801,44 @@ NOT-NEEDED: Halo 3 marker data comes from our own pack.
   continuity offset, not a grab-time offset. It is zero at grab.
 - Q4 and Q7 remain unresolved (per-object test in `8256B1B0` not traced) and
   are tagged NOT-NEEDED.
+
+## Round 6 changes
+
+- Added 5.5, "No safeguard against an unreachable snap", answering audit item
+  B1 / MAG-1. Confirmed from the code:
+  - no facing test between the markers (Euler copy re-verified);
+  - no stall, reachability or timeout release;
+  - no grab-time grace;
+  - no collision exemption between the held piece and its magnet target
+    (editor +4 has no physics readers; held state 1 is force-dynamic;
+    Ravine rows 4 and 17 collide with placed layers 1 and 4).
+  Only a locally held Phased piece (keyframed) reaches an overlapping snap
+  pose.
+- No change to the rules in sections 2–5.4. The audited implementation's
+  behaviour is spec-conformant and matches Halo 4's code.
+
+## Round 6b changes (challenge to item 1)
+
+- 5.5 item 4 corrected. The claim that a held Normal/Fixed piece collides
+  with its target is withdrawn, against the established fact that held
+  pieces pass through placed objects.
+- Recorded what was re-read and does not explain the pass-through:
+  `8244A180`, `8244A2A0`, `824A39A0`, `824A2A48`, the Ravine table, and the
+  edit/play object toggle `823C9B48` / `82939B70` / `82939C98` (which acts
+  only on root-header-flag-0x40 objects).
+- Listed the unread candidates (contact listeners or response modifiers,
+  run-time filter changes, rigid-body creation info, `8293E878` /
+  `8293E1B0`).
+- Conclusion changed: Halo 4 reaches an overlapping snap pose (the pieces
+  merge) instead of stalling. The audit's stall is a held-body collision
+  difference in our implementation, not a magnet rule. The magnet rules in
+  2–5.4 are unchanged.
+
+## Round 6c changes
+
+- 5.5 item 4: added the code read in Round 6c and ruled out (object update
+  `8293E878`, creation-info defaults and fields, holder-query callers,
+  `82939DC8` callers, grab/release callees), and narrowed where the
+  pass-through mechanism may still be. Mechanism not yet located. The
+  conclusion (Halo 4 reaches the overlapping snap pose) is unchanged.
+- Qualifier added to 04 §4.3 and 03 layer consequences.

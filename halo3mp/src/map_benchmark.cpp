@@ -4,6 +4,7 @@
 #include <rex/logging.h>
 #include <rex/hook.h>
 #include <rex/ui/presenter.h>
+#include <rex/ppc/func.h>
 #include <array>
 #include <algorithm>
 #include <bit>
@@ -24,7 +25,15 @@ REXCVAR_DEFINE_UINT32(halo3mp_benchmark_seconds, 10, "Halo3MP/Developer", "Secon
 REXCVAR_DEFINE_BOOL(halo3mp_benchmark_uncapped, false, "Halo3MP/Developer", "Release the frame cap when the benchmark starts placing the player (menus stay capped)");
 REXCVAR_DEFINE_STRING(halo3mp_benchmark_track_box, "", "Halo3MP/Developer",
     "minx,miny,minz,maxx,maxy,maxz: after placement, log the camera every 250 ms and every object inside this box every 250 ms (read only, until exit)");
+REXCVAR_DEFINE_BOOL(nohud, false, "Halo3MP/Developer",
+    "Screenshots (with the spawn benchmark): hide the HUD and the first-person weapon. HUD: the engine's own chud_show "
+    "flag held off. Weapon: at each capture the view moves onto the engine's flying camera at the same eye position and "
+    "direction (as the script command camera_set_flying_cam_at_point does), then returns to the player's camera");
 extern "C" void __imp__sub_8232E8B8(PPCContext&, uint8_t*);
+// Halo 3 (Mythic) director_set_camera_mode(director, mode, transition seconds, force); called by the script commands
+// camera_set_mode and camera_set_flying_cam_at_point (evaluators 0x822F23F8, 0x822F2488). Hooked below; the --nohud
+// code calls the original through __imp__.
+extern "C" void __imp__sub_82211DD8(PPCContext&, uint8_t*);
 
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -53,8 +62,89 @@ uint32_t Object(uint8_t* base, uint32_t tls, uint32_t handle) {
   if ((Word(base, header) >> 16) != (handle >> 16)) return 0;
   return Word(base, header + 12);
 }
+// --nohud. Engine data used (read from the recompiled script command evaluators, see tools\headlong-port\README.md):
+//  HUD: chud_show (0x822EEBC0) writes its boolean to byte 324 of the block at TLS+348, and every HUD element asks
+//  0x8213F490(flags, element) "shown?" = flags[0] && flags[element]. The flag itself is restored every frame (two
+//  game-state copies), so --nohud answers "no" in that routine instead.
+//  Camera: directors at TLS+268, 352 bytes per local user; the director's camera object starts 4 bytes in. Camera
+//  vtable entry 0 returns its mode, entry 20 sets the position, entry 24 sets the forward vector; mode 2 is the
+//  flying camera. The director update 0x8213A698 puts a multiplayer player back in first person every frame unless
+//  camera_control is on (byte at TLS+604), so while a --nohud capture holds the flying camera that update is skipped.
+constexpr uint32_t kDirectors = 268, kCameraModeFlying = 2;
+bool CallGuest(uint32_t address, PPCContext& call, uint8_t* base) {
+  auto* fn = rex::runtime::ResolveIndirectFunction(address);
+  if (!fn) return false;
+  fn(call, base);
+  return true;
+}
+std::atomic<bool> hold_camera{false};
+// The game keeps two copies of its state and the frame hook alternates between them (different TLS block addresses),
+// so the flying camera is applied, and later undone, in whichever copy the current frame uses until both agree.
+struct FlyingView {
+  bool want = false, have_view = false;
+  uint32_t saved_mode = 3;
+  std::array<float, 3> position{}, forward{};
+  Clock::time_point release_until{};
+  uint32_t Mode(PPCContext& ctx, uint8_t* base, uint32_t camera) {
+    PPCContext call = ctx; call.r1.u32 -= 0x200; call.r3.u32 = camera;
+    if (!CallGuest(Word(base, Word(base, camera)), call, base)) return 0xFFFFFFFFu;
+    return call.r3.u32;
+  }
+  void SetMode(PPCContext& ctx, uint8_t* base, uint32_t director, uint32_t mode) {
+    PPCContext call = ctx; call.r1.u32 -= 0x200;
+    call.r3.u32 = director; call.r4.u32 = mode; call.f1.f64 = 0.0; call.r6.u32 = 0;
+    __imp__sub_82211DD8(call, base);
+  }
+  bool Capture(uint8_t* base, uint32_t tls) {   // the player's current view: eye position and forward direction
+    const auto observer = Word(base, tls + 0x2CC) + 0x110;
+    for (unsigned i = 0; i < 3; ++i) { position[i] = Float(base, observer + i * 4); forward[i] = Float(base, observer + 0x28 + i * 4); }
+    const float length = std::sqrt(forward[0]*forward[0] + forward[1]*forward[1] + forward[2]*forward[2]);
+    if (!(length > .5f && length < 1.5f)) return false;
+    for (auto& f : forward) f /= length;
+    return have_view = true;
+  }
+  void Start(uint8_t* base, uint32_t tls) {
+    if (!Capture(base, tls)) return;
+    want = true; hold_camera.store(true);
+    REXLOG_INFO("[nohud] flying camera at {},{},{} forward {},{},{}", position[0], position[1], position[2],
+        forward[0], forward[1], forward[2]);
+  }
+  void Stop() {
+    if (!want) return;
+    want = false; hold_camera.store(false);
+    release_until = Clock::now() + std::chrono::seconds(1);
+  }
+  void Tick(PPCContext& ctx, uint8_t* base, uint32_t tls) {
+    const auto director = Word(base, tls + kDirectors);
+    if (director < 0x10000) return;
+    const auto camera = director + 4;
+    const auto mode = Mode(ctx, base, camera);
+    if (want && mode != kCameraModeFlying) {
+      if (mode != 0xFFFFFFFFu) saved_mode = mode;
+      SetMode(ctx, base, director, kCameraModeFlying);
+      const auto table = Word(base, camera);
+      PPCContext call = ctx; call.r1.u32 -= 0x200;
+      const auto scratch = call.r1.u32 + 0x100;
+      std::array<uint8_t, 16> saved{};
+      std::memcpy(saved.data(), base + scratch, saved.size());
+      for (unsigned i = 0; i < 3; ++i) Put(base, scratch + i * 4, position[i]);
+      call.r3.u32 = camera; call.r4.u32 = scratch;
+      CallGuest(Word(base, table + 20), call, base);
+      for (unsigned i = 0; i < 3; ++i) Put(base, scratch + i * 4, forward[i]);
+      call = ctx; call.r1.u32 -= 0x200; call.r3.u32 = camera; call.r4.u32 = scratch;
+      CallGuest(Word(base, table + 24), call, base);
+      std::memcpy(base + scratch, saved.data(), saved.size());
+      REXLOG_INFO("[nohud] state copy at TLS {:#x}: camera mode {} -> flying", tls, mode);
+    } else if (!want && mode == kCameraModeFlying && Clock::now() < release_until) {
+      SetMode(ctx, base, director, saved_mode);
+      REXLOG_INFO("[nohud] state copy at TLS {:#x}: camera mode {} restored", tls, saved_mode);
+    }
+  }
+};
 struct Benchmark {
   bool loaded = false, done = false;
+  FlyingView flying;
+  Clock::time_point flying_since{};
   std::string expected;
   std::vector<std::array<float, 4>> points;
   size_t index = 0;
@@ -64,6 +154,20 @@ struct Benchmark {
   uint64_t first_frame = 0;
   bool position_valid = true;
   std::array<float, 3> camera{};
+  // Place the player's unit at x,y,z facing yaw (the engine's own placement routine, as the benchmark always used).
+  void PlaceUnit(PPCContext& ctx, uint8_t* base, uint32_t unit, float x, float y, float z, float yaw) {
+    PPCContext call = ctx;
+    call.r1.u32 -= 0x200;
+    const auto scratch = call.r1.u32 + 0x100;
+    std::array<uint8_t, 36> saved{};
+    std::memcpy(saved.data(), base + scratch, saved.size());
+    const std::array<float, 9> pose{x, y, z + .1f, std::cos(yaw), std::sin(yaw), 0, 0, 0, 1};
+    for (unsigned i = 0; i < pose.size(); ++i) Put(base, scratch + i * 4, pose[i]);
+    call.r3.u32 = unit; call.r4.u32 = scratch; call.r5.u32 = scratch + 12;
+    call.r6.u32 = scratch + 24; call.r7.u32 = 0; call.r8.u32 = 0;
+    __imp__sub_8232E8B8(call, base);
+    std::memcpy(base + scratch, saved.data(), saved.size());
+  }
   void Fail(const char* reason) {
     benchmark_input.store(false);
     REXLOG_ERROR("[map-benchmark] FAILED map={} point={} reason={}", expected, index + 1, reason);
@@ -122,6 +226,7 @@ struct Benchmark {
     const auto body = Object(base, tls, unit);
     if (!body) return;
     const auto now = Clock::now();
+    if (REXCVAR_GET(nohud)) flying.Tick(ctx, base, tls);
     if (stage == 0) {
       if (REXCVAR_GET(halo3mp_benchmark_uncapped) && !open_h3m::developer::uncapped.load()) {
         // Menus need the cap for scripted input; release it only for the measurement itself.
@@ -132,18 +237,7 @@ struct Benchmark {
         REXLOG_INFO("[map-benchmark] frame cap released for measurement");
       }
       const auto& point = points[index];
-      PPCContext call = ctx;
-      call.r1.u32 -= 0x200;
-      const auto scratch = call.r1.u32 + 0x100;
-      std::array<uint8_t, 36> saved{};
-      std::memcpy(saved.data(), base + scratch, saved.size());
-      const std::array<float, 9> pose{point[0], point[1], point[2] + .1f,
-          std::cos(point[3]), std::sin(point[3]), 0, 0, 0, 1};
-      for (unsigned i = 0; i < pose.size(); ++i) Put(base, scratch + i * 4, pose[i]);
-      call.r3.u32 = unit; call.r4.u32 = scratch; call.r5.u32 = scratch + 12;
-      call.r6.u32 = scratch + 24; call.r7.u32 = 0; call.r8.u32 = 0;
-      __imp__sub_8232E8B8(call, base);
-      std::memcpy(base + scratch, saved.data(), saved.size());
+      PlaceUnit(ctx, base, unit, point[0], point[1], point[2], point[3]);
       handle = unit; since = now; stage = 1; position_valid = true;
       benchmark_input.store(true);
       REXLOG_INFO("[map-benchmark] placed map={} actual={} point={} target={},{},{} handle={:#x}",
@@ -175,6 +269,18 @@ struct Benchmark {
     }
     if (stage == 1 && now - since >= std::chrono::seconds(3)) {
       benchmark_right_x.store(0);
+      if (REXCVAR_GET(nohud)) {
+        if (!flying.want) {
+          flying.Start(base, tls);
+          if (!flying.want) { Fail("nohud_flying_camera"); return; }
+          // the flying camera shows the player's own body: move it two units behind the camera, out of view
+          const auto& point = points[index];
+          PlaceUnit(ctx, base, unit, point[0] - 2.f * std::cos(point[3]), point[1] - 2.f * std::sin(point[3]), point[2], point[3]);
+          flying_since = now;
+          return;
+        }
+        if (now - flying_since < std::chrono::milliseconds(1500)) return;
+      }
       REXLOG_INFO("[map-benchmark] aligned point={} target_yaw={} camera_yaw={}", index+1, points[index][3], actual_yaw);
       open_h3m::developer::capture_done.store(0);
       open_h3m::developer::capture_request.store(int(index + 1));
@@ -182,7 +288,7 @@ struct Benchmark {
     } else if (stage == 2) {
       const int captured = open_h3m::developer::capture_done.load();
       if (captured < 0) { Fail("native_capture_failed"); return; }
-      if (captured == int(index + 1)) { stage = 3; since = now; }
+      if (captured == int(index + 1)) { flying.Stop(); stage = 3; since = now; }
       else if (now - since > std::chrono::seconds(10)) Fail("native_capture_timeout");
     } else if (stage == 3 && now - since >= std::chrono::seconds(2)) {
       first_frame = presenter->guest_output_frame_count(); sample_start = now; stage = 4;
@@ -280,4 +386,21 @@ void UpdateMapBenchmark(PPCContext& ctx, uint8_t* base) {
   static Tracker tracker;
   benchmark.Frame(ctx, base);
   tracker.Frame(ctx, base, benchmark.players_offset, benchmark.handle);
+}
+// --nohud hooks (see the notes above FlyingView)
+extern "C" void __imp__sub_8213F490(PPCContext&, uint8_t*);
+extern "C" void __imp__sub_8213A698(PPCContext&, uint8_t*);
+REX_HOOK_RAW(sub_8213F490) {
+  if (REXCVAR_GET(nohud)) { ctx.r3.u64 = 0; return; }
+  __imp__sub_8213F490(ctx, base);
+}
+REX_HOOK_RAW(sub_8213A698) {
+  if (hold_camera.load()) return;
+  __imp__sub_8213A698(ctx, base);
+}
+// Other multiplayer camera code also calls director_set_camera_mode every frame: while a capture holds the flying
+// camera, only a switch to flying (ours) is let through.
+REX_HOOK_RAW(sub_82211DD8) {
+  if (hold_camera.load() && ctx.r4.u32 != kCameraModeFlying) return;
+  __imp__sub_82211DD8(ctx, base);
 }

@@ -53,6 +53,7 @@
 #include <rex/ui/windowed_app_context.h>
 
 #include "system_link.h"
+#include "position_mark.h"
 #ifdef OPENH3M_DEVELOPER_BUILD
 #include "developer_framerate.h"
 REXCVAR_DEFINE_BOOL(fpsunlock, false, "Halo3MP/Developer",
@@ -202,6 +203,17 @@ class Halo3mpApp : public rex::ReXApp {
 
   std::unique_ptr<rex::ui::ImGuiDialog> CreateAchievementsOverlay() override {
     return nullptr;
+  }
+
+  // Ctrl+[ (user 2026-11-30): log the map, the player's position and the look direction (position_mark.cpp).
+  // Every other key goes to the SDK's own key binds, as the base class does.
+  void OnKeyDown(rex::ui::KeyEvent& e) override {
+    if (e.virtual_key() == rex::ui::VirtualKey::kOem4 && e.is_ctrl_pressed() && !e.is_alt_pressed()) {
+      if (!e.prev_state()) spartan::position_mark::Request();   // once per press, not while held
+      e.set_handled(true);
+      return;
+    }
+    rex::ui::ProcessKeyEvent(e);
   }
 
   void OnPostLaunchModule(rex::system::XThread* thread) override {
@@ -502,8 +514,9 @@ class Halo3mpApp : public rex::ReXApp {
       ApplyHostWindowTitle(app_window, title);
     });
     frame_stats_thread_ = std::thread([this, app_window, app_presenter, interval_ms, title_prefix]() {
-      bool title_shows_fps = false;
+      std::string shown_suffix, mark_notice;
       using Clock = std::chrono::steady_clock;
+      auto mark_notice_until = Clock::now();
       auto last_time = Clock::now();
       uint64_t last_frame_count = app_presenter->guest_output_frame_count();
       while (SleepForHostTool(interval_ms)) {
@@ -525,22 +538,29 @@ class Halo3mpApp : public rex::ReXApp {
         const double fps = elapsed > 0.0 ? double(frame_delta) / elapsed : 0.0;
         last_time = now;
         last_frame_count = frame_count;
+        std::string suffix;
 #ifdef OPENH3M_DEVELOPER_BUILD
         // FPS in the window title only while the frame-rate unlock (--fpsunlock) is active (user 2026-11-26).
         if (developer_uncapped_.load(std::memory_order_relaxed)) {
           char text[32];
           std::snprintf(text, sizeof(text), " | FPS: %.1f", fps);
-          app_context().CallInUIThread([app_window, title = title_prefix + text]() {
-            ApplyHostWindowTitle(app_window, title);
-          });
-          title_shows_fps = true;
-        } else if (title_shows_fps) {
-          app_context().CallInUIThread([app_window, title = title_prefix]() {
-            ApplyHostWindowTitle(app_window, title);
-          });
-          title_shows_fps = false;
+          suffix = text;
         }
 #endif
+        // A position mark (Ctrl+[) is confirmed in the window title for a few seconds.
+        if (auto text = spartan::position_mark::TakeNotice(); !text.empty()) {
+          mark_notice = " | " + text;
+          mark_notice_until = now + std::chrono::seconds(5);
+        } else if (!mark_notice.empty() && now >= mark_notice_until) {
+          mark_notice.clear();
+        }
+        suffix += mark_notice;
+        if (suffix != shown_suffix) {
+          app_context().CallInUIThread([app_window, title = title_prefix + suffix]() {
+            ApplyHostWindowTitle(app_window, title);
+          });
+          shown_suffix = suffix;
+        }
 
         const bool log_fps = REXCVAR_GET(halo3mp_log_fps);
         if (log_fps) {

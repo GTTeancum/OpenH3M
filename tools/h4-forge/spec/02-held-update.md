@@ -77,6 +77,16 @@ later.
 
 Inputs: player index and editor record. H = held object (editor+0).
 
+Object types (round 6): neither this function nor the magnet stage
+`sub_8244EED8` tests the held object's type. Weapons, vehicles, equipment
+and every other held type run this same update. The only gates are the
+physics gate (step 3, at least one body) and, inside the contact response,
+the soft-ceiling type filters (§3.1 step 8). Magnets run whenever the editor
+preference byte +82 is set; whether a piece can snap depends only on its
+magnet markers (section 1), not on its type. Every held object except a
+Phased one is in physics state 1 (section 04 §4.3); that section shows no
+type distinction.
+
 1. **Velocity sample.** Read H's linear velocity **v** (`sub_82260CF0`).
 2. **Leash correction.** If `|v| > 0` (strictly; `C+0`), compute the leash
    correction **c** of §2.2 (`sub_8244B338`); otherwise c = 0.
@@ -179,9 +189,28 @@ left, up).
 
 - Direction: `a = (mf·hx − ml·hy, mf·hy + ml·hx, mu)`. The facing's x/y are
   used as given, not renormalized; hz is not used.
+  **Round 6:** +1212 is the full, pitched unit vector. The control packet
+  consumer `sub_822562A8` copies packet +56 into it; the packet builder
+  `sub_823619F8` fills facing, aiming and looking alike from the player's yaw
+  and pitch through `sub_8221D060` → `sub_8229D408`, which gives
+  `(cos yaw·cos pitch, sin yaw·cos pitch, sin pitch)`. That is the normal path;
+  an alternate path for unit definition types 7 and 8 rotates about a custom
+  up. Neither the movement adjuster `sub_82361880` (vertical buttons/triggers
+  only) nor this function renormalizes the horizontal part. So in Halo 4 the
+  horizontal target speed **is** `s·|input|·cos(pitch)`: confirmed behaviour,
+  not a spec error.
 - Precision factor: `p = 0.1` (`C+12`) if unit action flag bit 0 (+1200) is set,
   else `1` (`C+4`).
-- Boost: `boost = 1 + (def1428 − 1) × fraction2168` (`C+4` = 1).
+- Boost: `boost = 1 + (def1428 − 1) × fraction2168` (`C+4` = 1). Read here
+  unconditionally. **Round 6:** the gate is in the only writer,
+  `sub_8294C5A8`, which updates +2168 (with +2172/+2176) only when the unit
+  definition +516 has bit `0x10000000`. Otherwise +2168 is never written and
+  keeps its initial value. When enabled, it ramps toward a target set by the
+  boost input (unit action bits in +1200) at rates taken from definition
+  +1432/+1436 (seconds) and +1440/+1448/+1452 (recharge). The exact target and
+  ramp rules were not decoded. The boost multiplier is therefore the monitor
+  definition's own boost, active only while Halo 4's boost logic holds +2168
+  above 0.
 - Speed: `s = p × boost × 4` (`C+88` = 4 world units/second).
 - Requested velocity `u = s·a`; displacement `Δ = dt·u`.
 
@@ -213,6 +242,13 @@ filled in §1.2 step 4).
 2. `b̂ = (K − R)` normalized (same rule).
 3. `k = max(â·b̂, 0)`.
 4. `d = d × k`.
+
+Stale cache (round 6): no grab, selection, release (`sub_82451250`) or
+constructor (`sub_82449DD8`) path writes editor +172..223 (or +136..171). K
+is therefore the previous hold's last cached body position until the first
+refresh tick of this hold: up to 4 ticks while the piece is in the world.
+A piece grabbed while already entirely outside the world is never refreshed,
+so K stays the previous hold's value for as long as the piece stays outside.
 
 So, while the object is entirely outside the level (or the focal-point flag
 and the global switch are both on), offsets are scaled down by how well they
@@ -434,15 +470,30 @@ write for the held piece.
 
 ### 3.5 Whole-object out-of-world test (`sub_82451BA8`)
 
-1. Take the object's physics point (`sub_8293A3B0`). If it is inside the
-   world (`sub_82415970` false), return false at once.
-2. Fetch the object's render geometry and node transforms
-   (`sub_821EF090`); return false if unavailable.
-3. Walk every mesh part (`sub_824F92C8` / `sub_824F93C0`, all 32 region
-   permutation slots enabled) and every vertex of it (count from
-   `sub_8236B808`; vertex stride 16 or 20 bytes by vertex format). Transform
-   the vertex by its part's node transform (52-byte record: scale × basis ×
-   vertex + position) and test it with `sub_82415970`.
+1. Take the object's point from `sub_8293A3B0` (round 6: that is
+   `sub_82260B58`, the physics point below, then, if object +304 ≠ −1 and
+   object +308 bit 0 is set, re-expressed through `sub_822CFA08`'s alternate
+   frame; otherwise unchanged). If it is inside the world (`sub_82415970`
+   false), return false at once.
+2. Fetch the object's **collision model** and node transforms
+   (`sub_821EF090`: object definition +148 → model tag, model +28 → collision
+   model reference, Gen4 `hlmt` layout; node matrices from object +446).
+   Return false if unavailable. (Round 6 correction: earlier text said render
+   geometry.)
+3. Walk the collision model's regions with the object's current permutations
+   (`sub_824F92C8` maps the model's region/permutation table at model
+   +340/+344 to collision permutations; `sub_824F93C0` steps). For every BSP
+   vertex (count from `sub_8236B808`; stride 16 for ordinary and 20 for large
+   collision BSPs), transform it by its region node's transform (52-byte
+   record: scale × basis × vertex + position) and test it with
+   `sub_82415970`.
+
+**Physics point** (`sub_82260B58`, used by the contact response §3.1 step 5):
+for the root object with a physics instance, the selected body's world centre
+of mass (`sub_8228FD18`: body +320..328 = current centre of mass, or for a
+non-Fixed body of an instance with +16 bit `0x100`, a point computed from the
+physics-model data). Without an instance or body, the object's bounding
+centre (object +64..72).
 4. If any vertex is inside the world the result becomes false (the walk
    continues over remaining parts but cannot set it true again).
 5. Return true only if the physics point and every vertex are outside.
@@ -603,7 +654,17 @@ Let `τ = T_drive` (0.2 held, 0.05 monitor) and `g = 1/τ` (`C+4` / τ).
 1. Convert the target to position **pt** and orientation quaternion **qt**
    (`sub_82301320` then `sub_82C95448`); the target scale is ignored.
 2. Read the body's current position **pc** (body +288) and orientation **qc**
-   (body +352).
+   (body +352). **Round 6:** in the body's motion-state layout +288 is the
+   rigid-body frame origin (transform translation). The current centre of
+   mass is separately at +320, the local centre-of-mass offset at +368, and
+   linear/angular velocity at +432/+448. The drive compares the target with
+   the **origin**, but the velocity it sets is the body's linear velocity,
+   which the physics engine applies at the centre of mass. Halo 4 adds no
+   correction for the centre-of-mass offset: none in `sub_8249B418`,
+   `sub_82C023E8` or `sub_82C01FB8`. While ω ≠ 0 the origin therefore moves
+   by `v' + ω'×(origin − com)` per second rather than `v'`. The error is
+   re-measured every tick, so it decays once rotation stops. How far a piece's
+   centre of mass sits from its origin is tag data, not code.
 3. **Keyframe velocities** (`sub_82C023E8`):
    - `vk = (pt − pc) · g`;
    - relative rotation `qr = qt ⊗ conj(qc)` (Hamilton product, section 1
@@ -751,8 +812,8 @@ steps 1, 5, 8, 9 and 10 were not followed.)
 | editor+80 | focal point outside world | follow §1.3 step 2, every tick | — |
 | editor+81 | rotation-snap enable | preferences | — |
 | editor+84..135 | persistent target (scale, basis, position at +124) | held update, quantization copy-back | grab |
-| editor+136..171 | remembered quantized basis | §1.2 step 16 | grab |
-| editor+172..223 | body-0 pose cache (position +212) | §1.2 step 4, every 5th tick while not fully outside | grab |
+| editor+136..171 | remembered quantized basis | §1.2 step 16 | never (kept across holds; round 6) |
+| editor+172..223 | body-0 pose cache (position +212) | §1.2 step 4, every 5th tick while not fully outside | never (kept across holds; round 6) |
 | editor+224 | rotation-step mode 0..5 | preferences | — |
 | editor+228..263 | obstruction smoothing (+228 pull-in fraction, +256/+260 exclusions) | follow §1.3 step 3 | other section |
 | editor+276 | pitch ratchet | follow §1.3 step 13 | other section |
@@ -924,3 +985,19 @@ from per-type tables.
 - §7: added the new constants.
 - §9 Q11: recorded the traced dispatch path of the Forge stage and why the
   unit-update side is still open.
+
+## Round 6 changes
+
+- §2.1: confirmed that +1212 is the pitched 3D unit facing built from yaw and
+  pitch, so horizontal speed scales with cos(pitch) in Halo 4 (audit #4).
+- §2.1: the boost fraction is read without a gate here; its gate is in the
+  writer `sub_8294C5A8` (definition +516 bit `0x10000000`) (audit #9).
+- §1.2: no object-type branch; weapons, vehicles and equipment use the same
+  update (audit #11).
+- §4.2: body +288 is the frame origin, not the centre of mass (+320); the
+  drive has no centre-of-mass correction (audit #5).
+- §3.5: the outside-world test walks **collision-model** BSP vertices, not
+  render geometry. Defined `sub_8293A3B0` vs `sub_82260B58` (audit #8).
+- §6 and §2.3: the quantized basis and the body-pose cache are never reset
+  (kept across holds). Checked grab `sub_82450E10`, release `sub_82451250`
+  and constructor `sub_82449DD8` (audit #8, grab reader's note).

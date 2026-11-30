@@ -46,7 +46,7 @@ translated Halo 4 shaders. This document replaces all of that with a written des
   dominant axis. Snap steps off/90/45/30/15/5; snapping applies only after the first turn since grab, jumping at the
   half-step. Snap starts off.
 - **Coordinate panel:** X/Y/Z -1000..1000 step 0.1; Pitch/Yaw/Roll -180..179 in whole degrees (step follows the
-  snap setting); only changed fields are applied; result kept inside map bounds. Preview/cancel are our design.
+  snap setting); a change to any field applies the whole pose rebuilt from all six (already-rounded) fields, so the first edit snaps all six to the 0.1 / whole-degree grid (04 5.4, Round 6); edits apply live and Back keeps the edited pose (no undo copy); result kept inside map bounds.
 - **Physics modes:** Phased moves on a keyframed path while held, then freezes when dropped without the
   settle-and-validate step; Fixed freezes when dropped; Normal returns to free physics. Normal/Fixed are checked
   once settled (Halo 4 deletes a Normal piece that settles somewhere invalid).
@@ -512,6 +512,127 @@ These follow from the rules above, not from extra code:
   pair separation reaches R, when the orientation gap reaches Θ, when the
   candidate leaves the query radius, or when magnets are disabled.
 
+### 5.5 No safeguard against an unreachable snap (Round 6)
+
+Halo 4 has nothing that prevents or releases a snap whose pose overlaps the
+target. Each item below was checked:
+
+1. **No facing test between the two markers.** The only angle test (3.3)
+   compares the held piece's own real orientation with its requested
+   orientation. Its alignment input is the editor orientation after the Euler
+   copy in 4.2: all three held angles overwrite the face-to-face angles
+   (`sub_82582AD0`, re-verified at `82582C0C..82582C30`). Two pieces turned
+   158° apart pass whenever the held piece has caught up with its own target
+   rotation.
+2. **No reachability, stall or timeout release.** `sub_8244EED8` keeps no
+   timer or counter. The pair is revalidated each tick from the held body's
+   real marker position (1.2, built from live nodes). A body that stalls short
+   of the snap keeps a pair separation equal to the stall gap (0.26 in the
+   audit). While that gap stays below R the snap stays valid, and the body is
+   commanded into the target every tick for as long as it is held. The drive
+   (spec 02 §4.2) has no tolerance, and its teleport branch is unreachable
+   (maximum distance = float max).
+3. **No grab-time grace.** `8244A8D8` skips the whole update only when the
+   piece has no physics instance or no bodies (`8244A990..8244A9D8`).
+   Otherwise the magnet step runs from the first held tick, so a re-grab
+   re-snaps at once whenever a valid pair exists.
+4. **No magnet-specific collision exemption; held-vs-placed collision is
+   UNRESOLVED (corrected after challenge).**
+   - The target identity (editor +4) is read only by selection reset
+     (`sub_82449ED8`), the event dispatcher (`824500A8`, magnet toggle) and
+     marker display (`sub_8244A118`, `sub_825826B0`). No physics or
+     collision-filter code reads it. (Search of all recompiled sources for
+     loads of editor +4 at its absolute offset.) So nothing pairs the held
+     piece with its *magnet target* specifically.
+   - Established gameplay fact (coordinator, 2026-11-29): in Halo 4 Forge a
+     held piece passes freely through placed Forge objects. The static
+     reading below does **not** show the mechanism, so it is incomplete.
+     The earlier statement "a held Normal or Fixed piece collides with its
+     target" is withdrawn.
+   - What was read and does **not** explain pass-through:
+     1. State selection (`sub_8244A180`): a held Normal or Fixed piece gets
+        state 1, and a Phased piece held by the local player gets state 2.
+     2. Flag application (`sub_8244A2A0`): state 1 sets 0x200000 only;
+        state 2 (local holder) sets 0x200000 and 0x400000.
+     3. Body constructor (`824A39A0`, `halo4_recomp.32.cpp`):
+        - with 0x200000 set, an authored-Fixed body gets motion 3 (dynamic,
+          box inertia), or 4 (keyframed) when 0x400000 is also set;
+        - layer 17 for scenery, 4 for other types; flag 0x80 forces layer 18
+          and Fixed;
+        - filter word = (root index + 1) << 16 | layer, with sub-system bits
+          zero;
+        - quality byte 5 or 3; keyframed bodies also get creation-info
+          +16 |= 0x10.
+        Nothing there marks the body as a phantom or as having no collision
+        response.
+     4. Final layer chooser for unheld fixed bodies (`824A2A48`): layer 1,
+        or 17 when 0x200000 is set.
+     5. Ravine collision table (spec 05): row 4 and row 17 enable layers 1
+        and 4.
+     6. Edit/play switch (`8244BEC8` → `823C9B48` → `82939B70` /
+        `82939C98`, read in Round 6b). It visits every variant object.
+        - Play mode: sets object +256 0x200, hides it through +16 bit 0, and
+          removes it from the physics world.
+        - Edit mode: reverses this and adds the object to the world.
+        - It only acts on objects whose root object header has flag 0x40
+          (`822CE090`). This looks like the edit-mode-only objects (spawn
+          points and the like).
+        - It does not take placed pieces out of collision in edit mode.
+   - Round 6c, also read and ruled out:
+     - the per-tick object update `8293E878`, which uses 0x200000 only to
+       decide whether to call the body-to-object sync (`82989480` /
+       `8293F510`);
+     - the rigid-body creation info: defaults from `82CD2F20`, filled by
+       `824A39A0`. The collision-response byte +196 stays 1 (simple
+       contact), the contact-callback delay +198 stays 0xFFFF, motion is at
+       +180 and quality at +182. No phantom and no RESPONSE_NONE;
+     - collision-side use of the held state: the holder queries `82449B18`
+       / `82449BD8` are called only from Forge editor code (`8244A180`,
+       `8244A2A0`, `8244EC08`, `821DEF70`, `82685DA0`, and the
+       `8244CAC8` / `8268A6D0` / `8270D9F8` / `8270E1E8` callers);
+     - object collision suppression `82939DC8` (object +16 bit 41, clears
+       the collision-model-active bit 7). It is called only from `82A11880`,
+       `82A11988`, `82A2E2B8` and `82A2E328`, not from grab, the held
+       transition or the held update;
+     - grab `82450E10` and release `82451250` callees: no listener or filter
+       registration identified. `82939170`, `829449D0`, `82936B78`,
+       `8295D1A8`/`8297E5F8` and `8244F5D8`/`8244F838` were not read in
+       full.
+   - Still not located, and where it may be:
+     - Havok world-level contact listeners or response modifiers
+       (registered outside the Forge code; their vtables are not
+       identified);
+     - the body-to-object sync `8293F510` and the remainder of the rebuild
+       `8249A070` / `824A1C30` / `824ADCC8`;
+     - the grab callees not read in full.
+   - Earlier list of likely places for the missing mechanism:
+     - Havok contact listeners or collision-response modifiers registered on
+       the world or on held bodies;
+     - any run-time change to the world's group filter after it is built
+       from the tag;
+     - the remaining fields of the rigid-body creation info handed to
+       `82CD43D0`;
+     - the per-tick object update `8293E878` / `8293E1B0`, which reads
+       0x200000 and clears 0x40000000.
+   - The Forge code's own contact handling for the held piece is soft-ceiling
+     only (spec 02 §3.1). So whether placed pieces block a held piece is
+     decided entirely by the physics-engine setup, which is where the gap
+     lies.
+5. **Detach paths are only those of 5.4:** movement above 0.5, pair
+   separation ≥ R, orientation gap ≥ Θ, the target leaving the query, or
+   magnets off.
+
+Conclusion (corrected). From the code, items 1–3 and 5 stand: no
+facing test, no stall or timeout release, no grab grace, and the fixed detach
+paths. On item 4: given the established fact that held pieces pass through
+placed objects, Halo 4 reaches the snapped pose even when it overlaps the
+target. The pieces end up merged at the magnet; they do not stall short.
+The 158° case therefore snaps into an overlapping, merged position in
+Halo 4. The stall seen in the audit comes from our held body being solid
+against placed pieces, which differs from Halo 4. It is not caused by the
+magnet rules in 2–5.4. The code mechanism for the pass-through remains
+UNRESOLVED (item 4, "not yet read").
+
 ---
 
 ## 6. Tuning constants
@@ -795,6 +916,47 @@ NOT-NEEDED: Halo 3 marker data comes from our own pack.
 - Q4 and Q7 remain unresolved (per-object test in `8256B1B0` not traced) and
   are tagged NOT-NEEDED.
 
+## Round 6 changes
+
+- Added 5.5, "No safeguard against an unreachable snap", answering audit item
+  B1 / MAG-1. Confirmed from the code:
+  - no facing test between the markers (Euler copy re-verified);
+  - no stall, reachability or timeout release;
+  - no grab-time grace;
+  - no collision exemption between the held piece and its magnet target
+    (editor +4 has no physics readers; held state 1 is force-dynamic;
+    Ravine rows 4 and 17 collide with placed layers 1 and 4).
+  Only a locally held Phased piece (keyframed) reaches an overlapping snap
+  pose.
+- No change to the rules in sections 2–5.4. The audited implementation's
+  behaviour is spec-conformant and matches Halo 4's code.
+
+## Round 6b changes (challenge to item 1)
+
+- 5.5 item 4 corrected. The claim that a held Normal/Fixed piece collides
+  with its target is withdrawn, against the established fact that held
+  pieces pass through placed objects.
+- Recorded what was re-read and does not explain the pass-through:
+  `8244A180`, `8244A2A0`, `824A39A0`, `824A2A48`, the Ravine table, and the
+  edit/play object toggle `823C9B48` / `82939B70` / `82939C98` (which acts
+  only on root-header-flag-0x40 objects).
+- Listed the unread candidates (contact listeners or response modifiers,
+  run-time filter changes, rigid-body creation info, `8293E878` /
+  `8293E1B0`).
+- Conclusion changed: Halo 4 reaches an overlapping snap pose (the pieces
+  merge) instead of stalling. The audit's stall is a held-body collision
+  difference in our implementation, not a magnet rule. The magnet rules in
+  2–5.4 are unchanged.
+
+## Round 6c changes
+
+- 5.5 item 4: added the code read in Round 6c and ruled out (object update
+  `8293E878`, creation-info defaults and fields, holder-query callers,
+  `82939DC8` callers, grab/release callees), and narrowed where the
+  pass-through mechanism may still be. Mechanism not yet located. The
+  conclusion (Halo 4 reaches the overlapping snap pose) is unchanged.
+- Qualifier added to 04 §4.3 and 03 layer consequences.
+
 
 ---
 
@@ -876,6 +1038,16 @@ later.
 ### 1.2 Held-object update (`sub_8244A8D8`)
 
 Inputs: player index and editor record. H = held object (editor+0).
+
+Object types (round 6): neither this function nor the magnet stage
+`sub_8244EED8` tests the held object's type. Weapons, vehicles, equipment
+and every other held type run this same update. The only gates are the
+physics gate (step 3, at least one body) and, inside the contact response,
+the soft-ceiling type filters (§3.1 step 8). Magnets run whenever the editor
+preference byte +82 is set; whether a piece can snap depends only on its
+magnet markers (section 1), not on its type. Every held object except a
+Phased one is in physics state 1 (section 04 §4.3); that section shows no
+type distinction.
 
 1. **Velocity sample.** Read H's linear velocity **v** (`sub_82260CF0`).
 2. **Leash correction.** If `|v| > 0` (strictly; `C+0`), compute the leash
@@ -979,9 +1151,28 @@ left, up).
 
 - Direction: `a = (mf·hx − ml·hy, mf·hy + ml·hx, mu)`. The facing's x/y are
   used as given, not renormalized; hz is not used.
+  **Round 6:** +1212 is the full, pitched unit vector. The control packet
+  consumer `sub_822562A8` copies packet +56 into it; the packet builder
+  `sub_823619F8` fills facing, aiming and looking alike from the player's yaw
+  and pitch through `sub_8221D060` → `sub_8229D408`, which gives
+  `(cos yaw·cos pitch, sin yaw·cos pitch, sin pitch)`. That is the normal path;
+  an alternate path for unit definition types 7 and 8 rotates about a custom
+  up. Neither the movement adjuster `sub_82361880` (vertical buttons/triggers
+  only) nor this function renormalizes the horizontal part. So in Halo 4 the
+  horizontal target speed **is** `s·|input|·cos(pitch)`: confirmed behaviour,
+  not a spec error.
 - Precision factor: `p = 0.1` (`C+12`) if unit action flag bit 0 (+1200) is set,
   else `1` (`C+4`).
-- Boost: `boost = 1 + (def1428 − 1) × fraction2168` (`C+4` = 1).
+- Boost: `boost = 1 + (def1428 − 1) × fraction2168` (`C+4` = 1). Read here
+  unconditionally. **Round 6:** the gate is in the only writer,
+  `sub_8294C5A8`, which updates +2168 (with +2172/+2176) only when the unit
+  definition +516 has bit `0x10000000`. Otherwise +2168 is never written and
+  keeps its initial value. When enabled, it ramps toward a target set by the
+  boost input (unit action bits in +1200) at rates taken from definition
+  +1432/+1436 (seconds) and +1440/+1448/+1452 (recharge). The exact target and
+  ramp rules were not decoded. The boost multiplier is therefore the monitor
+  definition's own boost, active only while Halo 4's boost logic holds +2168
+  above 0.
 - Speed: `s = p × boost × 4` (`C+88` = 4 world units/second).
 - Requested velocity `u = s·a`; displacement `Δ = dt·u`.
 
@@ -1013,6 +1204,13 @@ filled in §1.2 step 4).
 2. `b̂ = (K − R)` normalized (same rule).
 3. `k = max(â·b̂, 0)`.
 4. `d = d × k`.
+
+Stale cache (round 6): no grab, selection, release (`sub_82451250`) or
+constructor (`sub_82449DD8`) path writes editor +172..223 (or +136..171). K
+is therefore the previous hold's last cached body position until the first
+refresh tick of this hold: up to 4 ticks while the piece is in the world.
+A piece grabbed while already entirely outside the world is never refreshed,
+so K stays the previous hold's value for as long as the piece stays outside.
 
 So, while the object is entirely outside the level (or the focal-point flag
 and the global switch are both on), offsets are scaled down by how well they
@@ -1234,15 +1432,30 @@ write for the held piece.
 
 ### 3.5 Whole-object out-of-world test (`sub_82451BA8`)
 
-1. Take the object's physics point (`sub_8293A3B0`). If it is inside the
-   world (`sub_82415970` false), return false at once.
-2. Fetch the object's render geometry and node transforms
-   (`sub_821EF090`); return false if unavailable.
-3. Walk every mesh part (`sub_824F92C8` / `sub_824F93C0`, all 32 region
-   permutation slots enabled) and every vertex of it (count from
-   `sub_8236B808`; vertex stride 16 or 20 bytes by vertex format). Transform
-   the vertex by its part's node transform (52-byte record: scale × basis ×
-   vertex + position) and test it with `sub_82415970`.
+1. Take the object's point from `sub_8293A3B0` (round 6: that is
+   `sub_82260B58`, the physics point below, then, if object +304 ≠ −1 and
+   object +308 bit 0 is set, re-expressed through `sub_822CFA08`'s alternate
+   frame; otherwise unchanged). If it is inside the world (`sub_82415970`
+   false), return false at once.
+2. Fetch the object's **collision model** and node transforms
+   (`sub_821EF090`: object definition +148 → model tag, model +28 → collision
+   model reference, Gen4 `hlmt` layout; node matrices from object +446).
+   Return false if unavailable. (Round 6 correction: earlier text said render
+   geometry.)
+3. Walk the collision model's regions with the object's current permutations
+   (`sub_824F92C8` maps the model's region/permutation table at model
+   +340/+344 to collision permutations; `sub_824F93C0` steps). For every BSP
+   vertex (count from `sub_8236B808`; stride 16 for ordinary and 20 for large
+   collision BSPs), transform it by its region node's transform (52-byte
+   record: scale × basis × vertex + position) and test it with
+   `sub_82415970`.
+
+**Physics point** (`sub_82260B58`, used by the contact response §3.1 step 5):
+for the root object with a physics instance, the selected body's world centre
+of mass (`sub_8228FD18`: body +320..328 = current centre of mass, or for a
+non-Fixed body of an instance with +16 bit `0x100`, a point computed from the
+physics-model data). Without an instance or body, the object's bounding
+centre (object +64..72).
 4. If any vertex is inside the world the result becomes false (the walk
    continues over remaining parts but cannot set it true again).
 5. Return true only if the physics point and every vertex are outside.
@@ -1403,7 +1616,17 @@ Let `τ = T_drive` (0.2 held, 0.05 monitor) and `g = 1/τ` (`C+4` / τ).
 1. Convert the target to position **pt** and orientation quaternion **qt**
    (`sub_82301320` then `sub_82C95448`); the target scale is ignored.
 2. Read the body's current position **pc** (body +288) and orientation **qc**
-   (body +352).
+   (body +352). **Round 6:** in the body's motion-state layout +288 is the
+   rigid-body frame origin (transform translation). The current centre of
+   mass is separately at +320, the local centre-of-mass offset at +368, and
+   linear/angular velocity at +432/+448. The drive compares the target with
+   the **origin**, but the velocity it sets is the body's linear velocity,
+   which the physics engine applies at the centre of mass. Halo 4 adds no
+   correction for the centre-of-mass offset: none in `sub_8249B418`,
+   `sub_82C023E8` or `sub_82C01FB8`. While ω ≠ 0 the origin therefore moves
+   by `v' + ω'×(origin − com)` per second rather than `v'`. The error is
+   re-measured every tick, so it decays once rotation stops. How far a piece's
+   centre of mass sits from its origin is tag data, not code.
 3. **Keyframe velocities** (`sub_82C023E8`):
    - `vk = (pt − pc) · g`;
    - relative rotation `qr = qt ⊗ conj(qc)` (Hamilton product, section 1
@@ -1551,8 +1774,8 @@ steps 1, 5, 8, 9 and 10 were not followed.)
 | editor+80 | focal point outside world | follow §1.3 step 2, every tick | — |
 | editor+81 | rotation-snap enable | preferences | — |
 | editor+84..135 | persistent target (scale, basis, position at +124) | held update, quantization copy-back | grab |
-| editor+136..171 | remembered quantized basis | §1.2 step 16 | grab |
-| editor+172..223 | body-0 pose cache (position +212) | §1.2 step 4, every 5th tick while not fully outside | grab |
+| editor+136..171 | remembered quantized basis | §1.2 step 16 | never (kept across holds; round 6) |
+| editor+172..223 | body-0 pose cache (position +212) | §1.2 step 4, every 5th tick while not fully outside | never (kept across holds; round 6) |
 | editor+224 | rotation-step mode 0..5 | preferences | — |
 | editor+228..263 | obstruction smoothing (+228 pull-in fraction, +256/+260 exclusions) | follow §1.3 step 3 | other section |
 | editor+276 | pitch ratchet | follow §1.3 step 13 | other section |
@@ -1725,6 +1948,22 @@ from per-type tables.
 - §9 Q11: recorded the traced dispatch path of the Forge stage and why the
   unit-update side is still open.
 
+## Round 6 changes
+
+- §2.1: confirmed that +1212 is the pitched 3D unit facing built from yaw and
+  pitch, so horizontal speed scales with cos(pitch) in Halo 4 (audit #4).
+- §2.1: the boost fraction is read without a gate here; its gate is in the
+  writer `sub_8294C5A8` (definition +516 bit `0x10000000`) (audit #9).
+- §1.2: no object-type branch; weapons, vehicles and equipment use the same
+  update (audit #11).
+- §4.2: body +288 is the frame origin, not the centre of mass (+320); the
+  drive has no centre-of-mass correction (audit #5).
+- §3.5: the outside-world test walks **collision-model** BSP vertices, not
+  render geometry. Defined `sub_8293A3B0` vs `sub_82260B58` (audit #8).
+- §6 and §2.3: the quantized basis and the body-pose cache are never reset
+  (kept across holds). Checked grab `sub_82450E10`, release `sub_82451250`
+  and constructor `sub_82449DD8` (audit #8, grab reader's note).
+
 
 ---
 
@@ -1894,6 +2133,20 @@ Each tick, per player:
    (82452588).
 5. Held-object work (section 4.4) runs after this.
 6. Finally, if an object is held, refresh heldOrigin from the object (8225EA20).
+   Exact scope (Round 6): this is 8244D0E0 at 8244D628–8244D640. It runs every
+   tick for a local holder (822ED938) whose held datum is valid, after the held
+   update and monitor follow. It also runs when the held-tick gate of 4.4
+   fails and on the alternate path. It does not run for non-local players. The
+   other writer is selection (1.3 step 3, at every grab). So heldOrigin =
+   the object origin as of the end of the previous tick's held stage. This is
+   the value spec 05 A.3's prediction reads.
+
+   Not written at grab: editor +136..171 (remembered quantized basis) and
+   +172..223 (body-0 pose cache) are written by none of the grab
+   initialisation (82450E10), selection/reset (82449ED8) or constructor
+   (82449DD8). They keep their values from the previous hold until the held
+   update rewrites them (spec 02 §1.2 steps 4 and 16). The release transaction
+   82451250 was not checked for these offsets.
 
 The aim ray must run before any grab is initialised: grab initialisation reads
 aimPoint (2.4/2.3). The grab entry points do not re-run the ray themselves; they
@@ -2096,15 +2349,43 @@ In order:
    transform, else object transform; 82452820). Then constrain pose.position
    with the variant bounds (3.3). Scale and basis are untouched.
 9. **Initial hold distance** (size-aware policy):
-   - M = monitor's physics point; F = monitor's forward vector (82243068: the
-     optional attachment-orientation service if enabled on the monitor, else the
-     object's forward basis vector).
+   - M = monitor's physics point (82260B58); F = monitor's forward vector from
+     82243068 (Round 6):
+     - The attachment-orientation branch (8281F4E0) is taken only when monitor
+       object +304 is valid and bit 0 of +308 is set. Bit 0 is set only by the
+       network-prediction correction setters 82821790 / 828218D8, and only
+       when the simulation state (8230DE48) is 4 or 5 and the object has a
+       correction record (828211D8). A host or local game never takes it.
+     - Otherwise F = the monitor object's forward basis vector, object
+       +112..120 (8229D4E0; composed through the parent node if the monitor is
+       attached). This is **not** the view vector (+1260) and not the desired
+       facing (+1212).
+     - That vector is level. Biped physics is built by 824A2EA8, which creates
+       the biped's body records through 824A3220 with the "active" argument 1,
+       so 824A4D20 sets bit 0 of body record +56. Scenery uses 824A0FD0 with
+       argument 0. With that bit present, every monitor-follow submission
+       through the body router (spec 02 §4.1 step 2) writes the flattened
+       forward into object +112.
+     - So F = normalize(g.x, g.y, 0), where g is the facing (monitor →
+       focal point) of the most recent monitor-follow submission. If that is
+       shorter than 1e-4, F = (1, 0, 0).
+     - Not decoded: the branch conditions inside 824A2EA8 around its two
+       824A3220 calls. The statement assumes an ordinary monitor biped takes one
+       of them.
    - projected = F · (aimPoint − M). (Original order: Y product, then fused Z add,
      then fused X add; each component difference rounded first.)
    - holdDistance := clampHoldDistance(projected) (rule D, 4.2), which also
      applies any active push/pull input this tick.
    - This is a projection onto the forward axis, not a Euclidean distance, and it
      uses the stored aimPoint — not the object's position or the clamped pose.
+     At grab nothing is held, so aimPoint is the **surface hit** of the latest
+     aim ray: the point at the hit fraction on the aimed piece's collision model
+     (82416DF8 → 82416120, written to the ray result +8..+16 and copied to
+     editor +44..+52 by 8244C740). Only on a miss is it the ray end. It is never
+     the object origin or physics point. With a level F the projection drops
+     the vertical component, so looking steeply down or up at a piece gives a
+     shorter distance than the straight-line one. How the held stage and camera
+     then use holdDistance is specified in 02/05, not here.
 10. heldPoint := the object's physics point (taken after the physics state
     change).
 11. For a local holder, send a replication message to each recipient (822E8E20 /
@@ -2585,12 +2866,39 @@ plus the chooser's layer 1, resolves to layer 2 or 28.
     all Box-motion blocks placed Normal (layer 4), the layer-28 gadgets and
     weapons/equipment (layer 6).
   - A held piece blocks it (layer 4, 6 or 17; 28 for the small one-way door).
+  - Qualifier (Round 6c): layer-table results describe filter eligibility
+    only. A held Normal/Fixed piece is **not solid against placed Forge
+    objects** in Halo 4 (gameplay fact; mechanism not yet located, see 04
+    §4.3 and 01 §5.5). Ray and probe results are unaffected: they test
+    collision models and filter words, not contact response.
 
 Assumption to note: the "frozen" column assumes the body builder hands the
 layer chooser motion 5 for a frozen object, as the frozen-motion rule in spec 04
 §4.3 implies. The input that carries this (824A2578 → 824A1C30) was not traced
 to the bit. For Fixed-authored bodies the frozen and placed results are the same
 either way.
+
+## Round 6 changes
+
+- 3.2 step 9: F identified exactly. It is the monitor object's forward basis
+  (+112), not the view. It is level, because biped bodies carry the active bit
+  that makes the body router flatten the monitor's forward. The
+  attachment-orientation branch is network-prediction only (simulation state 4
+  or 5) and is never taken in a host or local game.
+- 3.2 step 9: confirmed aimPoint at grab is the collision-model surface hit,
+  not the object origin or physics point.
+- 2.1 step 6: exact writer location and conditions of the per-tick heldOrigin
+  refresh (8244D628–8244D640). Spec 05 A.3's "written only at grab" is
+  incomplete.
+- 2.1 step 6: stated that grab writes neither the quantized-basis memory
+  (+136..171) nor the body-pose cache (+172..223). Spec 02 §6's "reset at grab"
+  for those two rows is incorrect.
+
+## Round 6c changes
+
+- Layer consequences: added the qualifier that held Normal/Fixed pieces are
+  not solid against placed objects (mechanism not yet located; 04 §4.3).
+  Aim-ray and spawn-probe conclusions are unchanged.
 
 
 ---
@@ -3087,6 +3395,27 @@ release it is frozen exactly like Fixed but skips the settle/validation step
 (§4.5). What "phased" means to the user (place intersecting other objects,
 does not fall or get pushed out) comes from those two differences.
 
+**Qualifier (Round 6c): held Normal/Fixed pieces are not solid against placed
+objects.** It is an established gameplay fact (coordinator, 2026-11-29) that
+in Halo 4 Forge a held piece passes through placed Forge objects. Per the
+user's play knowledge it still does not fall through the level. The flag table above
+does not produce this, and the **mechanism has not yet been located**. Checked
+statically and ruled out (01 §5.5 item 4):
+
+- the state/flag code here;
+- the body constructor `824A39A0`: layer 4/17, filter group root + 1;
+  creation-info collision-response byte (+196) left at its default 1, simple
+  contact; contact-callback delay left at 0xFFFF;
+- the per-tick object update `8293E878`, which uses 0x200000 only to choose a
+  body-to-object sync;
+- no collision-side caller of the holder queries `82449B18` / `82449BD8`;
+- object collision suppression `82939DC8` (object +16 bit 41), which is not on
+  the grab or held path.
+
+An implementation must make a held Normal/Fixed piece non-colliding with
+placed Forge objects while still colliding with the level. That is specified
+as behaviour, not derived from code.
+
 ### 4.4 When selection/transition run (callers; from FULL-RE-FINDINGS, not re-read here)
 
 - Grab (82450E10): after the selection reset and queue removal, select and
@@ -3167,18 +3496,37 @@ ends for such objects when it becomes parented, deleted, or some other path
 object is dequeued (gone, 0x400 set, or parented), it is checked; it is valid
 only if all hold:
 
-1. 82451BA8 (object-against-world test also used by the held update) is false;
-2. its origin (8225EA20) passes the world point test 82328310(point, 0);
-3. 8228F4D0(object) is true;
-4. if the object has a multiplayer runtime block whose type byte (+0x16) is 13,
-   15 or 16: 82484EC8(object, 0, 1) reports no flag in any of its three result
-   bytes, and the globals-tag check 8243BF98 (globals 8405D340 → +0x184 → +0x54,
-   with the object's centre from 8293A3B0) passes. Other block types, or no
-   block, skip this step.
+1. **Not completely outside the world:** 82451BA8 (section 02 §3.5) is false.
+2. **Origin in a safe zone:** the scenario's safe-zone trigger-volume list
+   (scenario tag +0x520 count / +0x524 entries of 4 bytes: volume index,
+   flags) is empty, or the object's origin (8225EA20) lies inside at least one
+   listed trigger volume (82328310 with argument 0 → 8224E6F8 per volume; the
+   entry flags are ignored here). Ravine: 1 entry (trigger volume 7).
+3. **At rest:** object flag 0x400 is set (8228F4D0 returns exactly that bit).
+4. **Only for multiplayer runtime block type 13 (two-way teleporter),
+   15 (teleporter receiver) or 16 (player spawn location)** (Halo 4
+   multiplayer object type enumeration): 82484EC8(object, 0, 1) tests the
+   object's physics point against every scenario kill trigger volume
+   (scenario +0x514/+0x518; Ravine: 9, all but volume 3 flagged "don't kill
+   immediately") and the safe-zone list. Result bytes: [0] inside an
+   immediate kill volume, [1] inside a delayed kill volume (a volume flagged
+   "only kill players" counts only for player-controlled units), [2] outside
+   every safe zone where the zone is immediate, [3] the same for delayed
+   zones. The piece fails if [0], [1] or [2] is set ([3] is ignored). It must
+   then also pass 8243BF98 (globals 8405D340 → +0x184 → +0x54, at the
+   object's centre from 8293A3B0); that last test was not decoded. Every other
+   object, including all ordinary Forge pieces, skips condition 4.
 
-An invalid object is deleted with 82936B78; a valid one has its variant slot
-notified (827FBBA0, 2). The semantics of 82451BA8, 82328310, 8228F4D0,
-82484EC8 and 8243BF98 were not decoded (Q18).
+An invalid object is deleted with 82936B78 (no message is raised by this
+path); a valid one has its variant slot notified (827FBBA0, 2).
+
+**When each mode is judged.** The settle processor (8244F400) runs every Forge
+tick. A **Fixed** piece is released with its at-rest bit cleared (8220BD58,
+false), queued, then transitioned to state 3, which sets 0x40 and, after the
+rebuild, 0x400 (§4.3 step 4). So on the processor's next pass it is dequeued
+and judged where it was dropped, with no settling. A **Normal** piece stays
+queued (state 1) until it is parented, deleted, or gets 0x400 (Q11). A
+**Phased** piece is never queued and never judged.
 
 ---
 
@@ -3514,8 +3862,8 @@ two switch bytes above.
   on Back. Panel bytes: +208/+188 RESOLVED; +36 has no reader in the functions
   examined.
 - **Q17 Pose scale.** RESOLVED.
-- **Q18 Validity sub-tests.** UNRESOLVED: meanings of 82451BA8, 82328310,
-  8228F4D0, 82484EC8 and 8243BF98 inside the delete rule (§4.6).
+- **Q18 Validity sub-tests.** RESOLVED in round 6 except 8243BF98 (only used for
+  teleporters and spawn locations): see §4.6.
 
 ## 11. Round 2 changes
 
@@ -3663,6 +4011,143 @@ layout step) remains undecoded.
 - Confirmed every biped tag in the map lacks its own stick descriptors, so the
   globals values apply.
 
+## Round 6: answers to the 2026-11-29 implementation audit
+
+### R6.1 Leftover yaw/pitch (audit B3)
+
+Confirmed as Halo 4 behaviour; nothing in the spec was missed.
+
+- The only direct writer of the per-player yawInput/pitchInput fields
+  (player +1900/+1904) is 82368CE0. None of the following writes them: trigger
+  release (82368CE0 then only clears +1888), the packet reset (822C5470 clears
+  the packet, not the player record), selection, grab or release (82449ED8,
+  82450E10, 82451250), or the editor constructor (82449DD8). The store search
+  covered the whole image; a bulk clear of the whole player record (for
+  example when a player record is created) is the only thing it cannot rule
+  out.
+- So on the first tick the trigger passes 0.1, the stored values are applied
+  once (§1.2 latency).
+- They are non-zero only if the trigger was last released while the right
+  stick was still deflected. A held trigger with the stick at rest stores 0.
+
+### R6.2 Rotation pivot and the drive (audit B5)
+
+- Rotation is about the held pose's position (§2.2 step 8). That pose comes
+  from the selected body's transform, so the pivot is the **body frame
+  origin**.
+- Body +288 is the translation of the body's transform (Havok motion
+  transform), not the centre of mass; the live centre of mass is at body +320
+  and the local centre-of-mass offset at +368.
+- The target builder (8249B418 → 82C023E8) passes body +288 and the rotation
+  at +352. The controller 82C01FB8 reads the rotation (+352) and velocities
+  (+432/+448) but no centre-of-mass field.
+- So Halo 4 adds **no** orbital (w × r) term. A piece whose centre of mass is
+  off its origin swings about the origin while the linear loop lags, exactly
+  as the spec drive implies.
+- Ravine data (380 single-body `bloc` physics models; each body's centre of
+  mass, physics model rigid body +0x60):
+
+| Distance from origin to centre of mass | Pieces |
+| --- | --- |
+| below 0.05 | 178 |
+| 0.05 to 0.5 | 138 |
+| 0.5 or more | 64 (largest 4.35) |
+
+  The median is 0.06 and the 75th percentile 0.32. Halo 4's own large pieces
+  therefore show the same door-swing; most small pieces barely do.
+
+### R6.3 Default physics mode (audit B6)
+
+- A newly created piece (and the Forge property defaults) gets its mode from
+  the object tag's multiplayer block (823C7378): flag bit 1 of the block's
+  +0x1C halfword (`PhasedPhysicsInForge`) → Phased (0xC0); otherwise **Normal**
+  (both bits cleared).
+- Halo 4 never defaults a piece to Fixed. An object with no variant slot is
+  runtime state 0 (§4.2 step 1).
+- Authored-fixed bodies are not a mode: in state 0 the bodies keep their
+  authored motion types, so an authored-fixed body stays fixed with Normal.
+- A map variant that stores no mode is not a Halo 4 case: every Halo 4 variant
+  record carries the property bits.
+
+### R6.4 Release validity and deletion (audit B7)
+
+Conditions 2 to 4 are now decoded in §4.6. In short, a released piece that has
+been dequeued is deleted when it is:
+
+- completely outside the world, or
+- has its origin outside every scenario safe-zone volume (when the scenario
+  lists any), or
+- is not at rest (0x400 clear), or
+- for teleporters and spawn points only: is inside a kill volume, or outside
+  an immediate safe zone, or fails 8243BF98.
+
+A Fixed piece is judged at the drop pose on the settle processor's next pass;
+a Phased piece is never judged. No soft-ceiling (soft-kill surface) test is in
+Halo 4's rule.
+
+### R6.5 Gravity on a held state-1 piece (audit B12)
+
+Not determinable from the code read.
+
+- Halo 4's held drive (82C01FB8) adds a capped correction to the body's
+  current linear velocity and calls the velocity setters. It does not add or
+  remove a gravity term.
+- Where Halo 4 applies gravity to a dynamic body (Havok world gravity or a
+  per-object velocity decrement like Halo 3's) was not located.
+- The "keyframe-driven this tick" flag that 8249B418 sets (object flag
+  0x40000000) has one reader, the attachment compensation in 82939248, not a
+  gravity gate.
+- Remaining open item: find Halo 4's gravity application and check whether it
+  skips bodies under the held controller.
+
+### R6.6 Coordinate panel: overview versus §5.4 (audit B8 part)
+
+§5.4 is correct; the overview's "only changed fields are applied" is wrong.
+
+- The change test only decides **whether** apply runs.
+- When it runs, the whole pose is rebuilt from all six working values.
+  Populate had already rounded those to 0.1 and to whole degrees (§5.2), and
+  position is relative to the sandbox origin.
+- So the first edit of any field also snaps the other five to that grid. This
+  is Halo 4 behaviour; the overview should point to §5.2–§5.4.
+
+### R6.7 The two Euler orders (audit B8 part)
+
+Both are Halo 4's and both are correct in their own place; they are not meant
+to agree.
+
+- **Pose rule (§5.3: 823C0208 / 82265D10).** Object-to-world rotation
+  Rx(roll)·Ry(−pitch)·Rz(yaw). Halo 4 uses it for the coordinate panel and the
+  rotation-snap quantiser.
+  - In world terms: yaw about world Z, then pitch about world Y, then roll
+    about world X.
+  - Seen from the object: yaw turns it about its own up axis.
+  - Example: yaw 90° then pitch 45° leaves the forward vector at +Y and tilts
+    the up vector, so on a yawed piece "Pitch" acts like a tilt about world Y.
+- **Quaternion rule (01 §0, 82331BC8).** Heading-style Rz(yaw)·Ry(−pitch)·Rx(roll),
+  used only inside magnet alignment.
+- An implementation must keep each rule where Halo 4 uses it. Using the
+  heading-style rule for the panel or for snapping would change which
+  orientations the panel shows and which ones snap.
+
+## 15. Round 6 changes
+
+- §4.6: conditions 2–4 of the delete rule decoded (safe-zone list, at-rest bit,
+  kill/safe volumes for teleporters and spawn points); when Fixed, Normal and
+  Phased pieces are judged; Q18 closed except 8243BF98.
+- New Round 6 section: leftover yaw/pitch confirmed (no reset); rotation pivot
+  and drive confirmed (no centre-of-mass compensation; Ravine centre-of-mass
+  survey); default mode Normal unless the tag flags Phased; gravity while held
+  still open; overview corrected in favour of §5.4; the two Euler rules
+  confirmed as separate Halo 4 rules.
+
+## Round 6c changes
+
+- §4.3: added the qualifier that held Normal/Fixed pieces are not solid
+  against placed objects (gameplay fact; mechanism not yet located), with
+  the list of code ruled out. The earlier implication that state 1 is solid
+  against placed pieces is withdrawn.
+
 
 ---
 
@@ -3782,18 +4267,29 @@ the camera point or by the monitor-follow stage. They can be omitted.
 
 Inputs: the point H from A.2 step 3, tick interval t, the held object's linear
 velocity v and angular velocity ω (82260CF0), its origin R (8225EA20), and the
-editor's cached position C_e (editor +8/+12/+16; written elsewhere by the held
-update).
+editor's cached position C_e (editor +8/+12/+16; see below for its writers).
 
 1. **Linear part.**
    - Predicted travel p = |v| × t.
    - If there is no held object, k = 1.
    - Else if p ≤ 0.001 (82128C0C (off 0x128C0C)), k = 0 (no linear prediction).
-   - Else k = min(1, |C_e − R| / p). C_e is the held object's origin captured at
-     grab time (82449ED8 writes it via 8225EA20; no other writer was found in the
-     Forge functions). So the prediction never projects further than the object
-     has actually moved since it was grabbed; a freshly grabbed, stationary object
-     gets no linear prediction.
+   - Else k = min(1, |C_e − R| / p).
+   - **C_e (corrected in Round 6).** It is the held object's origin (8225EA20)
+     stored at the **end of the previous editor tick**, not only at grab. Writers:
+     - 82449ED8 at grab (first value);
+     - the editor tick 8244D0E0 at 8244D628–8244D648, every tick, after the
+       hold-distance policy, held update and monitor follow (8244D608, 8244D610,
+       8244D618). It runs only when the player is a local holder (8244D514 →
+       822ED938) and has a valid held object (held datum ≠ −1 at 8244D63C). It is
+       also reached when the held-tick gate fails (8244D5B0) and after the
+       alternate path 82451FC0 (8244D624); it is not reached for non-local
+       holders.
+     So within a tick, prediction (inside 8244AF48) compares the object's origin
+     queried now with the origin saved at the end of the previous tick (or at
+     grab, on the first tick). The linear look-ahead never projects further than
+     the distance between those two origins; an object whose origin did not move
+     since the previous tick end gets no linear prediction. For a non-local
+     holder, C_e keeps its grab-time value.
    - H' = H + v × k × t.
 2. **Angular part**, only if the held object has a physics instance with at least
    one rigid body:
@@ -4596,9 +5092,12 @@ the focus (A.4 steps 4 and 9). The same test with the same mask serves 82451BA8
 by a local player, the sine of the elevation from the monitor's physics point to
 the held object's offset point) and 8244AF48 (relaxation toward 0).
 
-**R3.** Editor +8/+12/+16 = the held object's origin at grab (82449ED8 via
-8225EA20). No other writer in the Forge functions; whole-program offset matches
-could not be attributed to the editor record and were not counted.
+**R3 (corrected in Round 6).** Editor +8/+12/+16 = the held object's origin,
+written at grab (82449ED8 via 8225EA20) and rewritten at the end of every editor
+tick for a local holder with a valid held object (8244D0E0 at
+8244D628–8244D648; see A.3). The Round 3 statement "written only at grab" was
+wrong: the earlier search only covered the extracted functions, and 8244D0E0 is
+not in the extraction.
 
 **R6.** About 50 Halo 4 functions address 8407F2B0, mostly other camera modes
 (824B81C0–824BCF30 range). On the Forge path only 822E15E0 (field of view,
@@ -4840,6 +5339,15 @@ Nest) and the 24 anchorless pieces in B.4 group 5.
   section 03. The world test is confirmed not to use the table.
 - R9 updated: the layer-27 row is settled; the assignment of surfaces and objects
   to layers remains open.
+
+## Round 6 changes
+
+- A.3 and R3: the cached origin C_e that caps linear prediction is rewritten at
+  the end of every editor tick (8244D0E0, 8244D628–8244D648) for a local holder
+  with a valid held object, including when the held-tick gate fails and after the
+  alternate path; non-local holders keep the grab-time value. Prediction
+  therefore uses the origin saved at the end of the previous tick. Verified by
+  disassembling 8244D460–8244D67C from the Halo 4 image.
 
 
 ---

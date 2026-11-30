@@ -2,6 +2,7 @@
 // tools/h4-forge/ADVANCED-FORGE.md. See forge_core.h.
 #include "forge_core.h"
 #include <algorithm>
+#include <utility>
 #include <cmath>
 #include <limits>
 
@@ -275,17 +276,22 @@ void Curve(float& x, float& y, const ravine::CurveSegment* seg, unsigned count, 
   }
 }
 }  // namespace
-ProcessedSticks ProcessSticks(const RawSticks& raw) {
+ProcessedSticks ProcessSticks(const RawSticks& raw, unsigned layout, bool invertLook) {
   float lx, ly, rx, ry;
   DeadZones(raw.lx, raw.ly, lx, ly);
   DeadZones(raw.rx, raw.ry, rx, ry);
   lx = Clamp(lx / 32767.f, -1.f, 1.f); ly = Clamp(ly / 32767.f, -1.f, 1.f);
   rx = Clamp(rx / 32767.f, -1.f, 1.f); ry = Clamp(ry / 32767.f, -1.f, 1.f);
+  // 04 1.2 stage C step 2: layouts 1 and 3 swap the two sticks; 2 and 3 remap further (the legacy
+  // exchange of the two X axes, as Halo 3's own layouts do), before the per-stick response curves.
+  if (layout == 1 || layout == 3) { std::swap(lx, rx); std::swap(ly, ry); }
+  if (layout == 2 || layout == 3) std::swap(lx, rx);
   Curve(lx, ly, ravine::kLeftStickCurve, 1, false);   // left: type 1, no correction
   Curve(rx, ry, ravine::kRightStickCurve, 2, true);   // right: type 2, square-to-circle
   ProcessedSticks out;
   out.forward = ly; out.left = -lx;   // movement (Ly, -Lx)
-  out.lookA = -rx; out.lookB = ry;    // look (-Rx, Ry), no inversion
+  out.lookA = -rx;                    // look (-Rx, Ry)
+  out.lookB = invertLook ? -ry : ry;  // step 4: Ry negated under the look-inversion preference
   out.trigger = raw.rt / 255.f;       // first trigger analog, default layout RT
   return out;
 }

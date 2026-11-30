@@ -493,3 +493,34 @@ The application default is in src/halo3mp_app.h. Evidence and current binary
 hashes: work/powerhouse/readback-runtime/final-manifest.json. Installed runtime
 and maps have not been promoted. This does not establish console/System Link
 validation or a general performance acceptance result.
+
+
+### Position marks (Ctrl+[) (user 2026-11-30)
+
+Pressing Ctrl+[ in the game window writes one line with where the local player is and where they are
+looking, so a spot reported by eye ("the wall flickers here") can be found again exactly. The line goes to
+the game log as `[position-mark]` and, so it survives log rotation, to `position-marks.log` beside the
+program (`C:\X360\OpenH3M\position-marks.log` for the installed game). The window title confirms each mark
+for about five seconds.
+
+    #2 2026-11-30 00:41:03 map=sandbox id=730 layout="Sandbox" eye=-3.064,-27.968,-18.617 look=-0.029,0.589,0.808 yaw=92.8 pitch=53.9 feet=-3.064,-27.968,-18.617
+
+- `map` is the scenario's internal name, `id` the map id, `layout` the loaded map variant's name.
+- `eye` is the camera position and `look` its forward direction (what is on screen); `yaw` is degrees
+  counter-clockwise from +X, `pitch` degrees above level.
+- `feet` is the player object's origin; in a vehicle or on a turret it is replaced by `body_centre`.
+- The count restarts at #1 each time the program starts; the file is appended to, never cleared.
+
+Code: `src/position_mark.cpp` (reads the game state on the game thread once per frame, read only) and
+`Halo3mpApp::OnKeyDown` in `src/halo3mp_app.h` (the key). Unattended check:
+`--halo3mp_position_mark_times_ms=112500,158000` takes marks at those times after launch (run
+`.local/forge-tests/ab2-magnets`: both lines written). The key press itself was not exercised by the
+hidden run (no keyboard input is sent to hidden runs).
+
+## Screenshots without HUD or weapon (`--nohud`, developer build)
+
+`--nohud=true` together with the spawn benchmark (`--halo3mp_benchmark_map`, `--halo3mp_benchmark_points`; e.g.
+`tools/map-review/speed-review/run_pc_port.py ... --benchmark-points <file> --extra-args=--nohud=true`) hides the HUD
+for the whole run and takes each spawn capture from the engine's flying camera at the player's eye position and
+direction, so the first-person weapon and the player's body are not in the picture. Engine routines and offsets used,
+and how they were found: `tools/headlong-port/README.md`, section "PC port: --nohud".

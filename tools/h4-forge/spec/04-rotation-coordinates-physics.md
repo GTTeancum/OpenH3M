@@ -490,6 +490,27 @@ release it is frozen exactly like Fixed but skips the settle/validation step
 (§4.5). What "phased" means to the user (place intersecting other objects,
 does not fall or get pushed out) comes from those two differences.
 
+**Qualifier (Round 6c): held Normal/Fixed pieces are not solid against placed
+objects.** It is an established gameplay fact (coordinator, 2026-11-29) that
+in Halo 4 Forge a held piece passes through placed Forge objects. Per the
+user's play knowledge it still does not fall through the level. The flag table above
+does not produce this, and the **mechanism has not yet been located**. Checked
+statically and ruled out (01 §5.5 item 4):
+
+- the state/flag code here;
+- the body constructor `824A39A0`: layer 4/17, filter group root + 1;
+  creation-info collision-response byte (+196) left at its default 1, simple
+  contact; contact-callback delay left at 0xFFFF;
+- the per-tick object update `8293E878`, which uses 0x200000 only to choose a
+  body-to-object sync;
+- no collision-side caller of the holder queries `82449B18` / `82449BD8`;
+- object collision suppression `82939DC8` (object +16 bit 41), which is not on
+  the grab or held path.
+
+An implementation must make a held Normal/Fixed piece non-colliding with
+placed Forge objects while still colliding with the level. That is specified
+as behaviour, not derived from code.
+
 ### 4.4 When selection/transition run (callers; from FULL-RE-FINDINGS, not re-read here)
 
 - Grab (82450E10): after the selection reset and queue removal, select and
@@ -570,18 +591,37 @@ ends for such objects when it becomes parented, deleted, or some other path
 object is dequeued (gone, 0x400 set, or parented), it is checked; it is valid
 only if all hold:
 
-1. 82451BA8 (object-against-world test also used by the held update) is false;
-2. its origin (8225EA20) passes the world point test 82328310(point, 0);
-3. 8228F4D0(object) is true;
-4. if the object has a multiplayer runtime block whose type byte (+0x16) is 13,
-   15 or 16: 82484EC8(object, 0, 1) reports no flag in any of its three result
-   bytes, and the globals-tag check 8243BF98 (globals 8405D340 → +0x184 → +0x54,
-   with the object's centre from 8293A3B0) passes. Other block types, or no
-   block, skip this step.
+1. **Not completely outside the world:** 82451BA8 (section 02 §3.5) is false.
+2. **Origin in a safe zone:** the scenario's safe-zone trigger-volume list
+   (scenario tag +0x520 count / +0x524 entries of 4 bytes: volume index,
+   flags) is empty, or the object's origin (8225EA20) lies inside at least one
+   listed trigger volume (82328310 with argument 0 → 8224E6F8 per volume; the
+   entry flags are ignored here). Ravine: 1 entry (trigger volume 7).
+3. **At rest:** object flag 0x400 is set (8228F4D0 returns exactly that bit).
+4. **Only for multiplayer runtime block type 13 (two-way teleporter),
+   15 (teleporter receiver) or 16 (player spawn location)** (Halo 4
+   multiplayer object type enumeration): 82484EC8(object, 0, 1) tests the
+   object's physics point against every scenario kill trigger volume
+   (scenario +0x514/+0x518; Ravine: 9, all but volume 3 flagged "don't kill
+   immediately") and the safe-zone list. Result bytes: [0] inside an
+   immediate kill volume, [1] inside a delayed kill volume (a volume flagged
+   "only kill players" counts only for player-controlled units), [2] outside
+   every safe zone where the zone is immediate, [3] the same for delayed
+   zones. The piece fails if [0], [1] or [2] is set ([3] is ignored). It must
+   then also pass 8243BF98 (globals 8405D340 → +0x184 → +0x54, at the
+   object's centre from 8293A3B0); that last test was not decoded. Every other
+   object, including all ordinary Forge pieces, skips condition 4.
 
-An invalid object is deleted with 82936B78; a valid one has its variant slot
-notified (827FBBA0, 2). The semantics of 82451BA8, 82328310, 8228F4D0,
-82484EC8 and 8243BF98 were not decoded (Q18).
+An invalid object is deleted with 82936B78 (no message is raised by this
+path); a valid one has its variant slot notified (827FBBA0, 2).
+
+**When each mode is judged.** The settle processor (8244F400) runs every Forge
+tick. A **Fixed** piece is released with its at-rest bit cleared (8220BD58,
+false), queued, then transitioned to state 3, which sets 0x40 and, after the
+rebuild, 0x400 (§4.3 step 4). So on the processor's next pass it is dequeued
+and judged where it was dropped, with no settling. A **Normal** piece stays
+queued (state 1) until it is parented, deleted, or gets 0x400 (Q11). A
+**Phased** piece is never queued and never judged.
 
 ---
 
@@ -917,8 +957,8 @@ two switch bytes above.
   on Back. Panel bytes: +208/+188 RESOLVED; +36 has no reader in the functions
   examined.
 - **Q17 Pose scale.** RESOLVED.
-- **Q18 Validity sub-tests.** UNRESOLVED: meanings of 82451BA8, 82328310,
-  8228F4D0, 82484EC8 and 8243BF98 inside the delete rule (§4.6).
+- **Q18 Validity sub-tests.** RESOLVED in round 6 except 8243BF98 (only used for
+  teleporters and spawn locations): see §4.6.
 
 ## 11. Round 2 changes
 
@@ -1065,3 +1105,140 @@ layout step) remains undecoded.
   square-to-circle).
 - Confirmed every biped tag in the map lacks its own stick descriptors, so the
   globals values apply.
+
+## Round 6: answers to the 2026-11-29 implementation audit
+
+### R6.1 Leftover yaw/pitch (audit B3)
+
+Confirmed as Halo 4 behaviour; nothing in the spec was missed.
+
+- The only direct writer of the per-player yawInput/pitchInput fields
+  (player +1900/+1904) is 82368CE0. None of the following writes them: trigger
+  release (82368CE0 then only clears +1888), the packet reset (822C5470 clears
+  the packet, not the player record), selection, grab or release (82449ED8,
+  82450E10, 82451250), or the editor constructor (82449DD8). The store search
+  covered the whole image; a bulk clear of the whole player record (for
+  example when a player record is created) is the only thing it cannot rule
+  out.
+- So on the first tick the trigger passes 0.1, the stored values are applied
+  once (§1.2 latency).
+- They are non-zero only if the trigger was last released while the right
+  stick was still deflected. A held trigger with the stick at rest stores 0.
+
+### R6.2 Rotation pivot and the drive (audit B5)
+
+- Rotation is about the held pose's position (§2.2 step 8). That pose comes
+  from the selected body's transform, so the pivot is the **body frame
+  origin**.
+- Body +288 is the translation of the body's transform (Havok motion
+  transform), not the centre of mass; the live centre of mass is at body +320
+  and the local centre-of-mass offset at +368.
+- The target builder (8249B418 → 82C023E8) passes body +288 and the rotation
+  at +352. The controller 82C01FB8 reads the rotation (+352) and velocities
+  (+432/+448) but no centre-of-mass field.
+- So Halo 4 adds **no** orbital (w × r) term. A piece whose centre of mass is
+  off its origin swings about the origin while the linear loop lags, exactly
+  as the spec drive implies.
+- Ravine data (380 single-body `bloc` physics models; each body's centre of
+  mass, physics model rigid body +0x60):
+
+| Distance from origin to centre of mass | Pieces |
+| --- | --- |
+| below 0.05 | 178 |
+| 0.05 to 0.5 | 138 |
+| 0.5 or more | 64 (largest 4.35) |
+
+  The median is 0.06 and the 75th percentile 0.32. Halo 4's own large pieces
+  therefore show the same door-swing; most small pieces barely do.
+
+### R6.3 Default physics mode (audit B6)
+
+- A newly created piece (and the Forge property defaults) gets its mode from
+  the object tag's multiplayer block (823C7378): flag bit 1 of the block's
+  +0x1C halfword (`PhasedPhysicsInForge`) → Phased (0xC0); otherwise **Normal**
+  (both bits cleared).
+- Halo 4 never defaults a piece to Fixed. An object with no variant slot is
+  runtime state 0 (§4.2 step 1).
+- Authored-fixed bodies are not a mode: in state 0 the bodies keep their
+  authored motion types, so an authored-fixed body stays fixed with Normal.
+- A map variant that stores no mode is not a Halo 4 case: every Halo 4 variant
+  record carries the property bits.
+
+### R6.4 Release validity and deletion (audit B7)
+
+Conditions 2 to 4 are now decoded in §4.6. In short, a released piece that has
+been dequeued is deleted when it is:
+
+- completely outside the world, or
+- has its origin outside every scenario safe-zone volume (when the scenario
+  lists any), or
+- is not at rest (0x400 clear), or
+- for teleporters and spawn points only: is inside a kill volume, or outside
+  an immediate safe zone, or fails 8243BF98.
+
+A Fixed piece is judged at the drop pose on the settle processor's next pass;
+a Phased piece is never judged. No soft-ceiling (soft-kill surface) test is in
+Halo 4's rule.
+
+### R6.5 Gravity on a held state-1 piece (audit B12)
+
+Not determinable from the code read.
+
+- Halo 4's held drive (82C01FB8) adds a capped correction to the body's
+  current linear velocity and calls the velocity setters. It does not add or
+  remove a gravity term.
+- Where Halo 4 applies gravity to a dynamic body (Havok world gravity or a
+  per-object velocity decrement like Halo 3's) was not located.
+- The "keyframe-driven this tick" flag that 8249B418 sets (object flag
+  0x40000000) has one reader, the attachment compensation in 82939248, not a
+  gravity gate.
+- Remaining open item: find Halo 4's gravity application and check whether it
+  skips bodies under the held controller.
+
+### R6.6 Coordinate panel: overview versus §5.4 (audit B8 part)
+
+§5.4 is correct; the overview's "only changed fields are applied" is wrong.
+
+- The change test only decides **whether** apply runs.
+- When it runs, the whole pose is rebuilt from all six working values.
+  Populate had already rounded those to 0.1 and to whole degrees (§5.2), and
+  position is relative to the sandbox origin.
+- So the first edit of any field also snaps the other five to that grid. This
+  is Halo 4 behaviour; the overview should point to §5.2–§5.4.
+
+### R6.7 The two Euler orders (audit B8 part)
+
+Both are Halo 4's and both are correct in their own place; they are not meant
+to agree.
+
+- **Pose rule (§5.3: 823C0208 / 82265D10).** Object-to-world rotation
+  Rx(roll)·Ry(−pitch)·Rz(yaw). Halo 4 uses it for the coordinate panel and the
+  rotation-snap quantiser.
+  - In world terms: yaw about world Z, then pitch about world Y, then roll
+    about world X.
+  - Seen from the object: yaw turns it about its own up axis.
+  - Example: yaw 90° then pitch 45° leaves the forward vector at +Y and tilts
+    the up vector, so on a yawed piece "Pitch" acts like a tilt about world Y.
+- **Quaternion rule (01 §0, 82331BC8).** Heading-style Rz(yaw)·Ry(−pitch)·Rx(roll),
+  used only inside magnet alignment.
+- An implementation must keep each rule where Halo 4 uses it. Using the
+  heading-style rule for the panel or for snapping would change which
+  orientations the panel shows and which ones snap.
+
+## 15. Round 6 changes
+
+- §4.6: conditions 2–4 of the delete rule decoded (safe-zone list, at-rest bit,
+  kill/safe volumes for teleporters and spawn points); when Fixed, Normal and
+  Phased pieces are judged; Q18 closed except 8243BF98.
+- New Round 6 section: leftover yaw/pitch confirmed (no reset); rotation pivot
+  and drive confirmed (no centre-of-mass compensation; Ravine centre-of-mass
+  survey); default mode Normal unless the tag flags Phased; gravity while held
+  still open; overview corrected in favour of §5.4; the two Euler rules
+  confirmed as separate Halo 4 rules.
+
+## Round 6c changes
+
+- §4.3: added the qualifier that held Normal/Fixed pieces are not solid
+  against placed objects (gameplay fact; mechanism not yet located), with
+  the list of code ruled out. The earlier implication that state 1 is solid
+  against placed pieces is withdrawn.

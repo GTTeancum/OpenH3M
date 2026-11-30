@@ -72,6 +72,20 @@ def wall(x, y, z0, z1):
     return rows
 
 
+def arm(axis, end, faces, z0, z1):
+    """One arm of an L/T/corner wall by the wall rule (3.2). axis: the arm runs along 'X' or 'Y'; end: the free
+    end's coordinate; faces: two tuples (face coordinate, outward normal, face span start) for its two large
+    faces. Gives each face's top and bottom edge midpoints and its free-end side edge at mid-height (the same
+    places a plain wall has them, so walls continue in line and stack level)."""
+    zm = (z0 + z1) / 2
+    rows = []
+    for c, f, start in faces:
+        mid = (start + end) / 2
+        at = (lambda a: [a, c]) if axis == 'X' else (lambda a: [c, a])
+        rows += [(at(mid) + [z1], f), (at(mid) + [z0], f), (at(end) + [zm], f)]
+    return rows
+
+
 AUTHORED = [
     # name, kind, Void object name, rows, measured basis
     ('Block 1x1', 'Box', 'ff_plat_1x1', box(0.5, 0.5, -0.5, 0.5),
@@ -88,11 +102,12 @@ AUTHORED = [
         ([-0.925, 0.1, 0.497], PY), ([-0.925, -0.1, 0.497], NY)],
      'door wall (3.2) with the roles of Door, 2: faces Y=+-0.1, arched doorway between posts X=+-0.85..1.0 (post '
      'centres +-0.925); top centre of each face at the cap top 0.994, each post foot at Z=0 and at mid-height 0.497'),
-    ('Wall, Corner', 'Wall', 'ff_wall_2x1_corner', [
-        ([1.4, -0.7, 0.495], PX), ([1.4, -0.7, -0.495], PX), ([1.4, -0.5, 0.495], PX), ([1.4, -0.5, -0.495], PX),
-        ([-0.6, 1.3, 0.495], PY), ([-0.6, 1.3, -0.495], PY), ([-0.4, 1.3, 0.495], PY), ([-0.4, 1.3, -0.495], PY)],
-     'L of two 0.2-thick arms: X arm faces Y=-0.7/-0.5 ending at X=1.4, Y arm faces X=-0.6/-0.4 ending at Y=1.3, '
-     'Z +-0.495; curved-wall rule (3.2): both faces at top and bottom of each free end, forward along the end'),
+    ('Wall, Corner', 'Wall', 'ff_wall_2x1_corner',
+     arm('X', 1.4, ((-0.7, NY, -0.6), (-0.5, PY, -0.4)), -0.495, 0.495)
+     + arm('Y', 1.3, ((-0.6, NX, -0.7), (-0.4, PX, -0.5)), -0.495, 0.495),
+     'L of two 0.2-thick arms, Z +-0.495: X arm faces Y=-0.7 (outer) / -0.5 (inner) ending at X=1.4, Y arm faces '
+     'X=-0.6 (outer) / -0.4 (inner) ending at Y=1.3. Wall rule per arm (3.2): top and bottom edge midpoints of each '
+     'face, free-end side edge at mid-height, so plain walls continue it in line'),
     ('Ramp, 2x2, Steep', 'Ramp / wedge', 'ff_ramp_2x2_steep', [([-1.0, 0, 0.0], NX), ([1.0, 0, 2.0], PX)],
      'hollow wedge like Ramp, 2x2 rising from X=-1, Z=0 to X=1, Z=2: low-end bottom and high-end top midpoints (3.4)'),
     ('Bridge, Diagonal, Small', 'Bridge / walkway', 'ff_bridge_diag_short', [([2.0, -1.0, 0.0], PX), ([-1.0, 2.0, 0.0], PY)],
@@ -148,15 +163,6 @@ def door10(x0, x1, yp, yn, z0, z1, post0, post1):
     return rows
 
 
-def arm_end(end, axis, faces, z0, z1, fwd):
-    """Free end of a wall arm (corner-wall rule, 3.2): both faces at top and bottom of the end."""
-    rows = []
-    for c in faces:
-        for z in (z1, z0):
-            rows.append(([end, c, z] if axis == 'X' else [c, end, z], fwd))
-    return rows
-
-
 def wedge3(low, high, z0, ztop):
     """3.4 solid wedge: low-end bottom, high-end bottom, high-end top. low/high = (x, y, forward)."""
     return [([low[0], low[1], z0], low[2]), ([high[0], high[1], z0], high[2]), ([high[0], high[1], ztop], high[2])]
@@ -190,14 +196,17 @@ SANDBOX_AUTHORED = [
     ('Sandbox Wall, Low Door', 'Wall', 'sand_wall_lowdoor', door10(-0.887, 0.910, 0.086, -0.104, -0.084, 1.709, -0.8065, 0.8295),
      'door wall: faces Y=+0.086/-0.104, Z -0.084..1.709, opening X -0.726..0.749 to Z 0.477, posts centred -0.8065/+0.8295'),
     ('Sandbox Wall, L', 'Wall', 'sand_wall_lsection',
-     arm_end(1.750, 'X', (0.086, -0.104), -0.079, 1.709, PX) + arm_end(-1.759, 'Y', (-0.080, 0.110), -0.079, 1.709, NY),
-     'corner wall: X arm faces Y=+0.086/-0.104 ending at X=1.750, Y arm faces X=-0.080/+0.110 ending at Y=-1.759, '
-     'Z -0.079..1.709; both faces at top and bottom of each free end'),
+     arm('X', 1.750, ((0.086, PY, -0.080), (-0.104, NY, 0.110)), -0.079, 1.709)
+     + arm('Y', -1.759, ((-0.080, NX, 0.086), (0.110, PX, -0.104)), -0.079, 1.709),
+     'corner wall, Z -0.079..1.709: X arm faces Y=+0.086 (outer, from X=-0.080) and -0.104 (inner, from X=0.110) '
+     'ending at X=1.750; Y arm faces X=-0.080 (outer, from Y=0.086) and +0.110 (inner, from Y=-0.104) ending at '
+     'Y=-1.759. Wall rule per arm: top and bottom edge midpoints of each face, free-end side edge at mid-height'),
     ('Sandbox Wall, T', 'Wall', 'sand_wall_tsection',
-     arm_end(1.812, 'X', (0.086, -0.104), -0.083, 1.705, PX) + arm_end(-1.782, 'X', (0.086, -0.104), -0.083, 1.705, NX)
-     + arm_end(-1.759, 'Y', (-0.081, 0.111), -0.083, 1.705, NY),
-     'T wall: through wall faces Y=+0.086/-0.104 ending at X=+1.812/-1.782, stem faces X=-0.081/+0.111 ending at '
-     'Y=-1.759, Z -0.083..1.705; both faces at top and bottom of each of the three free ends'),
+     [r for k, r in enumerate(wall8(-1.782, 1.812, 0.086, -0.104, -0.083, 1.705)) if k not in (4, 5)]
+     + arm('Y', -1.759, ((-0.081, NX, -0.104), (0.111, PX, -0.104)), -0.083, 1.705),
+     'T wall, Z -0.083..1.705: through wall faces Y=+0.086/-0.104 from X=-1.782 to 1.812 (plain wall rule, without '
+     'the -Y face centre top and bottom, which lie where the stem joins); stem faces X=-0.081/+0.111 from Y=-0.104 '
+     'to its free end Y=-1.759 (top and bottom edge midpoints, end at mid-height)'),
     ('Sandbox Large Cube', 'Box', 'sand_large_cube', box8(-0.915, 0.872, -0.935, 0.852, 0.008, 1.793),
      'X -0.915..0.872, Y -0.935..0.852, Z 0.008..1.793'),
     ('Sandbox Large Cube x2', 'Box', 'sand_large_cubex2', box8(-1.709, 1.871, -0.915, 0.860, 0.012, 1.788),
@@ -483,8 +492,13 @@ def main():
     for name, kind, obj, rows, basis in AUTHORED:
         where = 'stock Sandbox' if isinstance(obj, tuple) else 'Void'
         out_pieces.append((name, kind + '; derived from ' + where + ' geometry: ' + basis, [],
-                           [(k + 1, pos, f, UP) for k, (pos, f) in enumerate(rows)]))
+                           [(k + 1, pos, f, UP if abs(f[2]) < 0.5 else PX)
+                            for k, (pos, f) in enumerate(rows)]))
         total += len(rows)
+    for name, kind, entries, rows in out_pieces:
+        for n, pos, f, u in rows:
+            if abs(f[0] * u[0] + f[1] * u[1] + f[2] * u[2]) > 0.001:
+                problems.append('%s #%d: forward and up are not perpendicular' % (name, n))
     if problems:
         print('\n'.join(problems))
         sys.exit(1)

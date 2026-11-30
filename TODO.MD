@@ -9,6 +9,13 @@ delete the link before copying. Sword Base moved to the Isolation slot in the pr
 ## Priorities (user 2026-11-24)
 
 - Beaver Creek moved up to priority (Halo 2 beavercreek through the Tombstone pipeline; see entry below).
+- Spartan DLC loading (user 2026-11-29): installed DLC can appear only after the player has already reached the map
+  list, so a player who opens it early sees no DLC until they leave the list and come back. The engine needs to
+  auto-refresh the map list when DLC finishes mounting, or finish caching/mounting DLC before the player can reach
+  the list.
+  User detail 2026-11-29: today the player can reach the map select and see "loading data" there. Instead, the
+  wait belongs at the Custom Games / Forge menu: if DLC is not yet loaded and ready, show the loading there and
+  hold the player until it is, so map select always opens with every DLC map present.
 - Advanced Forge clean-room rewrite (user 2026-11-26): fresh implementation from tools/h4-forge/ADVANCED-FORGE.md
   (spec in tools/h4-forge/spec), no Halo 4 code or data; saved layouts stay standard Halo 3 variants.
   Magnets are defined in code. Now: Forge Gulch, Force Cove. Later: other maps incl. Void and Sandbox (stock Sandbox

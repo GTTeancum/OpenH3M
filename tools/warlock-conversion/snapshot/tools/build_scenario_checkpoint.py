@@ -110,6 +110,11 @@ def main():
     parser.add_argument('--chiron', action='store_true', help='Convert HGC Chiron with native H3 surface shaders over the Cold Storage basis')
     parser.add_argument('--desolation', action='store_true', help='Convert the identified 2022 Desolation source with the full stock H3 Forge palette')
     parser.add_argument('--haven-draft', action='store_true', help='Convert the official H3EK Haven preview using exact stock H3 shader permutations')
+    parser.add_argument('--forge-budget-extra', type=float, default=0.0,
+                        help='With --stock-forge-palette: add this much to the native Forge budget of the slot map')
+    parser.add_argument('--forge-extra-weapon', action='append', default=[], metavar='TAG=LIKE|KEY|LABEL',
+                        help='With --stock-forge-palette: one more Forge weapon row for a weapon already in the basis map '
+                             '(tag name), cloned from the stock weapon LIKE, shown as LABEL (string id KEY); used by Headlong')
     parser.add_argument('--stock-forge-palette', action='store_true', help='Give the map the slot (basis) map\'s own stock Halo 3 Forge palette, prices, limits and budget. For kit-built maps with no authored palette (Halo 2 ports).')
     parser.add_argument('--stock-materials', action='store_true', help='Convert level materials (under the levels folder) whose option combination exists on the original disc onto that stock H3 material (exact disc template, named parameters). Other materials keep the existing conversion. For maps whose materials were set to stock combinations in the H3 Editing Kit.')
     parser.add_argument('--stock-h3-draft', action='store_true', help='Convert the fresh Battle Canyon H3EK draft using exact stock H3 shaders, without legacy Battle Canyon repairs')
@@ -153,7 +158,11 @@ def main():
         raise ValueError('Report aliases an input file')
     basis_hash = file_hash(args.basis)
     original = (args.disc_maps or project / 'maps') / (args.slot + '.map')
-    if basis_hash != file_hash(original) and not (args.slot == 'lockout' and basis_hash == ACCEPTED_SHA256):
+    # --forge-extra-weapon (user 2026-11-29, Headlong): the basis is then a private copy of the slot map with the extra
+    # weapons ported in (Inject360). It must sit inside the project, and its hash is recorded in the report.
+    ported_basis = bool(args.forge_extra_weapon) and args.basis.resolve().is_relative_to(project) and basis_hash != file_hash(original)
+    if ported_basis: print('basis: ported copy of', original.name, 'with extra Forge weapons', basis_hash, flush=True)
+    if not ported_basis and basis_hash != file_hash(original) and not (args.slot == 'lockout' and basis_hash == ACCEPTED_SHA256):
         raise ValueError('Basis must match the selected original disc map (or the accepted Lockout checkpoint)')
     for path in (output.parent, report.parent):
         path.mkdir(parents=True, exist_ok=True)
@@ -296,6 +305,9 @@ def main():
             # kit-built maps with no authored Forge palette (Halo 2 ports): the slot map's own stock Halo 3 palette,
             # objects, prices, limits and budget (scenario_forge.stage_forge -> forge_world.stage_stock_palette)
             importer.stock_forge_palette = True
+            importer.forge_budget_extra = args.forge_budget_extra
+            if args.forge_extra_weapon:
+                importer.forge_extra_weapons = [(v.split('=', 1)[0], *v.split('=', 1)[1].split('|')) for v in args.forge_extra_weapon]
         importer.stock_h3_draft = args.stock_h3_draft
         if args.haven_draft or args.stock_h3_draft:
             # Preserve authored 2D mip dimensions using the existing encoder's
@@ -395,6 +407,10 @@ def main():
         if args.mythic_only_audio:
             from mythic_audio import applied_replacements
             state['mythic_audio_replacements'] = applied_replacements(importer)
+        if hasattr(importer, 'forge_budget_report'):
+            state['forge_budget'] = importer.forge_budget_report
+        if hasattr(importer, 'forge_extra_report'):
+            state['forge_extra_weapons'] = importer.forge_extra_report
         if hasattr(importer,'stock_forge_report'):
             state['stock_forge_palette'] = importer.stock_forge_report
         if hasattr(importer, 'empty_forge_placeholders'):
