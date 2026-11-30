@@ -143,11 +143,15 @@ class Halo3mpApp : public rex::ReXApp {
     if (rex::cvar::GetFlagSource("render_target_path_d3d12") == rex::cvar::Source::kDefault) {
       rex::cvar::SetFlagByName("render_target_path_d3d12", "rtv");
     }
-    // The 16-bit host representation currently washes Halo 3's gamma render
-    // targets to white on RTV. The original 8-bit path renders them correctly.
+    // Keep Halo 3's gamma render targets in the 16-bit linear host form so that
+    // blending into them is linear, as on the console. The 8-bit form blends in
+    // gamma space, and double-multiply decals (bullet and explosion marks) then
+    // lighten their whole square. The 16-bit form used to wash the output to
+    // white; that was the SDK's raw<->gamma render-target transfer running the
+    // wrong way (patches/rexglue-sdk-gamma-transfer-direction.patch, 2026-11-30).
     if (rex::cvar::GetFlagSource("gamma_render_target_as_unorm16") ==
         rex::cvar::Source::kDefault) {
-      rex::cvar::SetFlagByName("gamma_render_target_as_unorm16", "false");
+      rex::cvar::SetFlagByName("gamma_render_target_as_unorm16", "true");
     }
     // Halo 3's memexport writes are consumed on the GPU in the validated
     // gameplay paths. Synchronous CPU readback adds GPU/CPU stalls without

@@ -20,10 +20,11 @@ link, Custom Games, Forge, and Theater are in scope.
 Known current issues:
 
 - The D3D12 host render-target path is the performance default. Halo 3 MP uses
-  `render_target_path_d3d12=rtv` with `gamma_render_target_as_unorm16=false`;
-  the newer 16-bit gamma host representation washes the 3D output to white.
-  Accurate ROV remains available as a command-line override but is much slower
-  on integrated GPUs.
+  `render_target_path_d3d12=rtv`. Since 2026-11-30 it also uses
+  `gamma_render_target_as_unorm16=true` (see "Gamma render targets" below);
+  before that it used `false`, because the 16-bit form washed the 3D output to
+  white. Accurate ROV remains available as a command-line override but is much
+  slower on integrated GPUs.
 - Generic memexport CPU readback is disabled for Halo 3 MP. The GPU writes are
   preserved, while avoiding synchronous GPU/CPU readback stalls. It can be
   restored for diagnostics with `--readback_memexport=true`.
@@ -516,6 +517,30 @@ Code: `src/position_mark.cpp` (reads the game state on the game thread once per 
 `--halo3mp_position_mark_times_ms=112500,158000` takes marks at those times after launch (run
 `.local/forge-tests/ab2-magnets`: both lines written). The key press itself was not exercised by the
 hidden run (no keyboard input is sent to hidden runs).
+
+## Gamma render targets: 16-bit form and the transfer fix (2026-11-30)
+
+Symptom: bullet and explosion marks drew as pale straight-edged squares on PC (stock maps too: frag grenade
+on Guardian, rifle into the ground on Valhalla; Reflection, Headlong). Cause: with
+`gamma_render_target_as_unorm16=false` the albedo buffer (k_8_8_8_8_GAMMA) is stored as raw gamma bytes and
+blended in gamma space, so a double-multiply decal's neutral 0.5 lands as 0.753 and lightens its whole quad
+by 1.5x. The console blends gamma targets in linear space.
+
+Why the 16-bit form had been switched off: the SDK's render-target transfer between k_8_8_8_8 (raw EDRAM
+bytes) and k_8_8_8_8_GAMMA (linear in R16G16B16A16_UNORM) ran its two conversions the wrong way round, so
+every raw-to-gamma copy brightened the picture again (washed to white).
+`patches/rexglue-sdk-gamma-transfer-direction.patch` swaps them (one block in
+`src/graphics/d3d12/render_target_cache.cpp`). `src/halo3mp_app.h` now defaults the option to true.
+
+Checked by looking, PC only: the marks blend without squares on Valhalla and Reflection; the picture is
+otherwise unchanged (Reflection same view: mean difference 2 of 255); single-player uncapped speed
+unchanged on Reflection (46.0 FPS both ways, two spots). Not measured in split screen. Not tested on the
+Xbox 360 (the console needs nothing; this is host rendering only).
+
+Installed copy (`C:\X360\OpenH3M`): only `rexgpu-xenos.dll` was replaced, and `Spartan.bootstrap.toml`
+beside Spartan.exe sets `gamma_render_target_as_unorm16 = true` (the installed Spartan.exe predates the
+source default). Rollback: delete that file and restore
+`C:\Programming\GitHub\OpenH3M\.local\port-fix\rollback\rexgpu-xenos.installed-20261127.dll`.
 
 ## Screenshots without HUD or weapon (`--nohud`, developer build)
 

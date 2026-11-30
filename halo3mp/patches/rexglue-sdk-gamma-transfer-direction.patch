@@ -1,0 +1,27 @@
+--- a/src/graphics/d3d12/render_target_cache.cpp
++++ b/src/graphics/d3d12/render_target_cache.cpp
+@@ -3229,14 +3229,21 @@
+                       dest_color_format == xenos::ColorRenderTargetFormat::k_8_8_8_8_GAMMA)) {
+             if (source_color_format != dest_color_format) {
+               // Color space conversion between k_8_8_8_8 and
+-              // k_8_8_8_8_GAMMA.
++              // k_8_8_8_8_GAMMA. This path only exists when 8_8_8_8_GAMMA is
++              // represented by linear stored in R16G16B16A16_UNORM, while
++              // k_8_8_8_8 holds the raw EDRAM bytes, which read as PWL gamma
++              // through the gamma view. OpenH3M: the two conversions were the
++              // wrong way round (raw -> gamma target went through
++              // linear-to-gamma), which washed Halo 3 to white.
+               if (dest_color_format != xenos::ColorRenderTargetFormat::k_8_8_8_8) {
++                // Raw gamma bytes to the linear 16-bit gamma target.
+                 for (uint32_t i = 0; i < 3; ++i) {
+-                  DxbcShaderTranslator::PreSaturatedLinearToPWLGamma(a, 1, i, 1, i, 2, 0, 2, 1);
++                  DxbcShaderTranslator::PWLGammaToLinear(a, 1, i, 1, i, true, 2, 0, 2, 1);
+                 }
+               } else {
++                // Linear 16-bit gamma target to raw gamma bytes.
+                 for (uint32_t i = 0; i < 3; ++i) {
+-                  DxbcShaderTranslator::PWLGammaToLinear(a, 1, i, 1, i, true, 2, 0, 2, 1);
++                  DxbcShaderTranslator::PreSaturatedLinearToPWLGamma(a, 1, i, 1, i, 2, 0, 2, 1);
+                 }
+               }
+             }

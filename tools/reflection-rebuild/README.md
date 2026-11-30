@@ -264,7 +264,9 @@ changed for it, and Reflection_20261129_v4 stays staged.
   blend states correct (the scorch is drawn multiply); specular-mask source (59 materials switched, no change).
 - Not the cause but observed: in Reflection the decal bitmaps are bound without their full-resolution level
   (mip_min_level 1, base address = mip address); in stock Guardian with it. Not followed up.
-- PARKED (user, 2026-11-30) until tested on an actual Xbox 360. The user saw no squares with a brute shot and a rocket
+- 2026-11-30, later: the user had the port fix made and deployed for their own test (record:
+  `C:\Programming\GitHub\OpenH3M\halo3mp\BUILD.md`, section "Gamma render targets"). Before that it was
+  PARKED (user, 2026-11-30) until tested on an actual Xbox 360. The user saw no squares with a brute shot and a rocket
   launcher on multiple stock maps; those weapons were not tested in this investigation (frag grenade on Guardian and
   rifle on Valhalla were), so that difference is open. No port change is to be made before the console result.
 - If the port is confirmed as the cause, the fix belongs there: make blending on gamma targets linear (repair the unorm16 path, or correct multiply-type
