@@ -198,7 +198,7 @@ evidence and limitations: [Native draft](../stock-h3-audit/NATIVE-DRAFT.md).
 |---|---|---|---|
 | Headlong | Headlong, Halo 2 (Bungie, 2004) | Official Halo 2 Editing Kit (Halo: MCC), scenario `scenarios\multi\headlong\headlong`, sky `scenarios\skies\multi\headlong\headlong`; Bungie's own level source extracted with the kit's `tool extract-structure-data` | Bungie (original map and assets; level source header names the 2004 Bungie author `ccarney`). No community port is an input. |
 
-Package `Headlong_20261130_v2`, content ID 65FAD81F41EAFB2097E6B02F8663D0EDE7B48965, map ID 1760.
+Package `Headlong_20261130_v4`, content ID 9EB6F2C636ABAAF916FF9F735EC82197D4E5654C, map ID 1760.
 This project's contribution is the Halo 3 Editing Kit rebuild and the original Xbox 360 Halo 3 adaptation
 (stock Halo 3 gameplay objects, Halo 3 materials, lighting bake, LIVE package). Materials since v2 (2026-11-29):
 Halo 3: ODST New Mombasa materials, shader types and textures by Bungie (H3ODSTEK, Halo: MCC; user-approved, since

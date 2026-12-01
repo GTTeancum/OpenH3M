@@ -29,6 +29,8 @@ class TagEdit
         @"objects\vehicles\reach_falcon\",
         @"objects\vehicles\reach_revenant\",
         @"levels\test\asset_library_test\",
+        @"ui\chud\reach_dmr",   // DMR HUD: stock Battle Rifle HUD with a DMR icon (user 2026-11-30)
+        @"ui\chud\ce_magnum",   // CE Magnum HUD: stock Magnum HUD plus the stock Battle Rifle scope (user 2026-11-30)
     };
     static string Kit;
     static void Check(string rel)
@@ -104,6 +106,39 @@ class TagEdit
         else if (f is TagFieldElement) { if (!((TagFieldElement)f).SetStringData(v)) throw new ArgumentException("SetStringData rejected " + v); }
         else throw new ArgumentException("unsupported field type " + f.GetType().Name);
     }
+    static void CopyFields(IEnumerable<TagField> from, IEnumerable<TagField> to)
+    {
+        var a = from.ToList(); var b = to.ToList();
+        if (a.Count != b.Count) throw new InvalidOperationException("field layouts differ");
+        for (int i = 0; i < a.Count; i++)
+        {
+            TagField x = a[i], y = b[i];
+            if (x is TagFieldExplanation || x is TagFieldCustom) continue;
+            if (x is TagFieldBlock)
+            {
+                var xb = (TagFieldBlock)x; var yb = (TagFieldBlock)y;
+                while (yb.Elements.Count > 0) yb.RemoveElement(0);
+                for (int k = 0; k < xb.Elements.Count; k++) { yb.AddElement(); CopyFields(xb.Elements[k].Fields, yb.Elements[k].Fields); }
+            }
+            else if (x is TagFieldStruct)
+            {
+                var xs = (TagFieldStruct)x; var ys = (TagFieldStruct)y;
+                for (int k = 0; k < xs.Elements.Count && k < ys.Elements.Count; k++) CopyFields(xs.Elements[k].Fields, ys.Elements[k].Fields);
+            }
+            else if (x is TagFieldArray)
+            {
+                var xa = (TagFieldArray)x; var ya = (TagFieldArray)y;
+                for (int k = 0; k < xa.Elements.Count && k < ya.Elements.Count; k++) CopyFields(xa.Elements[k].Fields, ya.Elements[k].Fields);
+            }
+            else if (x is TagFieldData) ((TagFieldData)y).SetData(((TagFieldData)x).GetData());
+            else if (x is TagFieldReference) ((TagFieldReference)y).Path = ((TagFieldReference)x).Path;
+            else if (x is TagFieldEnum) ((TagFieldEnum)y).Value = ((TagFieldEnum)x).Value;
+            else if (x is TagFieldFlags) { var xf = (TagFieldFlags)x; var yf = (TagFieldFlags)y; foreach (var it in xf.Items) yf.SetBit(it.FlagName, xf.TestBit(it.FlagName)); }
+            else if (x is TagFieldBlockIndex) ((TagFieldBlockIndex)y).Value = ((TagFieldBlockIndex)x).Value;
+            else if (x is TagFieldElementArray) ((TagFieldElementArray)y).SetStringData(((TagFieldElementArray)x).GetStringData());
+            else if (x is TagFieldElement) ((TagFieldElement)y).SetStringData(((TagFieldElement)x).GetStringData());
+        }
+    }
     // SelectField returns the first field with a name; explanations can share names with real fields.
     static TagField Resolve(TagFile t, string path)
     {
@@ -174,6 +209,17 @@ class TagEdit
                         Check(S("tag")); ((TagFieldBlock)get(S("tag")).SelectField(S("block"))).DuplicateElement(Convert.ToInt32(op["index"])); break;
                     case "clear":
                         Check(S("tag")); ((TagFieldBlock)get(S("tag")).SelectField(S("block"))).RemoveAllElements(); break;
+                    case "paste":
+                        {
+                            // copy element [index] of a block in tag "from" and append it to the same-named block in
+                            // "tag", field by field (blocks, structs and arrays recursively; data fields byte for byte)
+                            Check(S("tag"));
+                            var src = (TagFieldBlock)get(S("from")).SelectField(S("block"));
+                            var dst = (TagFieldBlock)get(S("tag")).SelectField(S("to_block") ?? S("block"));
+                            dst.AddElement();
+                            CopyFields(src.Elements[Convert.ToInt32(op["index"])].Fields, dst.Elements[dst.Elements.Count - 1].Fields);
+                            break;
+                        }
                     case "remove":
                         Check(S("tag")); ((TagFieldBlock)get(S("tag")).SelectField(S("block"))).RemoveElement(Convert.ToInt32(op["index"])); break;
                     default: throw new ArgumentException("op " + kind);

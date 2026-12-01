@@ -68,7 +68,13 @@ Tombstone, Beaver Creek and Elongation (`tools\map-review\speed-review\H2-PORT-R
    - Bake `bake.py ... medium --blob 333` (30-45 minutes).
 
 ## Package (staged 2026-11-29)
-- `Headlong_20261130_v2`, content ID **65FAD81F41EAFB2097E6B02F8663D0EDE7B48965**: v9 plus the ramp as lightmapped level
+- `Headlong_20261130_v4`, content ID **9EB6F2C636ABAAF916FF9F735EC82197D4E5654C**: v3 with the HUD third pass (CE Magnum
+  keeps its aiming circle while zoomed; DMR icon at the stock Battle Rifle icon's size and place; see "Forge weapons,
+  HUD third pass"). Staged 2026-11-30, replacing v3 (deleted). Owner tested in game 2026-11-30: both weapons "perfect" (my scripted Forge run, `weaponsun-forge-ce`, landed on Guardian: timed menu presses while another game instance was loading).
+- Previous: `Headlong_20261130_v3`, content ID DD969E32572757E6D4CABF6883ACC78F804767A2: v2 plus the weapon fixes (CE Magnum
+  zoom with the Battle Rifle scope, DMR firing with Reach's own sounds, DMR HUD icon; see "Forge weapons, second pass").
+  Staged 2026-11-30, replacing v2 (deleted). Installed copy loads (`run-installed-v11`).
+- Previous: `Headlong_20261130_v2`, content ID 65FAD81F41EAFB2097E6B02F8663D0EDE7B48965: v9 plus the ramp as lightmapped level
   geometry (rebaked) and a new menu thumbnail. Staged 2026-11-30, replacing v9 (deleted); map file 82 MB. Installed copy
   loads, 30 FPS at the ramp (`run-installed-v10`).
 - Previous: `Headlong_20261129_v9`, content ID C694E167F4C22AB05ADC931A94351358A841E6DD: v8 plus the CE Magnum and Reach DMR
@@ -331,7 +337,8 @@ ebuild.sh`
   capture the switch puts the flying camera at the player's exact eye position and direction (re-applied every frame,
   because multiplayer camera code switches back to first person each frame), moves the player two units behind the
   camera, captures, then restores the first-person camera.
-- Built into `C:\X360\ISOs\H3M\.local\OpenH3M-source\workexglue-sdk\out\win-amd64\halo3mp.exe` (the test build);
+- Built into `C:\X360\ISOs\H3M\.local\OpenH3M-source\work
+exglue-sdk\out\win-amd64\halo3mp.exe` (the test build);
   the installed `C:\X360\OpenH3M\Spartan.exe` does not have it yet. Default off; no effect without the switch.
 
 ## Blast-mark squares: PC-port fault (2026-11-30, finding from the Reflection session)
@@ -341,3 +348,46 @@ whole square; it reproduces on stock Valhalla. Decal data in converted maps is i
 "Decal cards" above). No map-side fix; the port fix awaits the user's go-ahead. Details:
 `tools\reflection-rebuild\README.md`, section "Blast-mark / bullet-mark squares". The earlier map-side attempts (surface
 types, no-mask materials) are superseded; the no-mask change was reverted.
+
+## Forge weapons, second pass (user 2026-11-30)
+User: "CE Magnum ... has no zoom texture"; "use the standard Magnum's zoom" (the stock Magnum has none; user chose the
+Battle Rifle scope); "Use the Halo 3 HUD icon" (CE Magnum); "DMR uses Battle Rifle sound and should use the canonical
+sound"; "The DMR icon is the bigger win". The CE Magnum equip look was confirmed fixed by the user's own test.
+- Recipe: `.local\headlong\weapons\port_weapons.sh` builds the basis `.local\headlong\weapons\zanzibar.map`:
+  1. Inject360 port of both weapons from the asset-library MCC test map (rebuilt 2026-11-30 with the new HUD tags);
+  2. Inject360 port of Forge World's DMR firing effect (`dw3\r3ach\objects\weapons\rifle\dmr\firing`), with its two
+     Reach sounds (marksman_rifle_fire, marksman_lod_far) copied unchanged from the user's Reach 360 forge_halo.map;
+  3. `resalt.py`; 4. `set_dmr_fire.py` points only the DMR's firing effect at that effect;
+  5. `ce_hud_fix.py`, 6. `dmr_hud_fix.py`: the HUDs rebuilt from the 360's own HUD data. Ported MCC HUD tags carry MCC's
+     screen-scale values (widget scales halved, anchors changed; seen as shrunken icons and no ammo number), so
+     ui\chud\ce_magnum = stock 360 Magnum HUD's six collections + stock 360 Battle Rifle scope collection, and
+     ui\chud\reach_dmr = every value of stock 360 ui\chud\battle_rifle with its two weapon-picture widgets kept on the
+     DMR icon.
+- Asset kit: `ui\chud\ce_magnum.chud_definition` (Magnum HUD + BR scope collection, TagEdit `paste` op added) and
+  `tools\asset-library\reach_dmr\hud.py` (DMR icon bitmap `objects\weapons\rifle\reach_dmr\bitmaps\reach_dmr_hud`, one
+  sprite placed like the Battle Rifle's in weapon_scematics; `ui\chud\reach_dmr.chud_definition`). DMR icon drawn from
+  the DMR side render in the Halo 3 schematic style: `.local\headlong\weapons\icon\make_dmr_icon.py` (Reach shows weapon
+  icons with a font, so there is no Reach image to reuse).
+- Checks (hidden desktop, throwaway builds spawning the player with the weapon): CE Magnum zoom shows the BR scope, gun
+  hidden while zoomed, HUD with ammo number restored (`walk-runs\zoom1`); DMR HUD shows the DMR icon, zoom works
+  (`walk-runs\dmr2`); Forge lists both and spawns the DMR, budget $198 left (`weapons\run-forge-dmr`). Sound not
+  checked by me (test runs are muted); the copied Reach sounds are byte-for-byte the 360 originals.
+- PC port: scripted input now has stick clicks (LTHUMB / RTHUMB; rexglue-sdk `src\kernel\xam\xam_input.cpp`), used for
+  the zoom tests. In the test build only.
+
+## Forge weapons, HUD third pass (2026-11-30)
+User: keep the CE Magnum's aiming circle while zoomed ("2X" label not wanted); "DMR placement needs modification. It
+needs to match the stock sizes and locations."
+- DMR icon: the 360 weapon_scematics sheet is 512 x 256 (half the PC kit's), the Battle Rifle sprite 116 x 37 px. The DMR
+  icon is now drawn at that size with the BR content's placement and line weights (`make_dmr_icon.py`, 128 x 64 sheet,
+  sprite registration at its centre as the BR's). Checked in game next to the stock BR HUD (`walk-runsoth1`).
+- CE crosshair while zoomed: the Magnum crosshair collection (2) had a collection-level "unzoomed" state; it now has no
+  collection state, like the stock BR crosshair collection (`hud_assemble.py`).
+- Scope ring lost when both showed: every chud widget carries a Runtime Widget Index (0x38), which the official tool
+  numbers 0, 1, 2 ... through the HUD (bitmaps then texts, collection by collection; all stock HUDs read so). The copied
+  BR scope collection kept the BR's 4-7, the same as the Magnum crosshair's 4-5; with both shown they shared runtime state
+  and the scope's ring and edge shading were not drawn (`walk-runs\ce9`, `ce10`). `hud_assemble.py` renumbers each
+  assembled HUD as the tool would (ce_magnum 21 widgets, scope now 17-20); zoomed view then shows the BR scope with the
+  CE aiming circle (`walk-runs\ce11`).
+- Builds that overlap corrupt each other (both rebuild the weapons basis and run the H3 tool in the same folders): run
+  `port_weapons.sh` + `rebuild.sh` once at a time. `forge_test.sh` no longer waits for other game instances.
