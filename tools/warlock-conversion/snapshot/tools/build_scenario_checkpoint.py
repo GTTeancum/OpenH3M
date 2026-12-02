@@ -276,7 +276,8 @@ def main():
                 state['limitations'].append('Development candidate: split containment and native validation pending.')
             elif not state['collision_budget']['conversion_ready']:
                 raise ValueError('Forge World needs an offline large-collision BSP rebuild/partition before retail conversion; see collision_budget in report. No engine limits may be raised.')
-        metadata_reserve = 0x1000000 if args.source.name == 's3d_sky_bridgenew.map' else (0xc00000 if args.slot != 'lockout' else 0x800000)
+        # Awash (2026-12-01, 37 H2A Forge pieces): Sky Bridge's 16 MiB staging allowance (allocator space, not an engine limit)
+        metadata_reserve = 0x1000000 if args.source.name in ('s3d_sky_bridgenew.map', 'awash.map') else (0xc00000 if args.slot != 'lockout' else 0x800000)
         if args.mythic_only_audio and args.slot == 'lockout':
             # Complete native Forge dependency graphs exceed the old 8 MiB
             # staging reservation. This is allocator space below stock tags,

@@ -233,6 +233,17 @@ textures are most efficient at multiples of 128
 carry a sky index). Decorators are placed per cluster and are cheap (official). Not a factor in the
 draw comparison above; not studied further.
 
+**Sky render model lighting (found 2026-12-02 on the Awash port, tools\awash-port\README.md).** A sky render model
+carries two pieces of authored lighting next to each other: `sky lights` (the sun and sky glow the lightmapper bakes
+from) and `default lightprobe` (spherical-harmonic light, 16 coefficients per colour). On Awash, Forge objects took their
+light only from the sky's default lightprobe: four different bakes left them unchanged, the default lightprobe changed
+them at once. `tool render` writes neither: no sky lights, and a generic placeholder default lightprobe (the same values
+in every render model, stronger directional than ambient: one side lit, the rest black). `tool render-sky` generated no
+sky lights for that sky either. A rebuilt or custom sky needs both copied or authored after every `tool render`. Stock
+skies' default lightprobe matches the SH projection of their own sky lights (sun included) with x and y negated and the
+DC/L2 terms about 1.2-1.3 times larger (Last Resort, Valhalla). Whether objects on stock maps also lean on it outdoors,
+or only fall back to it when the lightmap lookup fails, is not established.
+
 ## What is still unknown
 
 1. **What one draw call corresponds to:** whether the engine issues one per part or one per visible

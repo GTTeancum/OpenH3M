@@ -86,10 +86,11 @@ class WaterImporter:
                 '_0_1_1_1_2_0_2_2': ('deadlock.map', '_0_1_1_1_2_0_2_3'),
                 '_0_0_1_1_2_0_1_0': ('zanzibar.map', '_0_0_1_1_2_0_2_3'),
                 '_0_0_1_1_1_0_1_0': ('zanzibar.map', '_0_0_1_1_2_0_2_3'),
-                # stock Last Resort ocean (H3EK zanzibar_water_awesome, used by Headlong 2026-11-28): the kit compiles it
-                # to the same template the disc's zanzibar.map ships, so it maps onto itself
-                '_0_0_1_1_2_0_2_3': ('zanzibar.map', '_0_0_1_1_2_0_2_3'),
             })
+        # stock Last Resort ocean (H3EK zanzibar_water_awesome, used by Headlong 2026-11-28): the kit compiles it to the same
+        # template the disc's zanzibar.map ships, so it maps onto itself for any source (Awash 2026-12-01 authors its own
+        # Forge palette, so it has no stock_forge_palette flag)
+        variants['_0_0_1_1_2_0_2_3'] = ('zanzibar.map', '_0_0_1_1_2_0_2_3')
         if getattr(i, 'battle_canyon', False):
             variants['_0_1_1_1_1_0_1_1'] = ('riverworld.map', '_0_1_1_1_1_0_1_3')
         if variant not in variants:

@@ -38,7 +38,9 @@ ADDITIONAL_MAPS = [('sandbox', 'forge_island', 'Force Cove', 1731),
                    ('sandbox', 'void', 'Void', 1755),
                    # Penance (Reach cex_damnation): ho2h3 conversion (riverworld basis) with the H3EK-built collision
                    # from the HREK source swapped in, cave-rock collision simplified (user 2026-11-28); tools\penance-port
-                   ('riverworld', 'penance', 'Penance', 1761)]
+                   ('riverworld', 'penance', 'Penance', 1761),
+                   # Awash (Halo 2 Anniversary Forge map, H2AMPEK -> H3EK), prototype 2026-12-01; tools\awash-port\README.md
+                   ('zanzibar', 'awash', 'Awash', 1762)]
 
 
 # Map IDs already used by custom packages built outside this list (user's installed set, 2026-11-26): Reactor 1752,

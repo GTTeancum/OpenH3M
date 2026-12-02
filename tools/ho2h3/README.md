@@ -59,6 +59,18 @@ Batch of 2026-11-23 (private test folder slots): Breakneck (cex_headlong) -> Val
   not Sandbox's): the scenery palette is the Reach Forge World building pieces from ElDewrito's forge globals
   (forge_palette cfg line, ForgePalette.cs); teleporters, man cannons, lifts, lights and doors are left to the stock
   Halo 3 gameplay palettes, which stay shared from the basis. Basis scenario is levels\dlc\sandbox\sandbox.
+- Void floor (user 2026-12-02: "swap out Void's default floor for this grid", after the Forge grid laid on Awash): the 16 Forge
+  World flat 5x5 platforms replaced by Forge World's own grid, ff_grid_object (one "place" line at the origin, z 1.7; spawns
+  and rifles unchanged). Its shader ff_grid_object_depth glows with Reach's palettized plasma, which has no Halo 3 option:
+  converted as is it drew a flat cyan sheet. void.cfg puts it on stock Sandbox's glowing-grid template (cfg "template ...
+  _2_3_1_0_0_1_0", plasma, the template of sandbox_grid.shader_halogram) with its own grid texture as mask, and gives Halo 3
+  plasma's three colour bands Reach's one glow colour (cfg "param_alias ... color_wide|color_medium|color_sharp
+  self_illum_color"; param_alias works for any shader, not only glass). Without the aliases the defaults made it white.
+  Seen in the PC port (package Void_20261202_v1, content ID
+  F0A9BEEC3CB7982383F5BE450F2E4E0E5C845118, picture grid-v3\run\montage.png): blue glowing checker grid, player and rifles
+  on it. The converter freezes the halogram's animation (no shimmer). Staged 2026-12-02 (user: "Yes, install it") as
+  Void_20261202_v1, replacing Void_20261201_v2 (deleted); the installed copy re-run in place: loads in Forge, player spawns
+  on the blue grid.
 
 Test copies into a game folder must delete the destination first: stock map files in the test folders are hard links to the
 shared install, and a plain copy writes through the link (this overwrote the shared construct.map, 2026-11-23).
