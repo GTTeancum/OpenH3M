@@ -71,6 +71,21 @@ Batch of 2026-11-23 (private test folder slots): Breakneck (cex_headlong) -> Val
   on it. The converter freezes the halogram's animation (no shimmer). Staged 2026-12-02 (user: "Yes, install it") as
   Void_20261202_v1, replacing Void_20261201_v2 (deleted); the installed copy re-run in place: loads in Forge, player spawns
   on the blue grid.
+- Void glass (2026-12-01): Void's one Reach glass, Forge World's for_forge_glass (windows of the covered bunker, double
+  and triple rooms and tall tower), was the frosted side_hall_glass03 stand-in (milky white panes). void.cfg now uses
+  glass_shader (Glass, below): Reach's own values - black albedo with alpha x2, gray base, for_metal_tech_detail x1.5,
+  gun_microbump bump x20, two-lobe specular (normal tint 0.13/0.15/0.22, glancing 1/0.9/0.8), analytical 0.4,
+  environment 0.75, env tint 0.11/0.19/0.25; Reach's opacity is albedo alpha without fresnel, so nothing is lost there.
+  Stock defaults: the cube map (Reach's is the dynamic scenario one) and the white specular mask. Pictures, same camera
+  on test builds with a covered bunker and a double room placed beside the floor (.local\glass-port\evidence): the
+  milky panes are gone, the windows draw as dark tinted glass with the interior visible. Candidate Void_20261201_v1
+  (.local\glass-port\void_v4\candidate, content ID 622D3CD59F0516D7B21E04FFB6C022F797343C25) is a fresh build
+  (.local\glass-port\void_build.sh: build_map.sh, compaction, item order, payload, previews, LIVE) rather than v3's
+  hand-made v2 + phmoalign; the converter's own alignment and the cfg's three forge_palette lines cover those steps.
+  PC port: loads, spawns, walks on the floor (z 2.16); Forge opens with the Forge World scenery list, a piece placed and
+  dropped (budget 9496 -> 9486). Not run: Advanced Forge magnets, the teleporter/goal menu sections, console.
+  Staged 2026-12-01 (user: "Yes, stage Void") as Void_20261201_v1, replacing Void_20261128_v3 (deleted); the installed
+  copy re-run in place: loads, walks on the floor (z 2.16), Forge places a Forge World piece (budget 9486).
 
 Test copies into a game folder must delete the destination first: stock map files in the test folders are hard links to the
 shared install, and a plain copy writes through the link (this overwrote the shared construct.map, 2026-11-23).
@@ -134,6 +149,18 @@ shared install, and a plain copy writes through the link (this overwrote the sha
   an existing ramp rests on the ramp, not the step below. 000 and 001 have no collision-only instance to hold ramps.
 - Glass: Halo 3 has no glass render method group (rmgl); the map cfg "shadergroup" line maps it to a stock Halo 3 glass
   shader (Reflection: Avalanche's side_hall_glass03). Windows and the skylight were empty without it.
+  That one stock shader is frosted (scuffed white base map, white tint): every Reach pane drew milky white (user, Sword
+  Base play test 2026-11-30). Since 2026-12-01 (from Sword Base's private copy): map cfg "glass_shader <stock shader
+  template>" converts each Reach glass onto that template with its own textures, tint, specular and cube map (option
+  names read from the package's own glass definition, alpha blend), written as rmsh "<name>_glass"; per-shader cfg lines
+  (template, real_scale, albedo_scale, anim_retarget) must use that name. "param_alias <shader>_glass <target> <source>"
+  gives a template parameter (texture + transform, or real) the source's parameter of another name, e.g. a Reach detail
+  bump (frame bars) as the template's only bump. Template used: _0_1_0_2_2_1_0_3_0_0 (albedo default, standard bump,
+  specular mask texture, two-lobe phong, per-pixel cube map, alpha blend); add "real_scale <shader>_glass
+  area_specular_contribution 0" (Reach glass has no area specular; the template's default is 0.5). Not reproducible on
+  a stock template: Reach's opacity fresnel (more opaque toward grazing angles). Why that template:
+  tools\map-review\swordbase-study.md, Glass. build_map.sh exports both as HO2H3_GLASS_SHADER / HO2H3_PARAM_ALIAS
+  (the cfg replaces a caller's value). Without a glass_shader line the "shadergroup rmgl" substitute applies as before.
 - Soft kill volumes: Reach "kill_soft" trigger volumes left out (Halo 3 kills on contact); safe triggers cleared.
 - Physics model MOPP data (phmo byte array, one 48-byte Havok header + code per MOPP) stays in the source byte order
   unless swapped: header fields to big-endian, code bytes unchanged (TagTool's ConvertHkpMoppData treats the Halo 3
@@ -268,7 +295,7 @@ eferenceorge_world_palette.json, Forge World first, then every Reach MP map). O
   fields (pass, angles, shader options) match stock Halo 3's, so the decals themselves convert correctly.
 - Two-sided cleanup only keeps rebuilds whose tree TagTool's builder verifies itself: trees that needed the empty-leaf
   fallback made Breakneck fail to load ("players failed to load content").
-- Not converted yet (left out by build_map.sh): sounds, animations, decorators; glass (rmgl) has no Halo 3 group.
+- Not converted yet (left out by build_map.sh): sounds, animations, decorators; glass (rmgl) has no Halo 3 group (converted onto a stock template with cfg glass_shader, see Glass above).
 
 ## Diagnostic commands
 ho2h3 collcheck <src> <sbsp> <360 map> <sbsp> [list]   whole-map collision check (see above)

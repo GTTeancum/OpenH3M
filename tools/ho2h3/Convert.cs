@@ -126,6 +126,10 @@ namespace Ho2H3
                 if (baseMode && g != "scnr" && g != "sbsp" && g != "sLdT" && g != "Lbsp" && owner.ContainsKey(key)) { ByStockName(key, "stock Halo 3"); continue; }
                 if (!owned || NeverConvert.Contains(g)) { ByStockName(key, owned ? "shader program by name" : "base cache"); continue; }
                 if (g == "Lbsp") { lbspTags.Add(t); foreach (var d in h.Dependencies) q.Enqueue(cache.TagCache.GetTag(d)); continue; }   // merged into the scenario lightmap
+                // Reach glass (rmgl) converted as a Halo 3 shader (HO2H3_GLASS_SHADER=<stock shader template>, Sword Base
+                // 2026-11-30): Halo 3 has no glass group; the glass's own textures, tint and reflection settings go onto a stock
+                // shader template (Shaders.cs), emitted as rmsh "<name>_glass" (the package can hold an rmsh of the same name)
+                if (g == "rmgl" && Shaders.GlassTemplate != null) { convert.Add(t); foreach (var d in h.Dependencies) q.Enqueue(cache.TagCache.GetTag(d)); continue; }
                 // a whole group Halo 3 lacks mapped to one stock tag (map cfg "shadergroup", e.g. Reach glass -> stock glass shader)
                 if (!h3Groups.Contains(g) && groupSubst.TryGetValue(g, out var gs)) { ByStockName(gs, "group substitute"); continue; }
                 if (!h3Groups.Contains(g)) { unresolved.Add("group not in Halo 3: " + key); continue; }
@@ -169,10 +173,18 @@ namespace Ho2H3
                 Dictionary<int, float> modelRadius = null; int modelObjectData = 0;
                 foreach (var t in convert)
                 {
-                    string g = t.Group.Tag.ToString();
+                    string g = t.Group.Tag.ToString(), tagName = t.Name;
                     try
                     {
                         var def = preDefs.TryGetValue(t.Index, out var pd) ? pd : cache.Deserialize(stream, t);
+                        // Reach glass as a Halo 3 shader: same layout (render method + material name), written as rmsh
+                        if (g == "rmgl" && def is TagTool.Tags.Definitions.RenderMethod grm)
+                        {
+                            var sh = new TagTool.Tags.Definitions.Shader();
+                            foreach (var f in typeof(TagTool.Tags.Definitions.RenderMethod).GetFields()) f.SetValue(sh, f.GetValue(grm));
+                            var mf = def.GetType().GetField("Material"); if (mf != null) sh.Material = (TagTool.Common.StringId)mf.GetValue(def);
+                            def = sh; g = "rmsh"; tagName = Shaders.GlassName(t.Name);
+                        }
                         shaders.ConvertAll(def, t);
                         if (def is TagTool.Tags.Definitions.Scenario scn0 && t == root) { if (DropBsps.Keep != null) DropBsps.Apply(scn0, scn0.StructureBsps.Select(r => r.StructureBsp == null ? 0 : (cache.Deserialize<TagTool.Tags.Definitions.ScenarioStructureBsp>(stream, r.StructureBsp).Clusters?.Count ?? 0)).ToArray(), log); Placements.Add(cache, scn0, root.Name, subst, owner, shaders.StockTag, StockRef, log, unresolved); ForgePalette.Apply(cache, scn0, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, log); SimTable.Build(cache, scn0, convert, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, t => tagDatum(t).Value, log); }
                         resources.Prepare(t, def, tagDatum);
@@ -213,7 +225,7 @@ namespace Ho2H3
                         if (addrBase + span + 0x10000 > 0xF0000000u) throw new InvalidOperationException("container address space exhausted");
                         addrBase += (uint)((span + 0x10000) & ~0xFFFFL);
                         foreach (var b in blocks) container.AddDataBlock(b);
-                        container.AddTag(new ExtractedTag(datum[t.Index], mainAddr, CharConstant.FromString(g), t.Name));
+                        container.AddTag(new ExtractedTag(datum[t.Index], mainAddr, CharConstant.FromString(g), tagName));
                     }
                     catch (Exception ex) { failed++; unresolved.Add($"conversion failed: {g}:{t.Name}: {ex.Message}"); datum.Remove(t.Index); }
                 }
@@ -250,7 +262,7 @@ namespace Ho2H3
                 Console.WriteLine($"injected tags {injector.InjectedTags.Count} | blocks {injector.InjectedBlocks.Count} | strings {injector.InjectedStringIDs.Count} | resources {injector.InjectedResources.Count} | pages {injector.InjectedPages.Count}");
             }
             // tags whose resources the zone sets must load: converted tags and stock tags copied from other maps
-            var zoneKeys = convert.Where(t => datum.ContainsKey(t.Index)).Select(t => t.Group.Tag.ToString() + ":" + t.Name).ToList();
+            var zoneKeys = convert.Where(t => datum.ContainsKey(t.Index)).Select(t => t.Group.Tag.ToString() == "rmgl" && Shaders.GlassTemplate != null ? "rmsh:" + Shaders.GlassName(t.Name) : t.Group.Tag.ToString() + ":" + t.Name).ToList();
             foreach (var l in log) foreach (var line in l.Split('\n')) if (line.StartsWith("grafted ")) { var w = line.TrimEnd('\r').Split(' '); int f = Array.LastIndexOf(w, "from"); if (f > 2) zoneKeys.Add(w[1] + ":" + string.Join(" ", w.Skip(2).Take(f - 2))); }
             File.WriteAllLines(output + ".keys.txt", zoneKeys.Distinct());
             File.WriteAllLines(output + ".log.txt", log);

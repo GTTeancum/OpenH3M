@@ -284,3 +284,9 @@ changed for it, and Reflection_20261129_v4 stays staged.
 - BSPs 000 (city background) and 001 not exported yet; Reach seams dropped (H3 loads BSPs without seams).
 - 333 Reach convex physics proxies not used (H3 builds instance physics from collision).
 - Water surfaces exported as geometry; their H3 water shader is still to be made.
+
+## Glass check (2026-12-01)
+The shared converter's new Reach glass conversion (cfg glass_shader, tools\ho2h3\README.md Glass) does not change the
+installed Reflection: its build (.localeflection-swapeflection_swap.cfg) already replaces all six m52 Reach glass
+shaders with Halo 3 shaders built from Reach's values (reach_glass_shaders.py, 2026-11-28/29, tuned after the user's
+play test); its log shows no frosted side_hall_glass03 substitute. Not rebuilt.

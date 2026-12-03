@@ -86,14 +86,29 @@ namespace Ho2H3
         public static List<(string shader, string from, string to)> AnimRetarget = new List<(string, string, string)>();
         public static List<(string shader, string param, float factor)> RealScale = new List<(string, string, float)>();
         public int ReachModelMapped;
+        // Reach glass (rmgl) as a Halo 3 shader (Sword Base 2026-11-30, HO2H3_GLASS_SHADER=<stock shader template>): Halo 3 has
+        // no glass group. Reach's glass shader is alpha-blended: colour = lit albedo (base map x detail map x albedo colour) +
+        // two-lobe specular + per-pixel cube map reflection, opacity = albedo alpha, raised toward glancing angles by an opacity
+        // fresnel. The stock template carries the same terms by the same names (Halo 3 has no opacity fresnel). The converted
+        // tag is written as rmsh "<name>_glass" (Convert.cs). Map cfg lines for it (template, real_scale ...) use that name.
+        public static string GlassTemplate = Environment.GetEnvironmentVariable("HO2H3_GLASS_SHADER");
+        public static string GlassName(string name) => name + "_glass";
+        // HO2H3_PARAM_ALIAS="<shader> <target parameter> <source parameter>;...": the target template parameter (texture and its
+        // transform, or real) takes the source's parameter of the other name, e.g. a Reach glass detail bump (the frame bars)
+        // as the stock template's only bump map
+        public static readonly Dictionary<(string, string), string> ParamAlias = (Environment.GetEnvironmentVariable("HO2H3_PARAM_ALIAS") ?? "")
+            .Split(';', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)).Where(w => w.Length == 3)
+            .ToDictionary(w => (w[0].ToLowerInvariant(), w[1]), w => w[2]);
         public void Convert(RenderMethod rm, CachedTag tag)
         {
             if (rm.ShaderProperties == null || rm.ShaderProperties.Count == 0 || rm.ShaderProperties[0].Template == null) return;
-            var p = rm.ShaderProperties[0]; var hoTemplate = p.Template; string where = $"{tag.Name}.{tag.Group.Tag}";
+            bool glass = tag.Group.Tag.ToString() == "rmgl" && GlassTemplate != null; string tname = glass ? GlassName(tag.Name) : tag.Name;
+            var p = rm.ShaderProperties[0]; var hoTemplate = p.Template; string where = $"{tname}.{(glass ? "rmsh" : tag.Group.Tag.ToString())}";
+            string Src(string n) => ParamAlias.TryGetValue((tname.ToLowerInvariant(), n), out var s) ? s : n;
             try
             {
                 if (!ShaderMatcherNew.Rmt2Descriptor.TryParse(hoTemplate.Name, out var desc) || desc.IsMs30) { _log.Add($"shader: template name not understood {hoTemplate.Name} ({where})"); Failed++; Clear(rm); return; }
-                string type = desc.Type;
+                string type = glass ? "shader" : desc.Type;
                 // Halo Online option names
                 var gen = desc.GetGenerator();
                 var hoNames = new Dictionary<string, string>();
@@ -105,6 +120,21 @@ namespace Ho2H3
                         var opts = gen.GetMethodOptionNames(i);
                         hoNames[Fix(methods.GetValue(i).ToString().ToLowerInvariant())] = desc.Options[i] < opts.Length ? Fix(opts.GetValue(desc.Options[i]).ToString().ToLowerInvariant()) : null;
                     }
+                }
+                // glass has no generator: its option names come from the package's own glass definition; it always blends
+                if (glass)
+                {
+                    if (rm.BaseRenderMethod is TagTool.Cache.HaloOnline.CachedTagHaloOnline hb && !hb.IsEmpty())
+                    {
+                        var hdef = _ho.Deserialize<RenderMethodDefinition>(_hoStream, rm.BaseRenderMethod);
+                        for (int i = 0; i < hdef.Categories.Count && i < desc.Options.Length; i++)
+                        {
+                            var cat = hdef.Categories[i];
+                            hoNames[_ho.StringTable.GetString(cat.Name)] = desc.Options[i] < cat.ShaderOptions.Count ? _ho.StringTable.GetString(cat.ShaderOptions[desc.Options[i]].Name) : null;
+                        }
+                    }
+                    hoNames["blend_mode"] = "alpha_blend";
+                    _log.Add($"shader: {where} Reach glass options [{string.Join(",", hoNames.Select(kv => kv.Key + "=" + kv.Value))}]");
                 }
                 // stock Halo 3 definition
                 if (!_rmdf.TryGetValue(type, out var rd))
@@ -147,7 +177,7 @@ namespace Ho2H3
                 // closest stock template: weighted category agreement; then no graft; then simplest
                 var best = cands.OrderByDescending(x => Enumerable.Range(0, want.Length).Sum(i => i < x.opts.Length && x.opts[i] == want[i] ? (Weight.TryGetValue(catNames[i], out var w) ? w : 300) : 0))
                     .ThenBy(x => _owner["rmt2:" + x.name] == _basis ? 0 : 1).ThenBy(x => x.opts.Sum()).First();
-                if (TemplateFor.TryGetValue(tag.Name, out var forced)) { var fc = cands.FirstOrDefault(x => x.name.EndsWith("\\" + forced, StringComparison.OrdinalIgnoreCase)); if (fc.name != null) best = fc; else _log.Add($"shader: template {forced} for {tag.Name} is not a stock template; closest match kept"); }
+                if (TemplateFor.TryGetValue(tname, out var forced) || (glass && (forced = GlassTemplate) != null)) { var fc = cands.FirstOrDefault(x => x.name.EndsWith("\\" + forced, StringComparison.OrdinalIgnoreCase)); if (fc.name != null) best = fc; else _log.Add($"shader: template {forced} for {tag.Name} is not a stock template; closest match kept"); }
                 bool exact = best.opts.Length == want.Length && best.opts.SequenceEqual(want);
                 string diff = exact ? "" : " [" + string.Join(" ", Enumerable.Range(0, want.Length).Where(i => i >= best.opts.Length || best.opts[i] != want[i]).Select(i => $"{catNames[i]}:{Opt(rd, i, want[i])}->{(i < best.opts.Length ? Opt(rd, i, best.opts[i]) : "?")}")) + "]";
                 var (hc, hs, ht) = H3Tag("rmt2:" + best.name);
@@ -269,7 +299,8 @@ namespace Ho2H3
                 var tex = new List<TextureConstant>(); int defaulted = 0;
                 foreach (var n in h3t.TextureParameterNames.Select(x => HName(x.Name)))
                 {
-                    int si = hoTex.IndexOf(n); TextureConstant tc;
+                    int si = hoTex.IndexOf(Src(n)); TextureConstant tc;
+                    if (Src(n) != n) _log.Add($"shader: {where} {n} <- source {Src(n)} ({(si >= 0 ? "found" : "not in source")}, map cfg param_alias)");
                     bool maskAlias = si < 0 && specMaskSwitched && n == "specular_mask_texture";
                     if (maskAlias) si = hoTex.IndexOf("base_map");
                     if (si >= 0 && si < p.TextureConstants.Count)
@@ -302,7 +333,7 @@ namespace Ho2H3
                 var real = new List<RealConstant>();
                 foreach (var n in h3Real)
                 {
-                    int si = hoReal.IndexOf(n);
+                    int si = hoReal.IndexOf(Src(n));
                     if (si < 0 && specMaskSwitched && n == "specular_mask_texture") si = hoReal.IndexOf("base_map");
                     if (si >= 0 && si < p.RealConstants.Count) { real.Add(p.RealConstants[si]); continue; }
                     defaulted++; var d = Default(n, x => x.Type != RenderMethodOption.ParameterBlock.OptionDataType.Bool && x.Type != RenderMethodOption.ParameterBlock.OptionDataType.Int);
@@ -323,7 +354,7 @@ namespace Ho2H3
                     int dci = hoReal.IndexOf("diffuse_coefficient"), aci = h3Real.IndexOf("albedo_color");
                     // map cfg "albedo_scale <shader tag name> <factor>" (per-map brightness correction, AGENTS.md 2026-10-25): the
                     // albedo colour times the factor, e.g. Reflection's white interior walls clipping to flat white
-                    if (aci >= 0 && AlbedoScale.TryGetValue(tag.Name, out var fs))
+                    if (aci >= 0 && AlbedoScale.TryGetValue(tname, out var fs))
                     {
                         var src = real[aci];
                         real[aci] = new RealConstant { Arg0 = src.Arg0 * fs, Arg1 = src.Arg1 * fs, Arg2 = src.Arg2 * fs, Arg3 = src.Arg3 };
@@ -331,7 +362,7 @@ namespace Ho2H3
                     }
                     // map cfg "real_scale <shader tag name> <parameter> <factor>": one real parameter times the factor (all four
                     // values), e.g. a Reach reflection strength meant for its own dimmer cube map or for a masked surface
-                    foreach (var rs in RealScale.Where(x => x.shader.Equals(tag.Name, StringComparison.OrdinalIgnoreCase)))
+                    foreach (var rs in RealScale.Where(x => x.shader.Equals(tname, StringComparison.OrdinalIgnoreCase)))
                     {
                         int ri = h3Real.IndexOf(rs.param);
                         if (ri < 0 || ri >= real.Count) { _log.Add($"shader: {where} has no real {rs.param} (map cfg real_scale)"); continue; }
@@ -394,7 +425,7 @@ namespace Ho2H3
                 // map cfg "anim_retarget <shader> <source parameter> <target parameter>": that source parameter's animation
                 // also drives the target parameter (the target template lacks the source one), e.g. a Reach scrolling specular
                 // mask moved onto the bump maps so the moving highlights survive on a Halo 3 template without the mask
-                foreach (var ar in AnimRetarget.Where(x => x.shader.Equals(tag.Name, StringComparison.OrdinalIgnoreCase)))
+                foreach (var ar in AnimRetarget.Where(x => x.shader.Equals(tname, StringComparison.OrdinalIgnoreCase)))
                 {
                     var src = animated.Where(x => x.Name == ar.from).ToList();
                     if (src.Count == 0) { _log.Add($"shader: {where} has no animated {ar.from} (map cfg anim_retarget)"); continue; }

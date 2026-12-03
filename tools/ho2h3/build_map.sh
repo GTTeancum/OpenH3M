@@ -16,7 +16,7 @@ SALT='C:\Programming\GitHub\OpenH3M\.local\asset-tools\inject360\resource_salt.b
 val() { grep -E "^$1 " "$CFG" | head -1 | sed -E "s/^$1 //" | tr -d '\r'; }
 PAK=$(val ho_pak); [ -z "$PAK" ] && PAK='C:\Programming\GitHub\OpenH3M\.local\reference\eldewrito-reach-amp\reach_advanced_multiplayer_v2.pak'
 BASIS=$(val basis); BSCN=$(val basis_scenario); SCN=$(val ho_scenario); [ -z "$SCN" ] && SCN=$(val scenario)
-ARGS=()
+ARGS=(); GLASS=; PALIAS=
 while IFS= read -r line; do
   line=${line%$'\r'}; kind=${line%% *}; rest=${line#* }
   case "$kind" in
@@ -35,11 +35,18 @@ while IFS= read -r line; do
     forge_prices) ARGS+=(--forge-prices "$(echo "$rest" | sed 's/ *$//')");;
     nodecal) s=$(echo "$rest" | sed 's/ *$//'); export HO2H3_NODECAL="${HO2H3_NODECAL:+$HO2H3_NODECAL;}${s%% *}=${s#* }";;
     nodraw) export HO2H3_NODRAW="${HO2H3_NODRAW:+$HO2H3_NODRAW;}$(echo "$rest" | sed 's/ *$//')";;
+    # Reach glass (rmgl) as a Halo 3 shader: "glass_shader <stock template>" and "param_alias <shader> <target> <source>"
+    # (Shaders.cs GlassTemplate / ParamAlias; the converted tag is rmsh "<name>_glass", which per-shader lines must use)
+    glass_shader) GLASS=$(echo "$rest" | sed 's/ *$//');;
+    param_alias) PALIAS="${PALIAS:+$PALIAS;}$(echo "$rest" | sed 's/ *$//')";;
     shadergroup) a=$(echo "${rest%%=*}" | sed 's/ *$//'); b=$(echo "${rest#*=}" | sed 's/^ *//'); ARGS+=(--group-substitute "$a=$b");;
     weapon|equipment) a=$(echo "${rest%%=*}" | sed 's/ *$//'); b=$(echo "${rest#*=}" | sed 's/^ *//')
        g=$([ "$kind" = weapon ] && echo weap || echo eqip); ARGS+=(--substitute "$g:$a=$b");;
   esac
 done < "$CFG"
+# the cfg's glass lines replace any value the caller exported (one source; duplicate aliases would fail the lookup)
+[ -n "$GLASS" ] && export HO2H3_GLASS_SHADER="$GLASS"
+[ -n "$PALIAS" ] && export HO2H3_PARAM_ALIAS="$PALIAS"
 # general rule: audio, animation and decorator (grass) data are not converted yet; their tags are left out
 for g in snd! lsnd jmad dctr $HO2H3_EXTRA_SKIP; do ARGS+=(--skip "$g"); done
 

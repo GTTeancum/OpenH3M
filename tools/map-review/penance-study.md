@@ -346,3 +346,8 @@ Result (runs\v10\shot_170000ms.png, kept as .local\penance\v10_rock_wall.png): t
 Brightness: exposure, its range and the auto-brightness target each +0.6 stop (x1.5) in the map's camera settings (fix_shaders.sh).
 
 Staged as Penance_20261129_v10, content ID EC2351461347D1EFC97FA280B46A6109926CECBB. Loads; six shots inspected, no fault.
+
+## Glass check (2026-12-01)
+Penance has no Reach glass of the rmgl kind: its build log shows no frosted side_hall_glass03 substitute; its glass pieces
+(cov glass tiles, strips, tubes) are ordinary shaders converted as before. The shared converter's new glass conversion
+(tools\ho2h3\README.md Glass) therefore changes nothing here. Not rebuilt.
