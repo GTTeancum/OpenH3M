@@ -219,3 +219,18 @@ rock simplified), stock Halo 3 gameplay objects, effects and waterfall left out 
 Halo 3's water program, Reach per-vertex rock lighting carried into the lightmap, brightness lift, LIVE package.
 Preview image: Bungie/343's Penance picture from Halo: MCC (levelstexturepack `HREACHMP_PENANCELARGE`).
 Evidence: `tools\map-review\penance-study.md`.
+
+
+## Sword Base — Reach map converted from its Halo Online port, 2026-11-30
+
+| Map | Original map/game | Exact source | Credited source creators |
+|---|---|---|---|
+| Sword Base | Sword Base, Halo: Reach (Bungie, 2010) | `reach_advanced_multiplayer_v2.pak` (ElDewrito / Halo Online mod package "Reach Advanced Multiplayer", dewsha.re mod 242, local copy `.local\reference\eldewrito-reach-amp\`), scenario `levels\multi\20_sword_slayer\20_sword_slayer`; collision of the main structure BSP and its placed pieces built by the official Halo 3 tool from Bungie's own source in the official Halo: Reach Editing Kit (HREK, Halo: MCC; `levels\multi\20_sword_slayer`) | Reach map and assets: Bungie. Halo Online port: AMP Collective (attribution as recorded for the package; individual authors not verified). |
+
+This project's contribution is the original Xbox 360 Halo 3 adaptation: ho2h3 conversion (Isolation basis), HREK
+collision swap, stock Halo 3 gameplay objects, the lift glow on stock Halo 3 sprite modes and Halo 3's own lift glow
+texture, Reach glass on stock Halo 3 shader templates, Bungie's atrium Covenant lift (converted from the package; the
+Halo Online port left it out), Forge item table order, LIVE package.
+Installed package (staged 2026-12-01): `SwordBase_20261201_v3`, content ID DD6556EF9C573AE9362A315FC1528E69A5C874A5,
+map ID 1757; it replaced `SwordBase_20261130_v7` (content ID 4E24D39B37B604FB334A3263C06BF9ACE66476C3). Preview image: Bungie's Sword Base picture from the Halo: Reach Xbox 360
+game (`maps\images\m_10_sword_slayer.blf`). Evidence: `tools\map-review\swordbase-study.md`.
