@@ -71,6 +71,7 @@ namespace Ho2H3
                 else if (a[i] == "--place") { var w = a[++i].Split(' ', StringSplitOptions.RemoveEmptyEntries); var ic = System.Globalization.CultureInfo.InvariantCulture; Placements.Extra.Add((w[0], double.Parse(w[1], ic), double.Parse(w[2], ic), double.Parse(w[3], ic), w.Length > 4 ? double.Parse(w[4], ic) : 0)); }
                 else if (a[i] == "--ramp-zone") { var z = a[++i].Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); Ramps.Zones.Add((z[0], z[1], z[2], z[3], z.Length > 4 ? z[4] : double.MinValue, z.Length > 5 ? z[5] : double.MaxValue)); }
                 else if (a[i] == "--forge-palette") { var w = a[++i].Split(';'); ForgePalette.Specs.Add((w[0].Trim(), w[1].Trim(), w[2].Trim(), w.Length > 3 && w[3].Trim() == "keep_stock")); }   // keep_stock per block (ForgePalette.cs)
+                else if (a[i] == "--forge-stock") { var w = a[++i].Split(';').Select(x => x.Trim()).ToArray(); ForgePalette.StockSpecs.Add((w[0], w[1], w[2], w[3], w[4])); }   // stock entries from another stock map (ForgePalette.cs)
                 else if (a[i] == "--basis-scenario") basisScenario = a[++i];
                 else if (a[i] == "--forge-prices") ForgePalette.LoadPrices(a[++i]);
                 else if (a[i] == "--forge-budget") ForgePalette.Budget = float.Parse(a[++i], System.Globalization.CultureInfo.InvariantCulture);

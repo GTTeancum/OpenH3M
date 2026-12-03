@@ -48,7 +48,7 @@ redirect into a work folder.
 | SkyBridge_20261119_v1 | 9A23C8B4FAC24082064FF40A08427BA25789DAD4 | repo (owner's console build; in progress: performance) |
 | SwordBase_20261201_v3 | DD6556EF9C573AE9362A315FC1528E69A5C874A5 | built here (tools\swordbase-port\build.sh: Bungie's HREK collision through the official H3 tool, lift glow fixed, Reach glass, atrium lift column, Bungie's Covenant lift, Forge item table sorted, Reach thumbnail; map ID 1757); replaces SwordBase_20261130_v7 (tools\map-review\swordbase-study.md) |
 | Tombstone_20261121_v1 | (built 2026-11-21 as Tombstone_test; ID not recorded) | repo |
-| Void_20261128_v3 | 946B32B222FDF9A0A4FB90C967C46ABA6DC812EF | v2 with every physics-model Rigid Bodies / Materials block moved onto a 16-byte boundary in place (ReachPort phmoalign: 234 of 662 blocks were off; the centre of mass had come out offset along X by the body's mass, breaking Advanced Forge magnets and the held-piece camera); replaces v2 (map ID 1755) |
+| Void_20261201_v2 | BDEB5F29CECC38AF024E3B8A151D43C0D41FFBB0 | TEST (user 2026-12-01): v1 plus Foundry's 35 stock Forge pieces (18 to scenery, 17 to teleporters; forge_stock lines in .local/void-foundry/void_foundry.cfg). Rollback: .local/void-foundry/rollback/Void_20261201_v1 (622D3CD5..., kept at the user's request for this test) |
 | Warlock_20261114_v1 | EE364859E0712D7DC5EDC2C6B0B3844A74176C46 | Downloads |
 
 Downloads (`C:\Users\smmel\Downloads\4D5307E6\00000002`): renamed to the same names; older duplicates of Forge Gulch,

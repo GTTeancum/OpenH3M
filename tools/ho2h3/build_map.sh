@@ -31,6 +31,7 @@ while IFS= read -r line; do
     place) ARGS+=(--place "$(echo "$rest" | sed 's/ *$//')");;
     ramp_zone) ARGS+=(--ramp-zone "$(echo "$rest" | sed 's/ *$//')");;
     forge_palette) ARGS+=(--forge-palette "$(echo "$rest" | sed 's/ *$//')");;
+    forge_stock) ARGS+=(--forge-stock "$(echo "$rest" | sed 's/ *$//')");;
     forge_budget) ARGS+=(--forge-budget "$(echo "$rest" | sed 's/ *$//')");;
     forge_prices) ARGS+=(--forge-prices "$(echo "$rest" | sed 's/ *$//')");;
     nodecal) s=$(echo "$rest" | sed 's/ *$//'); export HO2H3_NODECAL="${HO2H3_NODECAL:+$HO2H3_NODECAL;}${s%% *}=${s#* }";;

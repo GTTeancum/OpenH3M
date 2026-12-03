@@ -341,3 +341,4 @@ User: keep the good-looking ho2h3 Reflection and stage the collision fixes in it
   attached to every cluster; otherwise the sky never drew (stock Guardian attaches 1 of 26).
 - Map cfg `convert <grp:name>` (--extra-root): a package tag converted although nothing placed references it.
 
+- Stock Forge entries from another stock map (cfg "forge_stock <stock map> ; <scenario> ; <block> ; <object regex> ; <target block>", ForgePalette.cs, 2026-12-01): that stock Halo 3 scenario's Forge entries are appended to the target block with their own name, maximum and price, and their objects copied in from the stock maps. Void test: Foundry's 35 pieces; at most 64 entries per menu (checked).

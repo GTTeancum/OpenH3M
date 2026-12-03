@@ -17,6 +17,10 @@ namespace Ho2H3
     public static class ForgePalette
     {
         public static List<(string forg, string regex, string block, bool keep)> Specs = new List<(string, string, string, bool)>();
+        // map cfg "forge_stock <stock map> ; <its scenario> ; <its block> ; <object name regex> ; <target block>" (Void 2026-12-01:
+        // Foundry's Forge pieces): that stock Halo 3 scenario's Forge entries whose object matches are appended to the target
+        // block with their own display name, maximum and price; the objects are copied in from that stock map (stock asset).
+        public static List<(string map, string scenario, string block, string regex, string target)> StockSpecs = new List<(string, string, string, string, string)>();
         public static float Budget;
         // map cfg "forge_prices <json>" (ho2h3 reachpal output): price and maximum per object from a Reach Forge palette
         // (Void: Forge World's own). The first entry for an object wins, ordinary palettes before the "thorage" ones.
@@ -96,6 +100,31 @@ namespace Ho2H3
                 }
                 f.SetValue(scn, list);
                 log.Add($"forge palette: {block}: {stock} stock Halo 3 entries + {list.Count - stock} converted" + (Prices != null ? $"; prices from the map cfg's palette, {unpriced.Count} without a price ($1): {string.Join(", ", unpriced)}" : ""));
+            }
+            // stock entries from another stock Halo 3 map's Forge lists (forge_stock)
+            var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var b in new[] { "SandboxVehicles", "SandboxWeapons", "SandboxEquipment", "SandboxScenery", "SandboxTeleporters", "SandboxGoalObjects", "SandboxSpawning" })
+                foreach (var e in (List<Scenario.SandboxObject>)typeof(Scenario).GetField(b).GetValue(scn) ?? new List<Scenario.SandboxObject>())
+                    if (e.Object != null) listed.Add(e.Object.Name);
+            foreach (var (map, sname, sblock, regex, target) in StockSpecs)
+            {
+                var (sc, ss) = h3(map);
+                var sscn = sc.Deserialize<Scenario>(ss, sc.TagCache.GetTag(sname, "scnr"));
+                var src = (List<Scenario.SandboxObject>)(typeof(Scenario).GetField(sblock) ?? throw new ArgumentException("no scenario block " + sblock)).GetValue(sscn) ?? new List<Scenario.SandboxObject>();
+                var tf = typeof(Scenario).GetField(target) ?? throw new ArgumentException("no scenario block " + target);
+                var list = (List<Scenario.SandboxObject>)tf.GetValue(scn) ?? new List<Scenario.SandboxObject>();
+                var re = new Regex(regex, RegexOptions.IgnoreCase); int added = 0; var missing = new List<string>();
+                foreach (var e in src)
+                {
+                    if (e.Object == null || !re.IsMatch(e.Object.Name) || listed.Contains(e.Object.Name)) continue;
+                    var st = stockTag(e.Object.Group.Tag + ":" + e.Object.Name);
+                    if (st == null || !stockRef(st)) { missing.Add(e.Object.Name); continue; }
+                    list.Add(new Scenario.SandboxObject { Object = st, Name = ho.StringTable.GetOrAddString(sc.StringTable.GetString(e.Name)), MaxAllowed = e.MaxAllowed, Cost = e.Cost });
+                    listed.Add(e.Object.Name); added++;
+                }
+                if (list.Count > 64) throw new Exception($"forge_stock: {target} would hold {list.Count} entries; Halo 3's Forge menus show 64");
+                tf.SetValue(scn, list);
+                log.Add($"forge stock: {added} entries from {Path.GetFileName(map)} {sblock} -> {target} (now {list.Count}){(missing.Count > 0 ? "; not found: " + string.Join(", ", missing) : "")}");
             }
         }
     }
