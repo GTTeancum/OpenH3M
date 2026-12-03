@@ -99,8 +99,13 @@ resting body); settle conditions beyond the two above.
 
 - Magnets apply to Forge scenery pieces; Halo 3 builds the Forge blocks as crate-type objects, so
   scenery and crate pieces with a table carry magnets. Weapons, vehicles etc. never do.
-- Only scenery/crate pieces use the Advanced Forge held lifecycle; weapons and vehicles keep stock
-  Halo 3 movement (same scope as the previous implementation).
+- Scenery only (user decision 2026-11-30): Advanced Forge applies to scenery pieces and nothing else.
+  Weapons, vehicles and equipment keep stock Halo 3 holding, although Halo 4 runs the same held update for
+  them (spec 02 Round 6). Halo 3 builds its Forge scenery as scenery- and crate-type objects, so those two
+  object types are the gate. Void lists part of its scenery under a second palette category to make it all
+  fit; those pieces are scenery like the rest (they are bound by object name, whatever menu shows them).
+  The design study for the other object types,
+  `C:/Programming/GitHub/OpenH3M/.local/forge-tests/audit/weapons-vehicles.md`, is reference only.
 - Void (user 2026-11-28): every Advanced Forge feature, and magnets on 97 of its 108 building pieces across
   its Scenery, Teleporters and Goals menus (`extract_palettes.py` reads all three). 37 are the pieces it
   shares with Gulch/Cove; 49 use spec tables through `VOID_NAMES` in the generator (Void object name ->
