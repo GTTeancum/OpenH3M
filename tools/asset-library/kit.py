@@ -19,6 +19,7 @@ NEW_TAG_ROOTS = [
     r'objects\vehicles\reach_falcon',
     r'objects\vehicles\reach_revenant',
     r'levels\test\asset_library_test',
+    r'objects\scenery\destiny_poster',
 ]
 def env():
     e = os.environ.copy()

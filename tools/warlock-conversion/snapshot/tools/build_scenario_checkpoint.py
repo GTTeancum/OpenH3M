@@ -118,6 +118,9 @@ def main():
     parser.add_argument('--forge-extra-weapon', action='append', default=[], metavar='TAG=LIKE|KEY|LABEL',
                         help='With --stock-forge-palette: one more Forge weapon row for a weapon already in the basis map '
                              '(tag name), cloned from the stock weapon LIKE, shown as LABEL (string id KEY); used by Headlong')
+    parser.add_argument('--forge-extra-scenery', action='append', default=[], metavar='TAG=LIKE|KEY|LABEL',
+                        help='With --stock-forge-palette: one more Forge scenery row for a scenery object already in the basis map, '
+                             'cloned from the stock scenery LIKE (Headlong: the ODST Destiny Awaits poster)')
     parser.add_argument('--stock-forge-palette', action='store_true', help='Give the map the slot (basis) map\'s own stock Halo 3 Forge palette, prices, limits and budget. For kit-built maps with no authored palette (Halo 2 ports).')
     parser.add_argument('--stock-materials', action='store_true', help='Convert level materials (under the levels folder) whose option combination exists on the original disc onto that stock H3 material (exact disc template, named parameters). Other materials keep the existing conversion. For maps whose materials were set to stock combinations in the H3 Editing Kit.')
     parser.add_argument('--stock-h3-draft', action='store_true', help='Convert the fresh Battle Canyon H3EK draft using exact stock H3 shaders, without legacy Battle Canyon repairs')
@@ -163,7 +166,7 @@ def main():
     original = (args.disc_maps or project / 'maps') / (args.slot + '.map')
     # --forge-extra-weapon (user 2026-11-29, Headlong): the basis is then a private copy of the slot map with the extra
     # weapons ported in (Inject360). It must sit inside the project, and its hash is recorded in the report.
-    ported_basis = bool(args.forge_extra_weapon) and args.basis.resolve().is_relative_to(project) and basis_hash != file_hash(original)
+    ported_basis = bool(args.forge_extra_weapon or args.forge_extra_scenery) and args.basis.resolve().is_relative_to(project) and basis_hash != file_hash(original)
     if ported_basis: print('basis: ported copy of', original.name, 'with extra Forge weapons', basis_hash, flush=True)
     if not ported_basis and basis_hash != file_hash(original) and not (args.slot == 'lockout' and basis_hash == ACCEPTED_SHA256):
         raise ValueError('Basis must match the selected original disc map (or the accepted Lockout checkpoint)')
@@ -312,6 +315,8 @@ def main():
             importer.forge_budget_extra = args.forge_budget_extra
             if args.forge_extra_weapon:
                 importer.forge_extra_weapons = [(v.split('=', 1)[0], *v.split('=', 1)[1].split('|')) for v in args.forge_extra_weapon]
+            if args.forge_extra_scenery:
+                importer.forge_extra_scenery = [(v.split('=', 1)[0], *v.split('=', 1)[1].split('|')) for v in args.forge_extra_scenery]
         importer.stock_h3_draft = args.stock_h3_draft
         if args.haven_draft or args.stock_h3_draft:
             # Preserve authored 2D mip dimensions using the existing encoder's

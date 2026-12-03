@@ -68,7 +68,10 @@ Tombstone, Beaver Creek and Elongation (`tools\map-review\speed-review\H2-PORT-R
    - Bake `bake.py ... medium --blob 333` (30-45 minutes).
 
 ## Package (staged 2026-11-29)
-- `Headlong_20261130_v4`, content ID **9EB6F2C636ABAAF916FF9F735EC82197D4E5654C**: v3 with the HUD third pass (CE Magnum
+- `Headlong_20261203_v1`, content ID **4CD93F4042C54B41A7158CCB2A5FDA259B7E138B**: v4 plus the ODST "Destiny Awaits"
+  poster as an easter egg on the wall above the upper shotgun (see "Destiny Awaits poster"). Staged 2026-12-03,
+  replacing v4 (deleted); the staged file is byte-identical to the build photographed in `walk-runs\poster2`.
+- Previous: `Headlong_20261130_v4`, content ID 9EB6F2C636ABAAF916FF9F735EC82197D4E5654C: v3 with the HUD third pass (CE Magnum
   keeps its aiming circle while zoomed; DMR icon at the stock Battle Rifle icon's size and place; see "Forge weapons,
   HUD third pass"). Staged 2026-11-30, replacing v3 (deleted). Owner tested in game 2026-11-30: both weapons "perfect" (my scripted Forge run, `weaponsun-forge-ce`, landed on Guardian: timed menu presses while another game instance was loading).
 - Previous: `Headlong_20261130_v3`, content ID DD969E32572757E6D4CABF6883ACC78F804767A2: v2 plus the weapon fixes (CE Magnum
@@ -274,7 +277,7 @@ readers `clusters.py`, `sbsp_errors.py`, converted-map probe `probe_out.py`, sha
   floor 237 -> 67 of 255, `run-v6-a`); set to 4.5 and rebaked.
 - v6 candidate checks (hidden desktop): ramp bands gone in six views (`walk-runs\v6ramp`); walking onto the sender
   teleports to the receiver (`walk-runs\v6tele`); 30 FPS. v6 not staged (rooms too dark; superseded).
-- Result of the no-mask fix (candidate v7, `walk-runs7brute`): the square is unchanged, lighter than its
+- Result of the no-mask fix (candidate v7, `walk-runs\v7brute`): the square is unchanged, lighter than its
   surroundings (linear-light ratio about 1.2 on the grating floor, 1.8 on the dark_metal wall), on materials that no
   longer read the specular mask. So the square does not come through the specular mask alone; step 2 or 3 of the
   trace above is incomplete (the MCC PC shaders were read, not the console's). `no_spec_mask_revert.py` restored the
@@ -282,13 +285,13 @@ readers `clusters.py`, `sbsp_errors.py`, converted-map probe `probe_out.py`, sha
   done: the same shot on a stock map's metal-typed surface (splits a Headlong fault from PC-port behaviour), and
   reading the console (Xenon) decal and lighting shaders.
 - Lamp level accepted by the user ("Lights are fine now", 4.5). Ramp check rule (user): more than one picture, from
-  slight angle changes; v8: nine views across turns and steps, clean (`walk-runs8ramp`).
+  slight angle changes; v8: nine views across turns and steps, clean (`walk-runs\v8ramp`).
 
 ## Forge-only CE Magnum and DMR (user 2026-11-29: "I want them here"; "only need to be Forge items")
-The two asset-library weapons (`worksset-library\ce_magnum`, `reach_dmr`; user override of the stock-asset policy for
+The two asset-library weapons (`work\asset-library\ce_magnum`, `reach_dmr`; user override of the stock-asset policy for
 these assets, recorded there) are in Headlong's Forge weapon list and nowhere on the map.
 - Route. Inject360 cannot open the converted Headlong map (Blamite: string segment not aligned), so the weapons go in
-  before conversion: `Inject360 port` from `.localsset-kit-h3\mapssset_library_test.map` into a private copy of
+  before conversion: `Inject360 port` from `.local\asset-kit-h3\maps\asset_library_test.map` into a private copy of
   the stock slot map (`.local\headlong\weapons\zanzibar.map`; 25 tags injected, 44 stock tags reused: animations,
   firing effects and sounds, HUD), with the pickup strings of `port_asset_library.ps1` and no retargets; then
   `.local\headlong\weapons
@@ -303,7 +306,7 @@ ebuild.sh`
 - Forge budget (user 2026-11-29: "You can increase the budget by a good $200"): the native budget is 700 and Headlong's
   default objects cost 884, so Forge showed $0 and every item type not already on the map was greyed out (stock
   Assault Rifle included). Budget is now 1,084 = 884 + 200 usable.
-- Checked on the hidden desktop in Forge (`.local\headlong\weaponsorge_test.sh`, runs `run-forge-ce`,
+- Checked on the hidden desktop in Forge (`.local\headlong\weapons\forge_test.sh`, runs `run-forge-ce`,
   `run-forge-dmr`): both rows are listed ("CE MAGNUM", "DMR", $2) and selectable, each spawns its own model (pistol;
   scoped rifle with lit ammo counter), budget reads $198 after one placement. Normal mode: map as v8.
 - NOT checked: picking up, firing, sounds, damage in play. The scripted pick-up fails for the stock Magnum too (the
@@ -318,7 +321,7 @@ ebuild.sh`
   needed). Import `import-10.log`: same notes as before plus 8 "overlapping surfaces" reports, all on the ramp's side
   walls (inner and outer kerb faces, back to back by design, not visible faces fighting). Lights and fixtures reapplied
   (wall lamps 4.5), rebaked medium (blob 333, 44 min). Check: nine views across small turns and steps
-  (`walk-runs10ramp`, user rule: more than one picture from slight angle changes): even lighting, no patches.
+  (`walk-runs\v10ramp`, user rule: more than one picture from slight angle changes): even lighting, no patches.
 - Thumbnail (user: "Just make a --nohud switch that turns off the hud and guns for screenshots, then grab fresh
   thumbnails"; "one between the second and third positions ... get the ramp road as part of the thumbnail shot"): full
   frame from (7, -11, 6.1) facing 1.872 rad, taken with the PC port's new `--nohud` switch (`run-thumb6\spawn-2.png`,
@@ -380,7 +383,7 @@ User: keep the CE Magnum's aiming circle while zoomed ("2X" label not wanted); "
 needs to match the stock sizes and locations."
 - DMR icon: the 360 weapon_scematics sheet is 512 x 256 (half the PC kit's), the Battle Rifle sprite 116 x 37 px. The DMR
   icon is now drawn at that size with the BR content's placement and line weights (`make_dmr_icon.py`, 128 x 64 sheet,
-  sprite registration at its centre as the BR's). Checked in game next to the stock BR HUD (`walk-runsoth1`).
+  sprite registration at its centre as the BR's). Checked in game next to the stock BR HUD (`walk-runs\both1`).
 - CE crosshair while zoomed: the Magnum crosshair collection (2) had a collection-level "unzoomed" state; it now has no
   collection state, like the stock BR crosshair collection (`hud_assemble.py`).
 - Scope ring lost when both showed: every chud widget carries a Runtime Widget Index (0x38), which the official tool
@@ -391,3 +394,31 @@ needs to match the stock sizes and locations."
   CE aiming circle (`walk-runs\ce11`).
 - Builds that overlap corrupt each other (both rebuild the weapons basis and run the H3 tool in the same folders): run
   `port_weapons.sh` + `rebuild.sh` once at a time. `forge_test.sh` no longer waits for other game instances.
+
+## Destiny Awaits poster (2026-12-01 to 12-03)
+User: ODST's "DESTINY AWAITS" poster (Bungie's Destiny tease on Coastal Highway); "put it on a wall in the initial
+spawn room where you can find the shotgun. Pick a wall and frame it ... we don't need to forge it"; then circled the
+spot on a screenshot; "It's fine where it is".
+- Source: the user's own Xbox 360 ODST disc 1 (`C:\X360\ISOs\ODST`, read only), `maps\l300.map` decal
+  `levels\atlas\shared\decals\interior\poster_asklon` (256 x 512 DXT5) and its normal map `poster_asklon_bump` (CTX1,
+  an Xbox-only two-channel format; decoder in `tools\asset-library\destiny_poster\extract.py`). The Halo: MCC release
+  (and so the H3ODSTEK) replaced it with a "FOR HER" / Misriah poster under the same name; compare
+  `.local\headlong\poster\l300\compare.png`. Found with read-only contact sheets of l300's textures
+  (`.local\headlong\poster\l300_sheets.py`).
+- Object `objects\scenery\destiny_poster\destiny_poster.scenery` (official tools; `tools\asset-library\destiny_poster`:
+  extract.py, make_jms.py, build.py): flat panel at the decal's size (radius 0.3, aspect 0.5: 0.6 x 0.3 wu), 3 cm thick,
+  with a 6 cm frame of stock Halo 3 dark metal (`box_metal_corners` shader copy) standing 3 cm proud; poster material a
+  copy of stock `box_labels.shader` (base + bump); model, scenery and collision copied from Standoff's stock door sign;
+  lightmapping policy Dynamic (lit by the air probes; no rebake). Render import needs `draft` (final mode computes PRT
+  and asserts without a graphics device on the hidden desktop).
+- Placement `.local\headlong\place_poster.py`: scenery placement on the wall face y = +0.05 above the upper
+  shotgun (14.0, -3.08), centre (14.34, 0.048, 8.15), yaw -90 (facing -Y). Walls found by casting rays through
+  Bungie's headlong.ass (`.local\headlong\poster\walls.py`). The kit builds the object into headlong.map directly
+  (no Inject360 step).
+- Forge attempt (dropped by the user's call): as a crate (Sandbox sand_block_flat copy, fixed physics) it appeared in
+  the Forge scenery list but tipped over about 2.5 s after release. The converter keeps the generic
+  `--forge-extra-scenery TAG=LIKE|KEY|LABEL` option (forge_world.py), unused by Headlong now.
+- Screenshot helper `.local\headlong\look.sh` (up to 3 points, `--nohud`, `PKGPATH` for a candidate package). The
+  benchmark camera sometimes drops to the floor below the target and sometimes hovers; read the `[nohud] flying
+  camera` line in the run log for the real viewpoint.
+- Not checked: the console.

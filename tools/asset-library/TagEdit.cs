@@ -31,6 +31,7 @@ class TagEdit
         @"levels\test\asset_library_test\",
         @"ui\chud\reach_dmr",   // DMR HUD: stock Battle Rifle HUD with a DMR icon (user 2026-11-30)
         @"ui\chud\ce_magnum",   // CE Magnum HUD: stock Magnum HUD plus the stock Battle Rifle scope (user 2026-11-30)
+        @"objects\scenery\destiny_poster\",   // ODST Destiny Awaits poster from the user's ODST disc (user 2026-12-01)
     };
     static string Kit;
     static void Check(string rel)

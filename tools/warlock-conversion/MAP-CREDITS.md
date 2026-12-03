@@ -198,7 +198,9 @@ evidence and limitations: [Native draft](../stock-h3-audit/NATIVE-DRAFT.md).
 |---|---|---|---|
 | Headlong | Headlong, Halo 2 (Bungie, 2004) | Official Halo 2 Editing Kit (Halo: MCC), scenario `scenarios\multi\headlong\headlong`, sky `scenarios\skies\multi\headlong\headlong`; Bungie's own level source extracted with the kit's `tool extract-structure-data` | Bungie (original map and assets; level source header names the 2004 Bungie author `ccarney`). No community port is an input. |
 
-Package `Headlong_20261130_v4`, content ID 9EB6F2C636ABAAF916FF9F735EC82197D4E5654C, map ID 1760.
+Package `Headlong_20261203_v1`, content ID 4CD93F4042C54B41A7158CCB2A5FDA259B7E138B, map ID 1760.
+Easter-egg poster (since v20261203): Bungie's "DESTINY AWAITS" Asklon poster from Halo 3: ODST (Xbox 360, 2009,
+Coastal Highway), textures read from the owner's own ODST disc; frame uses a stock Halo 3 material.
 This project's contribution is the Halo 3 Editing Kit rebuild and the original Xbox 360 Halo 3 adaptation
 (stock Halo 3 gameplay objects, Halo 3 materials, lighting bake, LIVE package). Materials since v2 (2026-11-29):
 Halo 3: ODST New Mombasa materials, shader types and textures by Bungie (H3ODSTEK, Halo: MCC; user-approved, since

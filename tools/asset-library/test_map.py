@@ -73,7 +73,7 @@ def build():
     rc, out = kit.htool('build-cache-file', SCN, platform, log=W / ('build-%s.log' % platform), timeout=3600, exe='tool_fast.exe')
     cache = kit.KIT / 'maps' / 'asset_library_test.map'
     errors = [l.strip() for l in out.splitlines() if re.search(r'\b(ERROR|FATAL|EXCEPTION)\b', l)]
-    ours = [l.strip() for l in out.splitlines() if re.search(r'ce_magnum|reach_dmr|reach_falcon|reach_revenant', l, re.I)]
+    ours = [l.strip() for l in out.splitlines() if re.search(r'ce_magnum|reach_dmr|reach_falcon|reach_revenant|destiny_poster', l, re.I)]
     rep = dict(returncode=rc, seconds=round(time.time() - t), cache=str(cache), exists=cache.exists(),
                bytes=cache.stat().st_size if cache.exists() else 0, sha256=kit.sha(cache) if cache.exists() else None,
                error_lines=errors[:80], lines_mentioning_assets=ours[:120])

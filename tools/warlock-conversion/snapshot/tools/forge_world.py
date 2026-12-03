@@ -63,29 +63,33 @@ def stage_stock_palette(i):
     if getattr(i, 'gulch_partition', None):
         from forge_reach_scenery import scenery_array
         arrays['Map Variant Scenery Palette'] = scenery_array(i)
-    extras = getattr(i, 'forge_extra_weapons', None)
-    if extras:
-        # User 2026-11-29 (Headlong): CE Magnum and Reach DMR as Forge-only items. The weapons are already native 360
-        # tags in the basis map (ported into a private copy of the slot map with Inject360); each gets one more Forge
-        # weapon row, cloned from a stock weapon's row (its limit, price and flags), pointing at the new weapon with
-        # its own display name. Nothing is placed on the map and no stock row is changed.
+    # User 2026-11-29 (Headlong): CE Magnum and Reach DMR as Forge-only items; 2026-12-01: the ODST Destiny Awaits
+    # poster as a Forge scenery item. The objects are already native 360 tags in the basis map (ported into a private
+    # copy of the slot map with Inject360); each gets one more Forge row, cloned from a stock row of the same category
+    # (its limit, price and flags), pointing at the new object with its own display name. Nothing is placed on the
+    # map and no stock row is changed.
+    jobs = [(e, 'Map Variant Weapon Palette', 'weap') for e in (getattr(i, 'forge_extra_weapons', None) or [])]
+    jobs += [(e, 'Map Variant Scenery Palette', 'bloc') for e in (getattr(i, 'forge_extra_scenery', None) or [])]
+    if jobs:
         import struct
         from forge_scenery_labels import stage_label_text
-        name = 'Map Variant Weapon Palette'
-        count, payload = arrays[name]; payload = bytearray(payload); labels = {}; report = []
-        def find(tag_name):
+        labels = {}; report = []
+        def find(group, tag_name):
             for k, t in c.tags.items():
-                if t['group'] == 'weap' and c.name(k) == tag_name: return (t['salt'] << 16) | k
-            raise ValueError('Forge extra weapon is not in the basis map: ' + tag_name)
-        for tag_name, like, key, label in extras:
-            datum, like_datum = find(tag_name), find(like)
+                if t['group'] == group and c.name(k) == tag_name: return (t['salt'] << 16) | k
+            raise ValueError('Forge extra object is not in the basis map: ' + group + ' ' + tag_name)
+        for (tag_name, like, key, label), name, group in jobs:
+            stride = int(field(ds, name).get('elementSize'), 0)
+            if stride != 48: raise ValueError('unexpected Forge palette row size %d for %s' % (stride, name))
+            count, payload = arrays[name]; payload = bytearray(payload)
+            datum, like_datum = find(group, tag_name), find(group, like)
             rows = [payload[o:o+48] for o in range(0, len(payload), 48) if struct.unpack_from('>I', payload, o+12)[0] == like_datum]
-            if not rows: raise ValueError('Forge extra weapon: no stock row for ' + like)
+            if not rows: raise ValueError('Forge extra object: no stock row for ' + like)
             row = bytearray(rows[0]); sid = i.target_strings.id_for_text(key)
             struct.pack_into('>I', row, 12, datum); struct.pack_into('>I', row, 16, sid)
             labels[sid] = label.encode('utf8') + b'\0'; payload += row
-            report.append(dict(weapon=tag_name, row_cloned_from=like, label_key=key, label=label, datum=hex(datum)))
-        arrays[name] = (count + len(extras), bytes(payload))
+            arrays[name] = (count + 1, bytes(payload))
+            report.append(dict(category=name, object=tag_name, row_cloned_from=like, label_key=key, label=label, datum=hex(datum)))
         stage_label_text(i.registry, labels)
         i.forge_extra_report = report
     stage(b,{'arrays':arrays,'unresolved':[]},ds)
