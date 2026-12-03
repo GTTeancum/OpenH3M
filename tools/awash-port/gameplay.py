@@ -12,7 +12,10 @@ T = B.join(['levels', 'test', 'awash', 'awash.scenario'])
 SKY = B.join(['levels', 'test', 'awash', 'sky', 'awash_sky.scenery'])   # make_sky.py
 RESPAWN = B.join(['objects', 'multi', 'spawning', 'respawn_point.scenery'])
 Z = -44.3   # on the Forge grid (top -44.4, forge_palette.py; user 2026-12-02: all spawns on the grid)
-ops = [{'op': 'set', 'tag': T, 'field': 'type', 'value': 'multiplayer'},
+# Forge menu names (forge_names.py): the scenario's custom object names string list carries each converted piece's
+# authored English name from its source game; the 360 conversion publishes them into the Forge menu's strings
+ops = [{'op': 'set', 'tag': T, 'field': 'custom object names', 'value': B.join(['levels', 'test', 'awash', 'strings', 'awash_forge.multilingual_unicode_string_list'])},
+       {'op': 'set', 'tag': T, 'field': 'type', 'value': 'multiplayer'},
        {'op': 'clear', 'tag': T, 'block': 'Block:skies'}, {'op': 'add', 'tag': T, 'block': 'Block:skies', 'count': 1},
        {'op': 'set', 'tag': T, 'field': 'Block:skies[0]/sky', 'value': SKY},
        {'op': 'clear', 'tag': T, 'block': 'Block:player starting locations'}]
@@ -42,4 +45,30 @@ for i in range(16):
             {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/type', 'value': 'scenery'},
             {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/source', 'value': 'editor'},
             {'op': 'set', 'tag': T, 'field': m + 'owner team', 'value': team}]
+# Kill volumes: H2A Awash's six (ca_forge_skybox03_triggers.scenario, all named "kill", bounding boxes from their corner,
+# H2A world units = these): four walls and a ceiling around the play space unchanged; the ocean one with its top lowered
+# from the water surface (-45.45) so the kill comes at neck depth (see NECK/BODY) (user 2026-12-02: "not kill the player until
+# they are neck deep in the water. That way forging in water can be part of the fun"); the floor under the water is now
+# 20 units down (prepare_h3_scene.py)
+NECK = 0.55   # Spartan neck height above the feet
+BODY = 0.44   # the point Halo 3 tests against kill volumes: the biped's object position, 0.44 above the feet (measured
+              # 2026-12-03 with the PC port's map track: body -43.96 standing on the grid at -44.4); so the kill volume's top
+              # sits NECK - BODY under the surface and the kill comes when the water reaches the neck
+KILL = [('kill_wall_east', (265.3134, -550.0081, -49.92411), (152.4289, 1066.668, 274.3333)),
+        ('kill_wall_north', (-482.9575, 255.2762, -58.93861), (901.8815, 344.305, 273.3504)),
+        ('kill_wall_south', (-557.3983, -666.8546, -59.88298), (919.7962, 382.1537, 289.7024)),
+        ('kill_wall_west', (-640.6241, -518.2991, -57.72396), (335.4511, 1044.236, 274.3245)),
+        ('kill_ocean', (-494.9767, -504.1426, -203.0069), (849.4434, 919.5204, (-45.44 - (NECK - BODY)) - (-203.0069))),
+        ('kill_ceiling', (-511.1803, -487.4818, 166.3783), (870.9423, 1176.292, 145.2507))]
+ops += [{'op': 'clear', 'tag': T, 'block': 'Block:scenario kill triggers'}, {'op': 'clear', 'tag': T, 'block': 'Block:trigger volumes'},
+        {'op': 'add', 'tag': T, 'block': 'Block:trigger volumes', 'count': len(KILL)},
+        {'op': 'add', 'tag': T, 'block': 'Block:scenario kill triggers', 'count': len(KILL)}]
+for i, (name, pos, ext) in enumerate(KILL):
+    v = 'Block:trigger volumes[%d]/' % i
+    ops += [{'op': 'set', 'tag': T, 'field': v + 'name', 'value': name},
+            {'op': 'set', 'tag': T, 'field': v + 'forward', 'value': '1,0,0'},
+            {'op': 'set', 'tag': T, 'field': v + 'up', 'value': '0,0,1'},
+            {'op': 'set', 'tag': T, 'field': v + 'position', 'value': '%.4f,%.4f,%.4f' % pos},
+            {'op': 'set', 'tag': T, 'field': v + 'extents', 'value': '%.4f,%.4f,%.4f' % ext},
+            {'op': 'set', 'tag': T, 'field': 'Block:scenario kill triggers[%d]/trigger volume' % i, 'value': str(i)}]
 print(te.edit(ops, timeout=1200)[-120:])

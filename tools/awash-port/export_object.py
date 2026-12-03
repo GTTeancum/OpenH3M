@@ -5,11 +5,13 @@ to Max units. Each material is named by its H2A material's file name. Run throug
   export_object.py -- <H2A .model tag path, relative to tags> <H3EK data folder, relative to data> <name>
 Output: .local\\h3ek-source\\data\\<folder>\\{render,collision,physics}\\<name>.jms and .local\\awash\\objects\\<name>.json"""
 from pathlib import Path
-import json, sys, traceback
+import json, os, sys, traceback
 import bpy
 
 OLD = Path(r'C:\X360\ISOs\H3M\.local\OpenH3M-source\work')
-KIT = Path(r'C:\Programming\GitHub\OpenH3M\.local\h2a\kit')
+# source kit: the H2A MP kit by default; AWASH_KIT selects another Corinth-era kit copy (Halo 4 Forge Island pieces,
+# .localorge-compare\H4EK, 2026-12-02)
+KIT = Path(os.environ.get('AWASH_KIT', r'C:\Programming\GitHub\OpenH3M\.local\h2a\kit'))
 OUT = Path(r'C:\Programming\GitHub\OpenH3M\.local\awash\objects'); OUT.mkdir(parents=True, exist_ok=True)
 H3DATA = Path(r'C:\Programming\GitHub\OpenH3M\.local\h3ek-source\data')
 ARGS = sys.argv[sys.argv.index('--') + 1:]
@@ -22,8 +24,10 @@ addon_utils.enable('io_scene_foundry', default_set=True, persistent=False)
 addon_utils.enable('io_scene_halo', default_set=True, persistent=False)
 
 
-COLLISION_MAX = 500   # user 2026-12-01: optimise (was 1,500)
-PHYSICS_SIMPLE = 400  # physics sets above this many faces are replaced by a few convex blocks
+COLLISION_MAX = int(os.environ.get('AWASH_COLLISION_MAX', 500))   # user 2026-12-01: optimise (was 1,500)
+PHYSICS_SIMPLE = int(os.environ.get('AWASH_PHYSICS_SIMPLE', 400))  # physics sets above this many faces are replaced by a few convex blocks
+# (Halo 4 building pieces run with both raised: cutting a building's collision reshapes walkable surfaces, and convex blocks
+# fill hollow rooms for vehicles)
 
 
 def main(SRC, FOLDER, NAME, MAX=0):
@@ -33,7 +37,7 @@ def main(SRC, FOLDER, NAME, MAX=0):
     from io_scene_halo.global_functions import global_functions
     scene = bpy.context.scene
     project = bpy.context.preferences.addons['io_scene_foundry'].preferences.projects.add()
-    project.name = project.project_name = 'H2AMP'
+    project.name = project.project_name = 'H2AMP' if KIT.name == 'kit' else KIT.name
     project.project_path = str(KIT); project.tags_directory = str(KIT / 'tags'); project.data_directory = str(KIT / 'data'); project.corinth = True
     scene.nwo.scene_project = project.name
     for o in list(scene.objects): bpy.data.objects.remove(o, do_unlink=True)

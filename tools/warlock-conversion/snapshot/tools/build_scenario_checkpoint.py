@@ -69,7 +69,10 @@ def scenario_coverage(importer, stages):
     root = next(t['offset'] for t in source.tags.values() if t['group'] == 'scnr')
     inventory = {}
     references = {'Camera Effects', 'Global Screen Effect', 'Sky Parameters',
-                  'Global Lighting', 'Lightmaps', 'Performance Throttles'}
+                  'Global Lighting', 'Lightmaps', 'Performance Throttles',
+                  # source-only: its English is read for the Forge menu labels (scenario_forge.py, Awash 2026-12-02);
+                  # the string list itself is not carried into the retail scenario
+                  'Custom Object Name Strings'}
     for node in schema:
         name = node.get('name')
         if node.tag == 'tagblock':

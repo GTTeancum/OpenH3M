@@ -1,6 +1,6 @@
 # Awash (Halo 2 Anniversary Forge map) -> original Xbox 360 Halo 3 — prototype (2026-12-01)
 
-**Installed 2026-12-02** (user: "Installed"): Awash_20261202_v20, content ID 9D33F26442D189D7233382150FC4B6930B1648B3, map ID 1762,
+**Installed 2026-12-03**: Awash_20261203_v5, content ID 0F947858B0952D41B2D14F733359B5BD6C4C2646, map ID 1762,
 in C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002 (the only copy; no rollback kept). Installed copy run in place
 (PC port, Forge): loads, player and spawns on the glowing grid, pieces lit and blended. v20 replaced v19 (deleted) for the
 preview picture only: a `--nohud` capture from the grid (user: "it needs a proper thumbnail prior to testing"; Awash's own
@@ -132,6 +132,76 @@ and DC/L2 about 1.2-1.3x (Last Resort, Valhalla).
   islands, terrain shaders), which most likely lack the object drawing path (not proven).
 - Seen in game (v18, `.local\awash\light-tests\v18-grid-blend.png`, `v18-hill-blend.png`): grid visible all round with the
   checker, player and spawn markers on it; hill shows dirt and grass patches.
+
+## H2A structure pieces: remodel check (user 2026-12-02: "My concern remains in the fact that they're remodels ... use the dish base and get me poly counts")
+H2A's ~130 `fw_stone_*` structure pieces are Forge World's set remodelled (about 94 have a Forge World counterpart). The
+dish, same footprint in all three (about 5.9 x 11.8 units), counted from each kit's own tags with its own ManagedBlam
+(TagEdit compiled against HREK's and H4EK's ManagedBlam, minimal kit copies in .localorge-compare; H2A through
+export_object.py):
+- Reach Forge World `objects\levelsorgef_dish`: 3,300 triangles (6,563 strip indices, 4,327 vertices, 11 materials).
+- Halo 4 Forge Island `levels\dlc\dlc_forge_island\objectsi_unsc_c_dish`: 4,796 triangles (triangle list, 5,964
+  vertices, 4 materials).
+- H2A Awash `fw_stone_dish`: 11,248 triangles (3 materials), collision 889 faces.
+Test exports of other H2A pieces: 2x2 ramp 7,649 triangles, double room 26,228. User chose Halo 4's set (below); the H2A test exports were removed.
+
+## Halo 4 Forge Island building pieces (user 2026-12-02: "Halo 4's"; Awash_20261202_v26, installed)
+The 99 Forge Island building pieces with a Forge World counterpart (`fi_unsc_c_*` in H4EK levels\dlc\dlc_forge_island\objects
+and orge; left out: man cannons, gravity lift, artifact base, the door), converted through the same route as the natural
+pieces with the kit as a setting: `AWASH_KIT=.localorge-compare\H4EK` (a minimal H4EK copy: bin, project files, the pieces'
+tags and their 12 materials and textures, extracted from H4EK.7z) for export_object.py, material_inventory.py and
+make_pieces.py; pieces-fi.txt lists them. Buildings keep their collision and physics whole (`AWASH_COLLISION_MAX=3000`,
+`AWASH_PHYSICS_SIMPLE=3000`; the rock caps reshaped walkable faces and filled hollow rooms). About 145,000 render triangles in
+all, the largest the tall tower (6,200).
+- Materials: the rock template with colour + normal map; flat bump detail (the stock rock's tiled bump stamped a stone
+  pattern on the panels); cut-out grates and alpha decals on the alpha-tested foliage template; frosted glass as an opaque
+  frosted panel; colour-change panels at their base colour; fi_invalid (6 triangles on the tower) and two kit-absent
+  materials mapped to Forge Island's own panel, light-fixture and tile materials. One window normal map is not in the kit.
+- Colour: H4EK's TGA export equals the stored data (fw_unsc_c_bigpanel_diffuse: TGA and raw DDS both median 125), unlike
+  the H2A kit's; H4 colour maps are used as exported (re-encoding them washed the panels out).
+- Forge menus: after the stock entries of the teleporter menu (64, full) and the goal menu (47). Names: forge_names.py
+  reads each piece's display name from its source game's own Forge menu and English string list (H2A Awash scenario and
+  ui\stringsorge; H4 dlc_forge_island scenario and ui\stringsorge; the grid as H2A ff_grid "Grid"), writes
+  data\levels\test\awash\strings\awash_forge.txt, `tool strings` builds it, and the scenario's custom object names point
+  at it (gameplay.py). Converter (shared, narrow): scenario_forge.py publishes authored labels for Awash as for Battle Canyon,
+  build_scenario_checkpoint.py accepts Custom Object Name Strings as source-only. 144 English labels published, none
+  derived. Before this every converted piece showed a blank name.
+- Checked in the PC port: pieces render with H4's panels (light-tests v24-room-double-inside.png); dropped onto the 5x5
+  platform, into the double room and onto the covered bunker the player stands on each (collision holds despite the tool's
+  "ambiguous connections" reports; v22-walk-test.png); teleporter and goal menus list the pieces by name
+  (v25-teleporter-menu-names.png, v26-goal-menu-names.png); the installed copy loads in Forge. Not checked: placing every
+  piece, the 360. Test placements: 12 pieces in a ring 48 units out.
+
+## Water and kill volumes (user 2026-12-02/03: "Why am I able to stand on nothing?"; "not kill the player until they are neck deep in the water. That way forging in water can be part of the fun"; Awash_20261203_v2, installed)
+- H2A keeps a collision-only floor 0.1 under the water surface inside six kill volumes (ca_forge_skybox03_triggers.scenario,
+  all named "kill": four walls, a ceiling, the ocean). The prototype took neither the triggers nor the ocean's render-only
+  flag, so players walked on the water everywhere.
+- Now: the six volumes in the Halo 3 scenario (gameplay.py; trigger volumes + scenario kill triggers, H2A positions and
+  sizes); the ocean's top lowered so the kill comes at neck depth: Halo 3 tests the biped's object position, 0.44 above the
+  feet (measured), so the top is 0.11 under the surface (neck 0.55 above the feet). The floor under the water moved down to
+  the sea floor (20 units) and the ocean surface is render-only (as in H2A), so players sink into the water.
+- Checked with the PC port's position log (map track): walking off the grid edge the body sinks (-44.1, -44.6, -45.4) and
+  the player dies at the next reading, when the neck reaches the water line (before the adjustment, with the top 0.55
+  under, the player lasted until the head was under).
+- **Correction to the object fill light notes above:** kit_structure.py imported the ASS from the kit's data folder, but
+  prepare_h3_scene.py writes it to .local\awash; nothing copied it, so every structure rebuild from 2026-12-01 evening to
+  2026-12-03 re-imported the 2026-12-01 ASS. The 2026-12-02 tests of a lit floor and of moving the water under the floor
+  therefore never reached the game, and their "no change" results say nothing. The default lightprobe finding stands (it
+  changed the objects at once with the structure untouched). kit_structure.py now copies the ASS first.
+- Sky seams (user 2026-12-03: "skybox has a lot of seams as well"): the hard-edged rectangles and bands near the horizon are
+  the 12 vista cloud cards. H2A draws them with srf_ca_color_warp_vertmask: a tiled, drifting cloud texture masked by the
+  cards' vertex colours, which fades their edges. The Halo 3 copy (Last Resort's clouds_puffy) ignores vertex colour, so each
+  card shows its full rectangle (`.local\awash\light-tests\v20261203-installed-sky-seams.png`). User: "Remove the cloud
+  cards": prepare_h3_scene.py leaves out every vista_clouds* object (Awash_20261203_v3, installed). The sky is now the dome's
+  own clouds with no rectangles (v20261203-v3-no-cloud-cards.png, v20261203-v3-sky-around.png). Still visible: a faint
+  curved line above the islands, likely the sky dome's lower rim; not investigated.
+
+## Clean release layout (user 2026-12-03: "Needs a clean version with just the grid deployed, and a fresh thumbnail";
+"Well, grid and spawns"; Awash_20261203_v5, installed)
+- forge_palette.py places only the Forge grid; the spawns stay (gameplay.py). The test rings (natural pieces, the stock crate,
+  the 12-piece building showcase) come back with AWASH_TEST_PLACEMENTS=1 for checks. All pieces remain in the Forge menus.
+- Thumbnail: a fresh --nohud capture from the grid (point -14 -14 -44 facing 1.25 rad: grid, islands, sky; .local\awash\thumb\points.txt)
+  kept as .local\awash\preview.png. Seen in the map list and in game (`.local\awash\light-tests\v20261203-v5-clean-thumbnail.png`).
+  A small blue jagged shape at an island's waterline shows from some angles (not investigated).
 
 ## Measurements
 - Level shell: ~60,000 polygons (35 islands most of it); package 72 MB of ~157 MB.

@@ -35,7 +35,9 @@ def main():
     dropped = []
     for o in list(scene.objects):
         mt = getattr(getattr(o.data, 'nwo', None), 'mesh_type', '') if o.type == 'MESH' else ''
-        if o.type != 'MESH' or o.name in DROP or mt.endswith(('_seam', '_water_surface', '_boundary_surface')):
+        # vista_clouds*: H2A's 12 horizon cloud cards fade their edges by vertex colour (srf_ca_color_warp_vertmask), which
+        # no Halo 3 standard shader reads, so they showed as hard rectangles; left out (user 2026-12-03: "Remove the cloud cards")
+        if o.type != 'MESH' or o.name in DROP or o.name.startswith('vista_clouds') or mt.endswith(('_seam', '_water_surface', '_boundary_surface')):
             dropped.append(o.name); bpy.data.objects.remove(o, do_unlink=True)
     # the placed crate's own objects (a collection instance; its armature stops Foundry's transform) are not level geometry
     keep = set(scene.objects)
@@ -66,8 +68,15 @@ def main():
             if STRUCTURE[obj.name] == 'render':   # the water surface casts no shadow on the floor just under it
                 for i, m in enumerate(obj.data.materials):
                     c = m.copy(); c.name = m.name + '_no_shadow'; c.ass_jms.name_override = m.ass_jms.name_override or m.name
-                    c.ass_jms.is_bm = True; c.ass_jms.no_shadow = True; obj.data.materials[i] = c
+                    # render-only as in H2A (water_plane_renderonly): it had collision, unnoticed while the floor sat
+                    # 0.1 under it; with the floor at the sea floor players walked on the water (2026-12-02)
+                    c.ass_jms.is_bm = True; c.ass_jms.no_shadow = True; c.ass_jms.render_only = True; obj.data.materials[i] = c
             if STRUCTURE[obj.name] == 'collision_only':
+                # Moved down to the sea floor (20 units, as awash_seafloor): H2A keeps it just under the water surface
+                # inside a kill volume, so standing on the water kills there. User 2026-12-02: kill only when neck deep,
+                # so forging in the water can be part of the fun; this floor now only stops dropped objects
+                # (kill volumes: gameplay.py)
+                obj.location.z -= 2000
                 # (2026-12-02: a rendered, lightmapped floor here was tried for the dark Forge objects and made no
                 # difference; their light comes from the sky's default lightprobe, sky_lights.py)
                 for i, m in enumerate(obj.data.materials):

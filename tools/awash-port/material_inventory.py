@@ -2,9 +2,10 @@
 tool, then its material shader and bitmap parameters (with 'scale uniform' tiling) written to
 .local\\awash\\materials.json. Materials are found by file name anywhere under the kit's objects\\levels\\forge.
 Usage: material_inventory.py <name> ... (H2A material file names, without extension)"""
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 from pathlib import Path
-KIT = Path(r'C:\Programming\GitHub\OpenH3M\.local\h2a\kit'); X = Path(r'C:\Programming\GitHub\OpenH3M\.local\h2a\xml')
+KIT = Path(os.environ.get('AWASH_KIT', r'C:\Programming\GitHub\OpenH3M\.local\h2a\kit'))   # AWASH_KIT: see export_object.py
+X = Path(r'C:\Programming\GitHub\OpenH3M\.local\h2a\xml')
 OUT = Path(r'C:\Programming\GitHub\OpenH3M\.local\awash\materials.json')
 index = {}
 for p in (KIT / 'tags').rglob('*.material'): index.setdefault(p.stem, p)

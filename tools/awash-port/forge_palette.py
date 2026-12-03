@@ -1,7 +1,10 @@
 """PROTOTYPE Forge palette for Awash in the H3EK scenario (TagEdit): stock Last Resort's seven Forge lists, limits, prices and
-budget (the slot's own stock Halo 3 palette, as --stock-forge-palette would give), plus the 37 converted H2A natural pieces
-at the end of the scenery list. Nine of them are placed in a ring 30 units out so a test run sees them.
-build.sh then converts this authored palette (no --stock-forge-palette). Usage: forge_palette.py"""
+budget (the slot's own stock Halo 3 palette, as --stock-forge-palette would give), plus the converted H2A natural pieces
+(pieces.txt) at the end of the scenery list, and Halo 4 Forge Island building pieces (pieces-fi.txt, user 2026-12-02:
+"Halo 4's") after the stock entries of the teleporter and then the goal menu (Halo 3's menus hold 64 each; as Void).
+Placed for test runs: nine natural pieces and a stock crate in a ring 30 units out, the Forge grid at the centre, and the
+a showcase of 12 building pieces in a ring 48 units out. build.sh then converts this authored palette (no --stock-forge-palette).
+Usage: forge_palette.py"""
 import re, sys
 sys.path.insert(0, r'C:\Programming\GitHub\OpenH3M\.local\tombstone\tagedit')
 import te
@@ -24,6 +27,11 @@ for line in open(DUMP, encoding='utf-8').read().split('\n'):
     if m and m.group(1) in rows: rows[m.group(1)].setdefault(int(m.group(2)), {})[m.group(3)] = m.group(4)
 for n in PIECES:
     rows['mv scenery palette'][len(rows['mv scenery palette'])] = {'name': crate(n), 'display_name': n, 'maximum allowed': '8', 'price per instance': str(PRICE(n))}
+import os
+BUILD = [l.split(';')[2] for l in open(W + B + 'pieces-fi.txt').read().splitlines() if l.strip()] if os.path.exists(W + B + 'pieces-fi.txt') else []
+for n in BUILD:
+    b = next(b for b in ('mv teleporters palette', 'mv goals palette') if len(rows[b]) < 64)
+    rows[b][len(rows[b])] = {'name': crate(n), 'display_name': n, 'maximum allowed': '8', 'price per instance': '5'}
 assert all(len(r) <= 64 for r in rows.values()), {b: len(r) for b, r in rows.items()}
 ops = [{'op': 'set', 'tag': T, 'field': 'sandbox budget', 'value': '700'}]
 for b in BLOCKS:
@@ -32,29 +40,30 @@ for b in BLOCKS:
         for k, v in rows[b][i].items():
             ops.append({'op': 'set', 'tag': T, 'field': f'Block:{b}[{i}]/{k}', 'value': v})
 import math
-ops += [{'op': 'clear', 'tag': T, 'block': 'Block:crates'}, {'op': 'clear', 'tag': T, 'block': 'Block:crate palette'},
-        {'op': 'add', 'tag': T, 'block': 'Block:crate palette', 'count': len(SHOW) + 1}]
-for i, n in enumerate(SHOW):
-    ang = i * math.tau / len(SHOW); c = f'Block:crates[{i}]/'; o = c + 'Struct:object data[0]/'
-    ops += [{'op': 'set', 'tag': T, 'field': f'Block:crate palette[{i}]/name', 'value': n if B in n else crate(n)},
-            {'op': 'add', 'tag': T, 'block': 'Block:crates', 'count': 1},
-            {'op': 'set', 'tag': T, 'field': c + 'type', 'value': str(i)},
-            {'op': 'set', 'tag': T, 'field': o + 'position', 'value': '%.2f,%.2f,-45.3' % (30 * math.cos(ang), 30 * math.sin(ang))},
-            {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/unique id', 'value': str(6000 + i)},
-            {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/origin bsp index', 'value': '0'},
-            {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/type', 'value': 'crate'},
-            {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/source', 'value': 'editor'}]
 # Forge grid (H2A fw_grid, Forge World's grid texture; 35.1 x 35.1 units, top surface at its origin) laid at the centre
 # 1 unit above the water (-45.44); every spawn stands on it (gameplay.py). User 2026-12-02: "Lay down one of the grids like
 # Forge World has. Place all the spawns there."
 GRID_Z = -44.4
-g = len(SHOW); c = f'Block:crates[{g}]/'; o = c + 'Struct:object data[0]/'
-ops += [{'op': 'set', 'tag': T, 'field': f'Block:crate palette[{g}]/name', 'value': crate('grid')},
-        {'op': 'add', 'tag': T, 'block': 'Block:crates', 'count': 1},
-        {'op': 'set', 'tag': T, 'field': c + 'type', 'value': str(g)},
-        {'op': 'set', 'tag': T, 'field': o + 'position', 'value': '0,0,%.2f' % GRID_Z},
-        {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/unique id', 'value': str(6000 + g)},
-        {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/origin bsp index', 'value': '0'},
-        {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/type', 'value': 'crate'},
-        {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/source', 'value': 'editor'}]
+# The map ships with only the grid placed (user 2026-12-03: "a clean version with just the grid deployed" ... "grid and
+# spawns"; spawns: gameplay.py). AWASH_TEST_PLACEMENTS=1 adds the test rings used for checks (natural pieces and a stock
+# crate 30 units out, building pieces 48 out)
+TEST = os.environ.get('AWASH_TEST_PLACEMENTS') == '1'
+place = [(crate('grid'), (0, 0, GRID_Z))]
+if TEST: place += [(n if B in n else crate(n), (30 * math.cos(i * math.tau / len(SHOW)), 30 * math.sin(i * math.tau / len(SHOW)), -45.3)) for i, n in enumerate(SHOW)]
+# test showcase of building pieces (all are in the Forge menus)
+SHOWB = [n for n in ('fi_dish', 'fi_plat_5x5_flat', 'fi_bunker_covered', 'fi_tower', 'fi_wall_2x2_window', 'fi_room_double', 'fi_ramp_circle_small',
+                     'fi_railing_2', 'fi_room_triple', 'fi_pyramid', 'fi_tower_tall', 'fi_base_round') if n in BUILD]
+if TEST: place += [(crate(n), (48 * math.cos(i * math.tau / len(SHOWB) + 0.3), 48 * math.sin(i * math.tau / len(SHOWB) + 0.3), GRID_Z)) for i, n in enumerate(SHOWB)]
+ops += [{'op': 'clear', 'tag': T, 'block': 'Block:crates'}, {'op': 'clear', 'tag': T, 'block': 'Block:crate palette'},
+        {'op': 'add', 'tag': T, 'block': 'Block:crate palette', 'count': len(place)}]
+for i, (tag, pos) in enumerate(place):
+    c = f'Block:crates[{i}]/'; o = c + 'Struct:object data[0]/'
+    ops += [{'op': 'set', 'tag': T, 'field': f'Block:crate palette[{i}]/name', 'value': tag},
+            {'op': 'add', 'tag': T, 'block': 'Block:crates', 'count': 1},
+            {'op': 'set', 'tag': T, 'field': c + 'type', 'value': str(i)},
+            {'op': 'set', 'tag': T, 'field': o + 'position', 'value': '%.2f,%.2f,%.2f' % pos},
+            {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/unique id', 'value': str(6000 + i)},
+            {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/origin bsp index', 'value': '0'},
+            {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/type', 'value': 'crate'},
+            {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/source', 'value': 'editor'}]
 print(te.edit(ops, timeout=1200)[-60:], {b: len(rows[b]) for b in BLOCKS})

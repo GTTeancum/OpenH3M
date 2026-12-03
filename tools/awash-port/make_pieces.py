@@ -22,7 +22,9 @@ sys.path.insert(0, r'C:\Programming\GitHub\OpenH3M\.local\tombstone\tagedit')
 import te
 import h2a_tex
 B = chr(92); wp = lambda *p: B.join(p)
-R = Path(r'C:\Programming\GitHub\OpenH3M'); K = R / '.local/h3ek-source'; H2 = R / '.local/h2a/kit'; TEX = R / '.local/h2a/tex'
+R = Path(r'C:\Programming\GitHub\OpenH3M'); K = R / '.local/h3ek-source'
+# source kit (AWASH_KIT, see export_object.py) and its exported textures
+H2 = Path(os.environ.get('AWASH_KIT', str(R / '.local/h2a/kit'))); TEX = R / '.local/h2a/tex' if H2.name == 'kit' else H2.parent / 'tex'
 W = R / '.local/awash'; INV = json.loads((W / 'materials.json').read_text())
 OBJ = wp('levels', 'test', 'awash', 'objects'); SHB = wp(OBJ, 'shared', 'bitmaps')
 DSHB = K / 'data' / 'levels' / 'test' / 'awash' / 'objects' / 'shared' / 'bitmaps'; DSHB.mkdir(parents=True, exist_ok=True)
@@ -36,11 +38,21 @@ def tool(*a, log):
 names = sys.argv[1:] or [l.split(';')[2] for l in (W / 'pieces.txt').read_text().splitlines() if l.strip()]
 pieces = {n: json.loads((W / 'objects' / (n + '.json')).read_text()) for n in names}
 mats = sorted({m for p in pieces.values() for m in p['materials'] if not m.endswith('_unshaded')})
+# fi_invalid: a material missing from the Halo 4 kit, 6 triangles on the Forge Island tower: shown as the plain panel
+for m in mats:
+    if m == 'fi_invalid' and INV.get('fi_unsc_c_bigpanel'): INV[m] = INV['fi_unsc_c_bigpanel']
+    # fi_unsc_lightfixtures (not in the Forge Island folder of the kit): Forge Island's own light-fixture material
+    if m == 'fi_unsc_lightfixtures' and INV.get('fi_unsc_c_lightfixtures'): INV[m] = INV['fi_unsc_c_lightfixtures']
+    # fw_unsc_c_tiles06 (Halo 4 Warhouse's copy, used by one Forge Island piece): Forge Island's own fi_unsc_c_tiles06
+    if m.startswith('fw_unsc_c_') and m not in INV and INV.get('fi' + m[2:]): INV[m] = INV['fi' + m[2:]]
 missing = [m for m in mats if m not in INV or INV[m].get('missing')]
 if missing: raise SystemExit('materials not inventoried: ' + ', '.join(missing))
 def kind(m):
     s = INV[m]['shader']
-    return 'terrain' if 'terrain' in s else 'foliage' if 'foliage' in s else 'grid' if 'boundary' in s else 'rock'
+    # Halo 4 Forge Island materials (srf_fi_*): cut-out grates (clip) and alpha decals (falpha) take the alpha-tested foliage
+    # template; the rest (lambert/blinn, reflection, colour-change) the rock template with colour + normal map
+    return ('terrain' if 'terrain' in s else 'foliage' if ('foliage' in s or '_clip' in s or 'falpha' in s) else
+            'grid' if 'boundary' in s else 'rock')
 # textures each material needs: (H2A parameter -> role)
 ROLES = {'terrain': {'layer0_comap': 'c', 'layer1_comap': 'c', 'layer2_comap': 'c', 'layer_0_normal_map': 'n', 'layer_1_normal_map': 'n',
                      'layer_2_normal_map': 'n', 'blend_map': 'b', 'macro_comap': 'c', 'macro_normal_map': 'n'},
@@ -63,9 +75,13 @@ for s, (b, role) in need.items():
     out = DSHB / (s + ('_zbump' if role == 'n' else '') + '.tif')
     src = TEX / (s + '_00_00.tga')
     if not src.exists(): print('texture missing in the kit:', b); continue
-    if role in 'ca':   # colour: undo the TGA export's linear decode (h2a_tex.py); foliage keeps its alpha (cut-out)
+    if role in 'ca' and H2.name == 'kit':   # H2A colour: undo the TGA export's linear decode (h2a_tex.py); foliage keeps its alpha
         h2a_tex.colour(src, SIZE, keep_alpha=role == 'a').save(out); made += 1; continue
-    im = Image.open(src).convert('RGBA'); a = np.asarray(im)
+    # Halo 4 kit: its TGA export equals the stored data (fw_unsc_c_bigpanel_diffuse: TGA and raw DDS both median 125,
+    # 2026-12-02), so colour maps are used as exported (re-encoding them made Forge Island's panels washed-out beige)
+    if role == 'c': im = Image.open(src).convert('RGB')
+    if role != 'c': im = Image.open(src).convert('RGBA')
+    a = np.asarray(im)
     if role == 'n':
         v = a.astype(np.float32) / 127.5 - 1; z = np.sqrt(np.clip(1 - v[..., 0] ** 2 - v[..., 1] ** 2, 0, 1))
         im = Image.fromarray(np.clip(np.dstack([v[..., 0], v[..., 1], z]) * 127.5 + 127.5, 0, 255).astype(np.uint8), 'RGB')
@@ -157,6 +173,9 @@ def shader_ops(m, folder):
         ops.append({'op': 'copy', 'from': wp('levels', 'multi', 'zanzibar', 'shaders', 'beach_rock_rough.shader'), 'to': t, 'overwrite': True})
         # the stock rock's detail colour map (another rock) would multiply H2A's colour: neutral default detail instead
         ops.append({'op': 'set', 'tag': t, 'field': P % 12 + 'bitmap', 'value': wp('shaders', 'default_bitmaps', 'bitmaps', 'default_detail.bitmap')})
+        if INV[m]['shader'].startswith('srf_fi_'):   # Halo 4 building panels: flat bump detail (the stock rock's tiled
+            # rock_cliff_smooth_bump stamped a stone pattern onto every panel, v22-v23)
+            ops.append({'op': 'set', 'tag': t, 'field': P % 2 + 'bitmap', 'value': wp('shaders', 'default_bitmaps', 'bitmaps', 'default_vector.bitmap')})
         for i, prm in ((0, 'color_map'), (1, 'normal_map')):
             v = bm(prm, m)
             if v:
