@@ -252,3 +252,10 @@ Supersedes the packages-folder line above and, for packages only, the "inside th
   limits (53,676/32,767 surfaces). Simplify the collision of the cave rock only (main_chamber2, main_chamber_wet,
   rock_beach_dark and the invisible rock); every Covenant-built floor, walkway, wall and ramp keeps its authored
   collision, and visible geometry is unchanged. Map-specific; does not authorize simplifying other maps.
+
+# Triangle counts are Blender's count — user instruction, 2026-12-08
+
+- Triangle counts of a map's geometry (level source files, Blender scenes, piece libraries) are reported the way
+  Blender's statistics show them: each instance (a shape placed several times) counted once.
+- Report only that number. Do not quote the every-instance total unless the user asks for it.
+- In-game measurements (triangles drawn per frame at a test spot) are not covered: they stay as the game reports them.

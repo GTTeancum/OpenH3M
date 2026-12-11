@@ -1,0 +1,129 @@
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -37,6 +37,7 @@
+ #include "sky_stage_probe.h"
+ #include "sky_coverage_probe.h"
+ #include "draw_gpu_probe.h"
++#include "draw_skip.h"
+ #include "sky_arc_state_probe.h"
+ #include "sky_depth_test_probe.h"
+ #include "sky_depth_value_probe.h"
+@@ -2836,8 +2837,9 @@
+     const uint32_t coverage_index=SkyCoverageProbe::Get().Begin(GetD3D12Provider().GetDevice(),
+       deferred_command_list_,active_occlusion_query_.valid,frame_current_,SkyDrawTrace::Get().ActiveSequence(),
+       active_pixel_shader_?active_pixel_shader_->ucode_data_hash():0,index_count,submission_current_,submission_completed_);
+-    deferred_command_list_.D3DDrawInstanced(primitive_processing_result.host_draw_vertex_count, 1,
+-                                            0, 0);
++    if (!DrawSkip::Get().Skip(pixel_shader ? pixel_shader->ucode_data_hash() : 0, index_count))
++      deferred_command_list_.D3DDrawInstanced(primitive_processing_result.host_draw_vertex_count, 1,
++                                              0, 0);
+     DrawGpuProbe::Get().End(deferred_command_list_,draw_gpu_index);
+     SkyCoverageProbe::Get().End(deferred_command_list_,coverage_index);
+     render_target_cache_->ProbeSkyDraw(frame_current_,SkyDrawTrace::Get().ActiveSequence(),
+@@ -2934,8 +2936,9 @@
+     const uint32_t coverage_index=SkyCoverageProbe::Get().Begin(GetD3D12Provider().GetDevice(),
+       deferred_command_list_,active_occlusion_query_.valid,frame_current_,SkyDrawTrace::Get().ActiveSequence(),
+       active_pixel_shader_?active_pixel_shader_->ucode_data_hash():0,index_count,submission_current_,submission_completed_);
+-    deferred_command_list_.D3DDrawIndexedInstanced(
+-        primitive_processing_result.host_draw_vertex_count, 1, 0, 0, 0);
++    if (!DrawSkip::Get().Skip(pixel_shader ? pixel_shader->ucode_data_hash() : 0, index_count))
++      deferred_command_list_.D3DDrawIndexedInstanced(
++          primitive_processing_result.host_draw_vertex_count, 1, 0, 0, 0);
+     DrawGpuProbe::Get().End(deferred_command_list_,draw_gpu_index);
+     SkyCoverageProbe::Get().End(deferred_command_list_,coverage_index);
+     render_target_cache_->ProbeSkyDraw(frame_current_,SkyDrawTrace::Get().ActiveSequence(),
+--- /dev/null
++++ b/src/graphics/d3d12/draw_skip.h
+@@ -0,0 +1,92 @@
++#pragma once
++// Private, opt-in diagnostic: skip the host draw call for one named group of draws at a time, so a single run can
++// measure what each kind of drawing costs (frame rate with that group missing). Off unless OPENH3M_DRAW_SKIP_DIR
++// names a folder under the map-benchmarks root. Host-side only: no guest memory is read or written; skipped draws
++// still go through all state, barriers and render-target bookkeeping, only the D3D12 draw itself is left out.
++//
++// Folder contents (written by the driver script):
++//   state        one line: the active group name, or "none". Re-read when its write time changes (checked twice a
++//                second).
++//   <group>.txt  one entry per line: a decimal pixel-shader hash (as DrawGpuProbe logs it), or one of
++//                PS0_SMALL (draws with no pixel shader, <= 6 indices), PS0_BIG (no pixel shader, more indices),
++//                HALF (skip only every second matching draw), ALL (every draw matches).
++// Each change of group is logged once as "[draw-skip] active=<group> entries=<n>".
++#include <chrono>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <string>
++#include <unordered_set>
++
++namespace rex::graphics::d3d12 {
++class DrawSkip {
++ public:
++  static DrawSkip& Get() { static DrawSkip s; return s; }
++  // True when this draw should not be issued.
++  bool Skip(uint64_t pixel_shader, uint32_t indices) {
++    if (directory_.empty()) return false;
++    Refresh();
++    if (!active_) return false;
++    bool match = all_ ||
++                 (pixel_shader == 0 ? (indices <= 6 ? ps0_small_ : ps0_big_) : hashes_.count(pixel_shader) != 0);
++    if (!match) return false;
++    if (half_) return (counter_++ & 1) != 0;
++    return true;
++  }
++
++ private:
++  DrawSkip() {
++    auto path = _wgetenv(L"OPENH3M_DRAW_SKIP_DIR");
++    if (!path || !*path) return;
++    std::error_code ec;
++    auto base = std::filesystem::weakly_canonical(L"C:/X360/ISOs/H3M/.local/OpenH3M-source/.local/map-benchmarks", ec);
++    if (ec) return;
++    auto dir = std::filesystem::weakly_canonical(path, ec);
++    if (ec) return;
++    auto rel = dir.lexically_relative(base);
++    if (rel.empty() || rel.is_absolute() || *rel.begin() == L"..") return;
++    directory_ = dir;
++  }
++  void Refresh() {
++    auto now = std::chrono::steady_clock::now();
++    if (now < next_check_) return;
++    next_check_ = now + std::chrono::milliseconds(500);
++    std::error_code ec;
++    auto state = directory_ / "state";
++    auto stamp = std::filesystem::last_write_time(state, ec);
++    if (ec || stamp == stamp_) return;
++    stamp_ = stamp;
++    std::string name;
++    { std::ifstream in(state); std::getline(in, name); }
++    while (!name.empty() && (name.back() == '\r' || name.back() == ' ')) name.pop_back();
++    if (name == group_) return;
++    group_ = name;
++    hashes_.clear(); all_ = half_ = ps0_small_ = ps0_big_ = false; active_ = false; counter_ = 0;
++    size_t entries = 0;
++    if (!name.empty() && name != "none" && name.find_first_of("/\\.") == std::string::npos) {
++      std::ifstream in(directory_ / (name + ".txt"));
++      for (std::string line; std::getline(in, line);) {
++        while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
++        if (line.empty()) continue;
++        if (line == "ALL") all_ = true;
++        else if (line == "HALF") half_ = true;
++        else if (line == "PS0_SMALL") ps0_small_ = true;
++        else if (line == "PS0_BIG") ps0_big_ = true;
++        else hashes_.insert(std::strtoull(line.c_str(), nullptr, 10));
++        ++entries;
++      }
++      active_ = all_ || ps0_small_ || ps0_big_ || !hashes_.empty();
++    }
++    REXGPU_INFO("[draw-skip] active={} entries={}", active_ ? group_ : std::string("none"), entries);
++  }
++  std::filesystem::path directory_;
++  std::filesystem::file_time_type stamp_{};
++  std::chrono::steady_clock::time_point next_check_{};
++  std::string group_;
++  std::unordered_set<uint64_t> hashes_;
++  bool active_ = false, all_ = false, half_ = false, ps0_small_ = false, ps0_big_ = false;
++  uint64_t counter_ = 0;
++};
++}  // namespace rex::graphics::d3d12

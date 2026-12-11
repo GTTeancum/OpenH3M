@@ -23,6 +23,8 @@ SYMS = set('%#?!@*$^-&=.;)><|~({}[')
 p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('dst'); p.add_argument('--materials', required=True)
 p.add_argument('--keep', type=float, default=0.34); p.add_argument('--max-materials', type=int, default=2)
 p.add_argument('--small', type=int, default=150); p.add_argument('--all', action='store_true', help='reduce every piece (collision comes from elsewhere, e.g. merge_into_structure.py)'); p.add_argument('--report', default=None)
+p.add_argument('--triangles-only', action='store_true', help='triangle-count experiment (user 2026-12-08): keep every '
+               'material and authored fade, no look-alike merge, no protected triangles; only the decimation changes')
 p.add_argument('--fade', default=None, help="'start-end' screen-pixel fade for every placed piece (Microsoft Learn, H3 "
                "instance '@start-end'); default: custom fades removed, scenario/engine default applies")
 a = p.parse_args()
@@ -40,7 +42,8 @@ def look(i):
     return (r.get('definition'), tuple(r.get('options', [])), r.get('bitmaps', {}).get('base_map') or r['tag'], symbols(mats[i][0]))
 rep = {}; first = {}
 for i in range(len(mats)):
-    k = look(i); first.setdefault(k, i); rep[i] = first[k]
+    k = ('own', i) if a.triangles_only else look(i); first.setdefault(k, i); rep[i] = first[k]
+if a.triangles_only: a.max_materials = 10 ** 6
 
 pieces = [n for n in A['insts'] if n.obj >= 0 and n.name.startswith('"%') and A['objs'][n.obj].raw is None]
 used = sorted({n.obj for n in pieces})
@@ -71,7 +74,7 @@ for o in used:
     rm = np.array([rep[m] if m >= 0 else m for m in t[:, 0]])
     # signs, holograms, lights, glass (non-plain or transparent shaders) keep their material AND their exact
     # triangles: decimation collapsed the small stacked overlay quads of the signs (v4, 2026-11-27)
-    prot = np.array([m >= 0 and not plain(m) for m in rm], bool)
+    prot = np.array([m >= 0 and not plain(m) and not a.triangles_only for m in rm], bool)
     keep_prot[o] = [(int(m), int(tt[1]), int(tt[2]), int(tt[3])) for m, tt, pr in zip(rm, t, prot) if pr]
     rp, tp = rm[~prot], t[~prot]
     slots = []
@@ -131,7 +134,7 @@ for n in A['insts']:
     if n in pieces:
         rep_out['placed_tris_before'] += tris_orig[n.obj]; rep_out['placed_tris_after'] += len(A['objs'][n.obj].tris)
         rep_out['placed_parts_after'] += len(plan[n.obj])
-        n.name = re.sub(r'@\d+-\d+(?=")', '', n.name)
+        if not a.triangles_only: n.name = re.sub(r'@\d+-\d+(?=")', '', n.name)
         if a.fade: n.name = n.name[:-1] + '@' + a.fade + '"'   # after any '(N)', as in "%!sbr_fasad_01(2)@6-5"
         if n.obj in coll_obj and n.obj not in done:
             done.add(n.obj)

@@ -84,6 +84,31 @@ Rides (walk_test.py, no deaths):
 - elevator: standing at its base, a platform carried the player 243.18 -> 247.56 in about 4 s, then its sideways slide
   moved them 0.4 onto the upper landing, where they stayed (screenshot from the top floor inspected).
 Open: elevator and lift materials are grey placeholders; Reach's elevator sounds not brought over.
+(Both later done on the ho2h3 copy, v3 of 2026-11-28: Reach's elevator shaders and sounds.)
+
+## Open items for the installed copy (consolidated 2026-12-11)
+
+Everything still unfinished on Reflection_20261210_v1, gathered from the entries below. The user accepted this build on
+2026-12-11 ("I'd say we're good. No further runs needed"); none of these is being worked on.
+
+- Wall caps above the white corridor walls read black-grey where Reach shows olive (open since v13, 2026-11-28).
+- Collision: only BSP 030 (the playable interior) has Bungie's collision built by the H3EK tool; BSPs 000 and 001 keep
+  the converter's generated ramps.
+- Water: Reach's own water draws black in Halo 3, so the ponds and running water are stock Halo 3 puddle material moving
+  at Reach's speed and direction (`flowing_water.py`). A true conversion needs Halo 3 water geometry from the converter
+  (tools\ho2h3 queue, "ho2h3 water").
+- Sound: the elevator's Reach sounds and the stock Halo 3 water sounds are in the map but were never heard in a test
+  (hidden test runs are muted).
+- Tests: the 2026-12-10 rebuild was compared by screenshots only; the walk tests (stairs, ramp, pond, lifts, elevator)
+  were last run on the 2026-11-28/29 builds. Never tested on an Xbox 360.
+- Bullet/explosion mark squares: a PC-port fault (section below); the port fix is deployed. Still open from that
+  investigation: the brute shot and rocket launcher marks, which the user saw clean, were not tested here, and nothing
+  has been checked on an Xbox 360.
+- Deliberate, not open: player shadows are off on this map (user 2026-11-29); Reach's duct effect left out.
+
+## Installed (staged 2026-12-11): Reflection_20261210_v1
+
+`C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\Reflection_20261210_v1`, content ID 1A76CC32964F4986085275724623EC634E7438D0, map ID 1756, replacing Reflection_20261129_v4 (deleted at once). Rebuilt and staged 2026-12-11 (user 2026-12-10 "Yes, rebuild them", after Installation 08's piece fixes): the same build with the four general ho2h3 fixes of 2026-12-05/10 (tools\ho2h3\README.md: ambient PRT packing, exact +1 vector components, DXT1 bump maps re-encoded as DXN by bump slot, Reach self-illumination); 68 bump textures re-encoded. Built by `.local\reflection-swap\build.sh` with REFLECTION_HO2H3_DLL set to the current tools\ho2h3 build (the script's default is still the 2026-11-29 copy, `.local\asset-tools\temp\ho2h3-swap`), so this build also carries every other tools\ho2h3 change since 2026-11-29. Checked on the PC port against the previous installed copy from three fixed camera spots (`C:\Programming\GitHub\OpenH3M\.local\rebuild-20261210\refl-sbs.png`, left old, right new): loads, same views, no fault seen; surface relief shows slightly more. No walk tests rerun and not tested on the Xbox 360 (user 2026-12-11: "I'd say we're good. No further runs needed").
 
 ## Staged (2026-11-28): the good copy with this collision
 
@@ -277,7 +302,7 @@ changed for it, and Reflection_20261129_v4 stays staged.
   with `--d3d12_submit_on_primary_buffer_end=false`, and then in roughly one capture out of three; texture contents are
   not stored (bindless), so read values from target dumps and constant buffers.
 
-## Open
+## Open (the full HREK rebuild route only; set aside 2026-11-28 for the ho2h3 copy, see "Open items" above)
 
 - Materials: test builds use stock grey placeholders (`placeholder_shaders.py`) under each Reach name; Reach shaders to translate (Battle Canyon process,
   REACH-CONVERSION-PROCESS.md section 3). Sky is a stand-in (Guardian's).
@@ -287,6 +312,8 @@ changed for it, and Reflection_20261129_v4 stays staged.
 
 ## Glass check (2026-12-01)
 The shared converter's new Reach glass conversion (cfg glass_shader, tools\ho2h3\README.md Glass) does not change the
-installed Reflection: its build (.localeflection-swapeflection_swap.cfg) already replaces all six m52 Reach glass
+installed Reflection: its build (.local
+eflection-swap
+eflection_swap.cfg) already replaces all six m52 Reach glass
 shaders with Halo 3 shaders built from Reach's values (reach_glass_shaders.py, 2026-11-28/29, tuned after the user's
 play test); its log shows no frosted side_hall_glass03 substitute. Not rebuilt.

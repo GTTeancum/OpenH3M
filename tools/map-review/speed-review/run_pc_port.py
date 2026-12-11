@@ -30,6 +30,9 @@ p.add_argument('--skip-install', action='store_true')
 p.add_argument('--no-mute', action='store_true')
 p.add_argument('--forge', action='store_true', help='start the map in Forge instead of Custom Games (one entry lower on the main menu)')
 p.add_argument('--installed', type=Path, help='run an installed portable copy in place (DIR/Spartan.exe) with no folder options: it must find DIR/game and DIR/content itself')
+p.add_argument('--exe', type=Path, help='run this game executable in place (e.g. the installed C:/X360/OpenH3M/Spartan.exe, so its own '
+               'settings file applies and no copy needs a firewall rule) with the run folder own user-data and cache folders; '
+               'the package is installed only into the run folder, never into the installed game')
 p.add_argument('--user-data-root', type=Path, help='use this user-data folder (e.g. an installed content folder) instead of the run folder')
 a = p.parse_args()
 run = a.run.resolve(); assert run.is_relative_to(ROOT) and not run.exists()
@@ -38,6 +41,8 @@ build = a.build.resolve(strict=True); game = a.game.resolve(strict=True); packag
 if a.installed:
     installed = a.installed.resolve(strict=True); exe = installed / 'Spartan.exe'; assert exe.is_file()
     a.user_data_root = installed / 'content'   # only for the menu route; not passed to the game
+elif a.exe:
+    exe = a.exe.resolve(strict=True)
 else:
     for f in build.iterdir():
         if f.suffix.lower() in ('.exe', '.dll') and (f.name.startswith(('halo3mp', 'rex')) or f.name.lower().startswith('sdl')):
