@@ -157,9 +157,13 @@ class H2Lighting:
         fn /= np.maximum(np.linalg.norm(fn, axis=1), 1e-12)[:, None]
         fn[(fn*d['nrm'].mean(1)).sum(1) < 0] *= -1
         self.FN = fn
+        # Page triangles whose lightmap coordinates are all one point carry no lighting of their own (Turf's flag-base
+        # ring decal: every corner at page texel 0,0, a bright corner, so the ring rendered white, 2026-12-11). Halo 2
+        # draws such transparent decals with the surface's light underneath: leave them out, so the search finds it.
+        self.skipped = (self.PG >= 0) & (np.ptp(self.UV, axis=1).max(1) < 1e-6)
         rng = np.random.default_rng(1)
         pts, ids = [], []
-        for i in range(len(self.P)):
+        for i in np.flatnonzero(~self.skipped):
             k = max(3, int(area[i]/0.01))
             r = rng.random((k, 2)); m = r.sum(1) > 1; r[m] = 1-r[m]
             pts.append(self.P[i, 0]+r[:, :1]*(self.P[i, 1]-self.P[i, 0])+r[:, 1:]*(self.P[i, 2]-self.P[i, 0]))

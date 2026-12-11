@@ -120,10 +120,16 @@ for tag, e in inv.items():
     if tpl in ('one_alpha_env', 'one_alpha_env_illum', 'overlay') and P.get('alpha_blend_map'):
         params.append({'name': 'base_map', 'bitmap': h3_bitmap(P['alpha_blend_map']['bitmap'])})
     opts = TEMPLATES[tpl]
+    # Halo 2 alpha paint with no reflection map of its own (Turf's flag-base ring: alpha map, colour, opacity only) has
+    # no shine: plain alpha-blended decal. With shine and reflection Halo 3 lit the whole quad around the ring (pale
+    # square, 2026-12-11). Halo 2's alpha_blend_opacity has no Halo 3 shader parameter; scale the map's alpha instead.
+    if tpl == 'one_alpha_env' and not P.get('environment_map'): opts = TEMPLATES['decal_simple']
     if tpl == 'overlay':   # double multiply carries only the map: no glow, shine or reflection
         params += [{'name': 'self_illum_color', 'color': [0, 0, 0]}, {'name': 'self_illum_intensity', 'real': 0.0},
                    {'name': 'specular_coefficient', 'real': 0.0}, {'name': 'environment_map_specular_contribution', 'real': 0.0}]
-    if tpl in ('one_alpha_env', 'two_alpha_env_illum') and (P.get('alpha_blend_color') or {}).get('color'):
+    # (the decal form takes no albedo_color: on Turf's ring the converted tint never showed, the ring drew white; its
+    # colour is painted into the map instead, .local\turf\flagbase_ring.py)
+    if tpl in ('one_alpha_env', 'two_alpha_env_illum') and opts is not TEMPLATES['decal_simple'] and (P.get('alpha_blend_color') or {}).get('color'):
         params.append({'name': 'albedo_color', 'color': color(P['alpha_blend_color']['color'])})   # Halo 2 paint/glass tint
     if tpl == 'tex_bump_alpha_test_single_pass' and P.get('base_map', {}).get('bitmap'):
         # Halo 2 alpha-tests against the base map's alpha; Halo 3's alpha test reads alpha_test_map (stock foliage sets
