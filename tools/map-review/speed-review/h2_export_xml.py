@@ -13,7 +13,7 @@ for line in Path(sys.argv[1]).read_text().split('\n'):
     t = line.strip().replace('/', BS)
     if not t: continue
     dest = out / (t.replace(BS, '~') + '.xml')
-    rc, log = hidden_run.run([str(K / 'tool.exe'), 'export-tag-to-xml', str(K / 'tags' / t), str(dest)], str(K), str(K / 'temp/xml.log'), timeout=120, env=e)
+    rc, log = hidden_run.run([str(K / 'tool.exe'), 'export-tag-to-xml', str(K / 'tags' / t), str(dest)], str(K), str(K / 'temp/xml.log'), timeout=1200, env=e)
     ok += dest.exists()
     if not dest.exists(): print('FAILED', t, log[-300:])
 print('exported', ok)

@@ -50,7 +50,8 @@ def blf(jpeg):
     return data + struct.pack('>4sIHHIB', b'_eof', 273, 1, 1, len(data), 2) + hashlib.sha1(data).digest() + bytes(236)
 
 
-def build(workshop, payload, names=None, images=None):
+def build(workshop, payload, names=None, images=None, centering=None):
+    centering = centering or {}
     report = {'authentication': 'native SHA1 EOF; requires custom-content adapter', 'maps': []}
     images = images or {}
     registered = {row[1] for row in MAPS + ADDITIONAL_MAPS}
@@ -67,7 +68,8 @@ def build(workshop, payload, names=None, images=None):
             original = opened.convert('RGB')
         files = []
         for suffix, size in VARIANTS.items():
-            picture = ImageOps.fit(original, size, method=Image.Resampling.LANCZOS)
+            picture = ImageOps.fit(original, size, method=Image.Resampling.LANCZOS,
+                                   centering=centering.get(name, (.5, .5)))
             stream = io.BytesIO()
             picture.save(stream, format='JPEG', quality=90, progressive=False, optimize=False)
             data = blf(stream.getvalue())
@@ -93,6 +95,9 @@ if __name__ == '__main__':
                         help='Limit preview generation to named maps')
     parser.add_argument('--image', action='append', default=[], metavar='MAP=PATH',
                         help='Explicit source image for a registered map; provenance is included in the report')
+    parser.add_argument('--centering', action='append', default=[], metavar='MAP=X,Y',
+                        help='Where each crop sits in the source (0..1 per axis, default 0.5,0.5): keeps a subject in '
+                             'the wide menu strips (Turf: its warthog, bottom right)')
     args = parser.parse_args()
     images = {}
     for item in args.image:
@@ -100,6 +105,10 @@ if __name__ == '__main__':
         if not separator or not path or name in images:
             parser.error('--image requires one MAP=PATH per map')
         images[name] = Path(path)
-    report = build(args.workshop, args.payload, args.map, images)
+    centering = {}
+    for item in args.centering:
+        name, _, xy = item.partition('=')
+        centering[name] = tuple(float(v) for v in xy.split(','))
+    report = build(args.workshop, args.payload, args.map, images, centering)
     atomic(args.report, (json.dumps(report, indent=2)+'\n').encode())
     print(f"Built {sum(len(row['files']) for row in report['maps'])} native previews for {len(report['maps'])} maps.")

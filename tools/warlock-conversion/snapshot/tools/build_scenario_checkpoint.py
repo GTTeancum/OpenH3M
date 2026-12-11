@@ -107,6 +107,12 @@ def main():
                         help='Experimental Powerhouse baked ambient boost; 0 preserves source lighting')
     parser.add_argument('--powerhouse-room-fill', type=float, choices=(0., .125, .25, .5), default=0.,
                         help='Experimental machinery-room C0 fill; default disabled')
+    parser.add_argument('--lightmap-chroma-smooth', type=float, default=0.,
+                        help='Smooth SH lightmap colour noise over this many texels, keeping brightness (lightmap_chroma.py); 0 = off')
+    parser.add_argument('--h2-lightmap', type=Path,
+                        help="Carry a Halo 2 level's baked lighting into the lightmap: npz from h2_lightmap_extract.py (h2_lightmap_port.py)")
+    parser.add_argument('--h2-lightmap-gain', type=float, default=14.63,
+                        help='Halo 3 irradiance of a white Halo 2 lightmap texel (after linearising); 14.63 matches the Turf kit bake median')
     parser.add_argument('--forge-gulch', action='store_true', help='Build the spatially partitioned Forge Gulch candidate over Sandbox')
     parser.add_argument('--forge-island', action='store_true', help='Build the complementary Force Cove partition over the Sandbox basis')
     parser.add_argument('--prune-donor-bitmaps', action='store_true', help='Retire unreferenced bitmaps cloned with native donor shaders (as Forge Gulch/Island do); used by Headlong')
@@ -217,6 +223,14 @@ def main():
         configure(source, args.powerhouse_ambient_quarter_stops)
         source.powerhouse_room_fill = args.powerhouse_room_fill
         state['powerhouse_room_fill'] = args.powerhouse_room_fill
+        source.lightmap_chroma_smooth = args.lightmap_chroma_smooth
+        source.h2_lightmap = None
+        if args.h2_lightmap:
+            from h2_lightmap_port import H2Lighting
+            source.h2_lightmap = H2Lighting(args.h2_lightmap)
+            source.h2_lightmap_gain = args.h2_lightmap_gain
+            state['h2_lightmap'] = [str(args.h2_lightmap), args.h2_lightmap_gain]
+        state['lightmap_chroma_smooth'] = args.lightmap_chroma_smooth
         state['powerhouse_ambient_quarter_stops'] = args.powerhouse_ambient_quarter_stops
         if args.mcc_shared:
             source.shared_paths = {r'maps\shared.map': args.mcc_shared.resolve(strict=True)}

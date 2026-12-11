@@ -80,8 +80,10 @@ def convert_bsp_geometry(cache, bsp_index=0):
     from powerhouse_room_lighting import apply as apply_room_fill
     room_fill = apply_room_fill(cache, bsp, offset, source, converted,
                                getattr(cache, 'powerhouse_room_fill', 0.))
+    from h2_lightmap_port import apply_bsp as apply_h2_lighting
+    h2_lighting = apply_h2_lighting(cache, bsp, offset, source, converted)
     return converted, {'bsp_index': bsp_index, 'bsp_datum': hex(bsp_datum),
                        'lightmap_datum': hex(owner), 'resource_datum': hex(resource_datum),
                        'reconstructed_water_buffers': len(water),
                        'ambient_quarter_stops': quarter_stops,
-                       'powerhouse_room_fill': room_fill}
+                       'powerhouse_room_fill': room_fill, 'h2_lighting': h2_lighting}

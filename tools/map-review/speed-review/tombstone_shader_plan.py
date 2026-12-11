@@ -24,7 +24,9 @@ TEMPLATES = {
     'tex_illum':                [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
     'two_add_env_illum_3_channel': [0, 0, 0, 0, 4, 0, 1, 1, 0, 0, 0, 0, 0],
     'sky_two_alpha_clouds':     [0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0],
-    'one_alpha_env':            [0, 0, 0, 0, 1, 1, 0, 3, 0, 0, 0, 0, 0],
+    # alpha-blended glass/paint with reflection: _0_1_0_0_1_1_0_3_0_0 is on the disc (default flat bump); the earlier
+    # _0_0_0_0_1_1_0_3 is not, and the converter drew such materials wrong (Turf flag-base ring as a white square, 2026-12-10)
+    'one_alpha_env':            [0, 1, 0, 0, 1, 1, 0, 3, 0, 0, 0, 0, 0],
     # Beaver Creek (2026-11-23)
     # ground: Halo 2 blends blend_detail_map_1/2 by the base map's alpha and multiplies an overlay detail on top; Halo 3's
     # two_detail_overlay albedo (6) is the same formula (albedo_fx.hlsl_include). The original disc has it opaque and
@@ -34,10 +36,14 @@ TEMPLATES = {
     # leaves and bush vines: stock Halo 3 foliage (disc _0_1_1_0_3_0_0_0_0_2, e.g. 010_jungle foliage_plants_palms on
     # zanzibar.map): foliage material model, alpha test against the base map (user 2026-11-24: leaves looked wrong)
     'tex_bump_alpha_test_single_pass': [0, 1, 1, 0, 3, 0, 0, 0, 0, 2, 0, 0, 0],
-    'overlay':                  [0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0],       # carved overlay: multiply onto the surface (Halo 2 overlay)
+    # Halo 2 overlay = surface x map x 2 (mid grey leaves it unchanged, brighter paint brightens): Halo 3's double
+    # multiply blend is the same formula. On the disc only with two-lobe material, per-pixel environment and self-illum
+    # option 5 (_0_1_0_0_2_1_5_4_0_0); those contributions are zeroed below. _0_0_..._2 (plain multiply) is not on the disc
+    # and cannot brighten. Turf 2026-12-10: the road's CAUTION paint did not show.
+    'overlay':                  [0, 1, 0, 0, 2, 1, 5, 4, 0, 0, 0, 0, 0],
     'one_alpha_env_illum':      [0, 0, 0, 0, 0, 0, 1, 3, 0, 0, 0, 0, 0],       # glowing floor arrow: self-illum, alpha blend
     # Elongation (2026-11-26)
-    'two_alpha_env_illum':      [0, 0, 0, 0, 1, 1, 0, 3, 0, 0, 0, 0, 0],       # interior glass: as one_alpha_env (env + alpha blend)
+    'two_alpha_env_illum':      [0, 1, 0, 0, 1, 1, 0, 3, 0, 0, 0, 0, 0],       # interior glass: as one_alpha_env (env + alpha blend)
     'tex_bump_plasma_one_channel_illum': [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],  # tech rack: plain self-illum; Halo 2's plasma pulse dropped
     'tex_bump_env_alpha_test_combined': [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],  # rebar debris: as tex_bump_alpha_test (cut-out)
     # Headlong (2026-11-28); every option set below exists on the original disc (.local\headlong\disc-shader-opts.txt)
@@ -52,6 +58,9 @@ TEMPLATES = {
     'illum_bloom':              [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],       # bridge marker lights: self-illum only (colour = emissive)
     'tex_bump_one_change_color': [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],      # bus: plain bump, Halo 2 change colour dropped
     'tex_bump_env_illum_3_channel_combined': [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],  # ad projector glow (no base map)
+    # Turf (2026-12-03); option sets as above (on the original disc)
+    'tex_bump_illum_no_specular': [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],   # storefront signs: as tex_bump_illum
+    'tex_bump_env_no_detail':   [0, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],       # storefront windows: as tex_bump_env
 }
 # Halo 2 parameter -> Halo 3 parameter (bitmaps)
 RENAME = {'base_map': 'base_map', 'detail_map': 'detail_map', 'secondary_detail_map': 'detail_map2',
@@ -111,13 +120,20 @@ for tag, e in inv.items():
     if tpl in ('one_alpha_env', 'one_alpha_env_illum', 'overlay') and P.get('alpha_blend_map'):
         params.append({'name': 'base_map', 'bitmap': h3_bitmap(P['alpha_blend_map']['bitmap'])})
     opts = TEMPLATES[tpl]
+    if tpl == 'overlay':   # double multiply carries only the map: no glow, shine or reflection
+        params += [{'name': 'self_illum_color', 'color': [0, 0, 0]}, {'name': 'self_illum_intensity', 'real': 0.0},
+                   {'name': 'specular_coefficient', 'real': 0.0}, {'name': 'environment_map_specular_contribution', 'real': 0.0}]
+    if tpl in ('one_alpha_env', 'two_alpha_env_illum') and (P.get('alpha_blend_color') or {}).get('color'):
+        params.append({'name': 'albedo_color', 'color': color(P['alpha_blend_color']['color'])})   # Halo 2 paint/glass tint
     if tpl == 'tex_bump_alpha_test_single_pass' and P.get('base_map', {}).get('bitmap'):
         # Halo 2 alpha-tests against the base map's alpha; Halo 3's alpha test reads alpha_test_map (stock foliage sets
-        # it to the base map)
+        # it to the base map). Drop any alpha_test_map copied from Halo 2's own parameter: Turf's fence named its bump
+        # map there (same mask, but a DXN normal map the lighting bake cannot read; every sample logged an error).
+        params[:] = [q for q in params if q.get('name') != 'alpha_test_map']
         params.append({'name': 'alpha_test_map', 'bitmap': h3_bitmap(P['base_map']['bitmap'])})
     if tpl == 'tex_bump_detail_blend_detail':
         params.append({'name': 'height_scale', 'real': 0.0})   # parallax off (see TEMPLATES)
-    if opts[6]:   # self-illumination: colour and strength from Halo 2's emissive values
+    if opts[6] and tpl != 'overlay':   # self-illumination: colour and strength from Halo 2's emissive values
         c = P.get('self_illum_color') or P.get('emissive_color')
         if tpl == 'illum_bloom' and P.get('emissive_color'): c = P['emissive_color']   # Halo 2 tints its white map with this
         params.append({'name': 'self_illum_color', 'color': color(c['color']) if c and c.get('color') else [1, 1, 1]})

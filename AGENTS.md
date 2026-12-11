@@ -227,6 +227,11 @@ Supersedes the packages-folder line above and, for packages only, the "inside th
 - Tombstone (Halo 2 highplains -> H3) lift override, user 2026-11-20: port Halo 2's
   own man cannon/lift object (hp_hvac_lift_short) instead of a stock H3 lift. This
   stock-asset policy override covers that one object only.
+- Turf (Halo 2 turf -> H3) literal port, user 2026-12-10: "This should be a literal port, first and foremost. The only
+  Halo 3 bits should be weapons, spawns, bipeds, and anything else that could be in Forge." Halo 2's own surfaces,
+  textures, materials, decals, lighting (its baked lightmap carried over, not a new Halo 3 bake) and scenery; Halo 3
+  only for weapons, vehicles, equipment, spawns, game objects and bipeds. Supersedes the ODST New Mombasa material
+  treatment and the stock Halo 3 Scarab hull on Turf. Stock-asset policy override for Turf only.
 - Tombstone lift effect, user 2026-11-21: use a stock H3 MP vertical boost effect
   (The Pit's airlift effect) on the ported Halo 2 lift instead of porting Halo 2's
   hvac_steam effect. The lift body, forces and placement remain Halo 2's.

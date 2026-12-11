@@ -77,11 +77,19 @@ def _import(i, geometry_resource):
             value = s.u(lighting + offset + 12)
             resolve(value, 'bitm')
             room_atlas = None
-            if offset == 0xe0 and getattr(s, 'powerhouse_room_fill', 0.):
+            if getattr(s, 'h2_lightmap', None) is not None:
+                # Halo 2 lighting carried over (h2_lightmap_port.py): both arrays are rebuilt together
+                from h2_lightmap_port import atlas_textures
+                arrays, room_atlas = atlas_textures(s, lighting, i.materials.bitmaps)
+                record, control, raw = arrays[value & 65535]
+            elif offset == 0xe0 and getattr(s, 'powerhouse_room_fill', 0.):
                 from powerhouse_room_atlas import bake
                 (record, control, raw), room_atlas = bake(
                     s, lighting, i.materials.bitmaps, value & 65535,
                     s.powerhouse_room_fill, getattr(s, 'powerhouse_ambient_quarter_stops', 0))
+            elif offset == 0xe0 and getattr(s, 'lightmap_chroma_smooth', 0.):
+                from lightmap_chroma import clean
+                (record, control, raw), room_atlas = clean(i.materials.bitmaps, value & 65535, s, s.lightmap_chroma_smooth)
             else:
                 record, control, raw = encode_lightmap_array(i.materials.bitmaps, value & 65535)
             textures[value] = ('bitm', i.materials.bitmap_resource(record, control, raw))

@@ -21,6 +21,9 @@ H2_TO_H3_ITEM = {
     'needler': ('weapon', r'objects\weapons\pistol\needler\needler.weapon'),
     'plasma_pistol': ('weapon', r'objects\weapons\pistol\plasma_pistol\plasma_pistol.weapon'),
     'plasma_rifle': ('weapon', r'objects\weapons\rifle\plasma_rifle\plasma_rifle.weapon'),
+    # Turf (2026-12-03): Halo 3's Brute plasma rifle (plasma_rifle_red) is campaign-only, not on the multiplayer disc;
+    # the stock plasma rifle takes its place
+    'brute_plasma_rifle': ('weapon', r'objects\weapons\rifle\plasma_rifle\plasma_rifle.weapon'),
     'shotgun': ('weapon', r'objects\weapons\rifle\shotgun\shotgun.weapon'),
     'sniper_rifle': ('weapon', r'objects\weapons\rifle\sniper_rifle\sniper_rifle.weapon'),
     'rocket_launcher': ('weapon', r'objects\weapons\support_high\rocket_launcher\rocket_launcher.weapon'),
@@ -93,7 +96,9 @@ def main():
         ops.append({'op': 'add', 'tag': T, 'block': 'Block:' + blk, 'count': 1})
         ops.extend([{'op': 'set', 'tag': T, 'field': b + 'type', 'value': str(p)},
                 {'op': 'set', 'tag': T, 'field': o + 'position', 'value': '%.6f,%.6f,%.6f' % pos},
-                {'op': 'set', 'tag': T, 'field': o + 'rotation', 'value': '%.4f,0,0' % yaw},
+                # weapons lie on their side, as Bungie's own placements do (roll ~90; upright at roll 0, Turf 2026-12-10
+                # "Weapons are standing on end")
+                {'op': 'set', 'tag': T, 'field': o + 'rotation', 'value': '%.4f,0,%d' % (yaw, 90 if kind == 'weapon' else 0)},
                 {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/unique id', 'value': str(uid[0])},
                 {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/origin bsp index', 'value': '0'},
                 {'op': 'set', 'tag': T, 'field': o + 'Struct:object id[0]/type', 'value': otype or kind.replace('crate', 'crate')},
