@@ -79,6 +79,8 @@ def index(el, typ):
     return int(m.group(1)) if m else -1
 
 
+WEAPON_LIFT = 0.08
+
 def main():
     xml = open(sys.argv[1], encoding='latin-1').read(); T = sys.argv[2]; dry = '--dry-run' in sys.argv
     ops = []; pal = {}; count = {}; uid = [3000]
@@ -92,6 +94,10 @@ def main():
     def place(kind, tag, pos, yaw=0.0, team='neutral', spawn_time=0, order=0, radius=None, channel=None, otype=None):
         blk = {'scenery': 'scenery', 'crate': 'crates', 'weapon': 'weapons', 'equipment': 'equipment', 'vehicle': 'vehicles'}[kind]
         p = palette(kind, tag); i = count.get(blk, 0); count[blk] = i + 1; uid[0] += 1
+        # Halo 2 sets a weapon's origin on the floor; a Halo 3 weapon lying on its side there starts half inside the floor
+        # and most fall out of the map at game start (Turf 2026-12-12: 12 of 17 gone, one dropped through an upper floor).
+        # Halo 3 weapons come to rest ~0.03-0.04 above the floor; start them WEAPON_LIFT above Halo 2's point.
+        if kind == 'weapon': pos = (pos[0], pos[1], pos[2] + WEAPON_LIFT)
         b = 'Block:%s[%d]/' % (blk, i); o = b + 'Struct:object data[0]/'; m = b + 'Struct:multiplayer data[0]/'
         ops.append({'op': 'add', 'tag': T, 'block': 'Block:' + blk, 'count': 1})
         ops.extend([{'op': 'set', 'tag': T, 'field': b + 'type', 'value': str(p)},
