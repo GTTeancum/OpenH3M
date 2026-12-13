@@ -137,6 +137,11 @@ for tag, e in inv.items():
         # map there (same mask, but a DXN normal map the lighting bake cannot read; every sample logged an error).
         params[:] = [q for q in params if q.get('name') != 'alpha_test_map']
         params.append({'name': 'alpha_test_map', 'bitmap': h3_bitmap(P['base_map']['bitmap'])})
+    elif opts[2] and P.get('base_map', {}).get('bitmap') and not any(q.get('name') == 'alpha_test_map' for q in params):
+        # other alpha-test templates with no mask of their own (Halo 2 tex_bump_alpha_test cuts against the base map's
+        # alpha): without alpha_test_map Halo 3 cuts against its default bitmap, the word ALPHA (Tombstone's storage
+        # gate, user 2026-12-12)
+        params.append({'name': 'alpha_test_map', 'bitmap': h3_bitmap(P['base_map']['bitmap'])})
     if tpl == 'tex_bump_detail_blend_detail':
         params.append({'name': 'height_scale', 'real': 0.0})   # parallax off (see TEMPLATES)
     if opts[6] and tpl != 'overlay':   # self-illumination: colour and strength from Halo 2's emissive values
