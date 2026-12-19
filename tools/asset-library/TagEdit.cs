@@ -32,6 +32,9 @@ class TagEdit
         @"ui\chud\reach_dmr",   // DMR HUD: stock Battle Rifle HUD with a DMR icon (user 2026-11-30)
         @"ui\chud\ce_magnum",   // CE Magnum HUD: stock Magnum HUD plus the stock Battle Rifle scope (user 2026-11-30)
         @"objects\scenery\destiny_poster\",   // ODST Destiny Awaits poster from the user's ODST disc (user 2026-12-01)
+        @"objects\multi\bracketless_teleporter\",   // teleporters without brackets in a match (user 2026-12-17)
+        @"levels\test\bracketless_test\",   // throwaway test copy of Sandbox for the bracketless teleporters
+        @"levels\test\beavercreek\",   // Beaver Creek: two-way teleporters without the head bracket (user 2026-12-19)
     };
     static string Kit;
     static void Check(string rel)

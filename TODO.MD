@@ -18,7 +18,7 @@ delete the link before copying. Sword Base moved to the Isolation slot in the pr
   hold the player until it is, so map select always opens with every DLC map present.
 - Advanced Forge clean-room rewrite (user 2026-11-26): fresh implementation from tools/h4-forge/ADVANCED-FORGE.md
   (spec in tools/h4-forge/spec), no Halo 4 code or data; saved layouts stay standard Halo 3 variants.
-  Magnets are defined in code. Now: Forge Gulch, Force Cove. Later: other maps incl. Void and Sandbox (stock Sandbox
+  Magnets are defined in code. Now: Forge Gulch, Forge Cove. Later: other maps incl. Void and Sandbox (stock Sandbox
   items have never had magnets; anchors to author).
 - Icebox (ho2h3, s3d_turf) DROPPED (user 2026-11-24). Last build: overlapping decals left out (see below); not play-tested.
 - Breakneck (ho2h3, cex_headlong) DROPPED: the visibility fix worked in play, but frame rate is below what is needed;
@@ -54,6 +54,7 @@ delete the link before copying. Sword Base moved to the Isolation slot in the pr
   not ahead of them): port Halo 2 beavercreek from the local H2EK (\.local\h2ek-source\tags\scenarios\multi\halo\beavercreek)
   through the Tombstone pipeline (H2EK tool extract-import-info / extract-render-data -> H3EK scenario, shader plan from
   H2 bitmaps, sky, bake.py, tool build-cache-file, kit_to_360 / build_scenario_checkpoint; see .local\tombstone\rebuild.sh).
+- Beaver Creek teleporters: DONE 2026-12-19, headless two-way pads (BeaverCreek_20261219_v1; tools\map-review\speed-review\H2-PORT-RECIPE.md).
 - ho2h3 water (2026-11-23): converted Reach water draws as black patches (Sword Base, Reflection); stock Halo 3 water
   on the same meshes tints the whole view as if underwater. Water is hidden for now (pools show as empty basins).
   Real fix: produce Halo 3 water geometry (water surface part flag / water mesh data) in the converter.

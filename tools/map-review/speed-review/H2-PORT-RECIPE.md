@@ -70,6 +70,16 @@ Write guards: MaterialSwap.cs and TagEdit.cs only write under the listed `levels
   2026-11-24 high bake). Staged in `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\`, replacing
   BeaverCreek_20261126_v3 (deleted, with the old rollback copy). Installed copy walk-tested in place. Not tested on a console.
 
+- 2026-12-19, user: "Replace Beaver Creek's teleporters that have head brackets to ones without". Both pads now use
+  `objects\multi\bracketless_teleporter\teleporter_2way_headless.crate`: the stock two-way crate with the stock
+  receiver's model (glowing portal on its small base plate, no head frame); made by
+  `tools\asset-library\bracketless_teleporter\headless.py`, set in the scenario's crate palette[2] (and by
+  `h2_gameplay_to_h3.py --headless-two-way` on a fresh gameplay conversion). Hidden PC-port walk tests on the candidate:
+  west -> east and east -> west both teleport; screenshots show the glow with no frame above it (previous build: frame
+  hanging over the glow). Package `BeaverCreek_20261219_v1`, content ID 261606BC878F7466760783D6AEF3EB00E94FCA5C
+  (map ID 1758), staged in `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\`, replacing
+  BeaverCreek_20261129_v2 (deleted). Forge menu unchanged (stock Sandbox palette). Not tested on a console.
+
 ## Elongation (fresh Halo 2 port, started 2026-11-26)
 User: drop the 3longation (MCC remake) package and make a standard Halo 2 conversion so the conveyor is proper;
 "the thing to be sure of with Elongation is that the conveyors move the player". Work folder `.local\elongation`,

@@ -10,6 +10,10 @@ Reads the Halo 2 scenario XML (h2_export_xml.py) and writes TagEdit ops (.local/
 Teams: Halo 2 Alpha -> Halo 3 defender (red), Bravo -> attacker (blue), neutral -> neutral (as stock Zanzibar).
 Gameplay objects are stock Halo 3 (binding asset policy); only positions and settings come from Halo 2.
 Usage: h2_gameplay_to_h3.py <h2 scenario.xml> <h3 scenario tag, e.g. levels\\test\\beavercreek\\beavercreek.scenario> [--dry-run]
+       [--headless-two-way]
+--headless-two-way: two-way pads use objects\\multi\\bracketless_teleporter\\teleporter_2way_headless.crate (stock two-way
+  crate with the stock receiver's model: no head bracket; tools\\asset-library\\bracketless_teleporter\\headless.py).
+  Beaver Creek uses it (user 2026-12-19).
 """
 import json, math, re, sys
 sys.path.insert(0, r'C:\Programming\GitHub\OpenH3M\.local\tombstone\tagedit')
@@ -55,6 +59,7 @@ FLAG_TO_H3 = {   # Halo 2 netgame flag type -> stock Halo 3 crate
 }
 KOTH = r'objects\multi\koth\koth_hill_static.crate'
 TWO_WAY = r'objects\multi\teleporter_2way\teleporter_2way.crate'
+HEADLESS_TWO_WAY = r'objects\multi\bracketless_teleporter\teleporter_2way_headless.crate'
 CHANNELS = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel', 'india', 'juliet']
 SCENERY_TO_H3 = {   # Halo 2 multiplayer scenery -> stock Halo 3 crate. Empty for now: Halo 2's 2-way teleporter and flag base
 }                   # scenery are only bases; Halo 3's sender/receiver and flag spawn objects carry their own models
@@ -83,6 +88,7 @@ WEAPON_LIFT = 0.08
 
 def main():
     xml = open(sys.argv[1], encoding='latin-1').read(); T = sys.argv[2]; dry = '--dry-run' in sys.argv
+    two_way_tag = HEADLESS_TWO_WAY if '--headless-two-way' in sys.argv else TWO_WAY
     ops = []; pal = {}; count = {}; uid = [3000]
     def palette(kind, tag):
         key = (kind, tag)
@@ -173,7 +179,7 @@ def main():
     PAD_OUT = 0.45
     for k, (p, f, g) in sorted(two_way.items()):
         p = (p[0] + PAD_OUT * math.cos(math.radians(f)), p[1] + PAD_OUT * math.sin(math.radians(f)), p[2])
-        place('crate', TWO_WAY, p, f, team='neutral', channel=CHANNELS[g % 10]); tally('Halo 2 two-way pad -> stock two-way teleporter')
+        place('crate', two_way_tag, p, f, team='neutral', channel=CHANNELS[g % 10]); tally('Halo 2 two-way pad -> stock two-way teleporter')
     for el in blocks(xml, 'netgame flags'):
         typ = (field(el, 'type') or '').split(',', 1)[-1]; pos = P(field(el, 'position'))
         team = TEAM.get((field(el, 'team designator') or '').split(',')[0], 'neutral'); ident = int(field(el, 'identifier') or 0)

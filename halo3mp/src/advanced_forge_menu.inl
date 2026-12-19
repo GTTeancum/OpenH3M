@@ -82,7 +82,12 @@ NativeEditorSlot* MenuSlot(const EditorMenu& menu){
 }
 // Populate (spec 04 5.2): sandbox origin is zero for Halo 3 scenarios.
 void PopulateMenu(EditorMenu& menu){
- if(auto* e=MenuHeldEditor(menu)){menu.working=forge::PopulateCoordinates(e->target,{});menu.applied=menu.working;}
+ if(auto* e=MenuHeldEditor(menu)){
+  menu.working=forge::PopulateCoordinates(e->target,{});menu.applied=menu.working;
+  if(Tracing())REXLOG_INFO("Advanced Forge panel populate: {:08X} yaw {} pitch {} roll {} from forward {},{},{} up {},{},{}",menu.datum,
+   menu.working.angles[0],menu.working.angles[1],menu.working.angles[2],e->target.forward[0],e->target.forward[1],e->target.forward[2],
+   e->target.up[0],e->target.up[1],e->target.up[2]);
+ }else if(Tracing())REXLOG_INFO("Advanced Forge panel populate: {:08X} not held, panel kept",menu.datum);
 }
 forge::CoordinateRange RowRange(const EditorMenu& menu,unsigned row){
  if(row<=kZRow)return forge::PositionRange();
@@ -136,6 +141,7 @@ uint32_t CurrentChoice(PPCContext&,uint8_t* base,EditorMenu& menu,unsigned row){
 // Apply one choice. Coordinate rows commit live (spec 04 5.4-5.6).
 void ApplyChoice(PPCContext& ctx,uint8_t* base,EditorMenu& menu,unsigned row,uint32_t choice){
  auto* slot=MenuSlot(menu);
+ if(Tracing())REXLOG_INFO("Advanced Forge panel choice: {:08X} row {} choice {} editor {} held {}",menu.datum,row,choice,slot!=nullptr,MenuHeldEditor(menu)!=nullptr);
  if(!slot)return;
  auto& e=*slot->editor;
  switch(row){
@@ -164,6 +170,8 @@ void ApplyChoice(PPCContext& ctx,uint8_t* base,EditorMenu& menu,unsigned row,uin
  const auto pose=forge::CommitCoordinates(menu.working,e.target.scale,{});
  forge::ApplyCoordinatePose(e,pose,NativeVariantBounds(base));
  menu.applied=menu.working;
+ if(Tracing())REXLOG_INFO("Advanced Forge panel apply: {:08X} row {} choice {} -> yaw {} pitch {} roll {} pos {},{},{}",menu.datum,row,choice,
+  menu.working.angles[0],menu.working.angles[1],menu.working.angles[2],menu.working.position[0],menu.working.position[1],menu.working.position[2]);
 }
 void AddEditorMenu(PPCContext& ctx,uint8_t* base,uint32_t screen){
  uint32_t datum=0;auto* owner=MenuEditor(ctx,base,screen,datum);
@@ -348,6 +356,11 @@ REX_HOOK_RAW(sub_824F6268){
    UICall(ctx,base,0x824fcb30,{parent,0x10544,PropertyID(row),0});
    const auto submenu=UICall(ctx,base,0x824a3180,{screen,7,0x10544});
    if(submenu){
+    // Halo 3 reuses one list object for every row. Stop applying the previous row's live edits to it
+    // BEFORE moving its highlight to this row's value, or that move is applied to the previous row
+    // (user 2026-12-12: setting Pitch, then opening Yaw, put Pitch back to Yaw's value).
+    for(auto it=liveLists.begin();it!=liveLists.end();)
+     if(it->first==submenu||it->second.first==screen)it=liveLists.erase(it);else ++it;
     UICall(ctx,base,0x824fc8f8,{submenu,choice,0});
     if(row>=kXRow)liveLists[submenu]={screen,row};
    }
