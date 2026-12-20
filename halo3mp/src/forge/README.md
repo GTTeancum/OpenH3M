@@ -1,6 +1,6 @@
 # Spartan Advanced Forge (clean-room)
 
-Advanced Forge editing for Forge Gulch (map 1730), Force Cove (map 1731), Void (map 1755, user
+Advanced Forge editing for Forge Gulch (map 1730), Forge Cove (map 1731), Void (map 1755, user
 2026-11-28) and stock Sandbox (map 730, user 2026-11-29), written only from the
 clean-room specification `tools/h4-forge/ADVANCED-FORGE.md` (sections in `tools/h4-forge/spec/`). It
 contains no Halo 4 program code, no Halo 4 data and no Halo 4 shaders or textures. Saved layouts are
@@ -24,7 +24,7 @@ Generators (`halo3mp/tools/forge/`): `generate_magnet_tables.py` (spec 06 + `pal
 `forge_magnets.cpp`), `extract_palettes.py` (installed LIVE packages -> `palettes.json`),
 `generate_native_tick.py` (recompiled Halo 3 -> `forge_native_tick.cpp`), `test_forge_core.cpp`
 (standalone checks against the spec's own sample values). Re-run `extract_palettes.py` and
-`generate_magnet_tables.py` whenever the Forge Gulch / Force Cove packages are rebuilt.
+`generate_magnet_tables.py` whenever the Forge Gulch / Forge Cove packages are rebuilt.
 
 Renderer change: `halo3mp/patches/rexglue-sdk-scene-marker-forge.patch` (world-size marker sprites,
 depth coverage when no depth clear is recorded, repeated same-camera token keeps its snapshot).
@@ -128,7 +128,7 @@ resting body); settle conditions beyond the two above.
   of one joint (door foot/mid-post, tunnel floor/roof, bridge deck/lower reference, pyramid lip) are paired
   with each other, as in Halo 4's own door, tunnel and bridge sets. `extract_palettes.py` reads the stock map
   from the shared game folder.
-- The installed Force Cove package holds only the 40 shared pieces; the 49 Cove-only pieces' tables
+- The installed Forge Cove package holds only the 40 shared pieces; the 49 Cove-only pieces' tables
   are in source but unbound until a package containing them is installed.
 - Spec 06's user decision asks for re-deriving Arena Window #1/#15 and eight numerically checked
   pieces from our mesh; positions are currently the spec's audited values (no mesh extraction yet).
@@ -159,7 +159,7 @@ the camera jump about 1.4 units closer, then hold), `s7-walls` (hidden `--build`
 folder: two Wall 2x2 snapped exactly 2.00 apart and saved with Halo 3's Save As New Map; saved 2.01
 apart) and `s8-reload` (the saved layout chosen from the map list loads with both walls; the grabbed
 wall reads exactly the saved position). Save precision: Halo 3 stores each position axis as one of
-65,535 steps across the map variant's world bounds. Force Cove's bounds are about 12 km wide, so a
+65,535 steps across the map variant's world bounds. Forge Cove's bounds are about 12 km wide, so a
 step is about 18 cm across and 2 cm vertically. `v3-stock-save` (Advanced Forge switched off) lands
 on the same grid as `s7-walls`, so the rounding is Halo 3's, not ours; snapped seams can open by up
 to one step after a reload (user 2026-11-27: accepted, map bounds left as they are). The code never

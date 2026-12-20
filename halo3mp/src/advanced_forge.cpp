@@ -35,7 +35,7 @@
 #include <unordered_map>
 #include <vector>
 
-REXCVAR_DEFINE_BOOL(halo3mp_advanced_forge,true,"Halo3MP","Advanced Forge editing on Forge Gulch and Force Cove; false is a diagnostic override");
+REXCVAR_DEFINE_BOOL(halo3mp_advanced_forge,true,"Halo3MP","Advanced Forge editing on Forge Gulch and Forge Cove; false is a diagnostic override");
 REXCVAR_DEFINE_STRING(halo3mp_advanced_forge_trace,"","Halo3MP","Optional private Advanced Forge log tracing (any non-empty value)");
 REXCVAR_DEFINE_STRING(halo3mp_advanced_forge_test_offset,"","Halo3MP","Diagnostic only (requires tracing): on grab, place the piece at dx,dy,dz in the frame of the last dropped piece");
 
@@ -335,7 +335,7 @@ void ResetWorldState(){
  if(failed||failures)REXLOG_INFO("Advanced Forge: failure latch cleared by a world change ({} failures)",failures);
  failed=false;failureCleaned=true;failures=0;
 }
-// Local Forge on a map the user enabled (Forge Gulch, Force Cove).
+// Local Forge on a map the user enabled (Forge Gulch, Forge Cove).
 bool PhysicsWorld(PPCContext& ctx,uint8_t* base){
  const auto tls=U(base,ctx.r13.u32);
  if(!Ptr(tls)||!LocalForge(base,U(base,tls+0x80)))return false;
@@ -2596,7 +2596,13 @@ REX_HOOK_RAW(sub_8227E810){
  }catch(const std::exception& e){Fail(ctx,base,"grab initialization",e);}
 }
 // Halo 3 Forge per-player update with the Advanced Forge held stage.
+#ifdef OPENH3M_DEVELOPER_BUILD
+void RunPendingBenchmarkPlacement(PPCContext& ctx,uint8_t* base);   // map_benchmark.cpp: test placement in the simulation step
+#endif
 REX_HOOK_RAW(sub_82281A98){
+#ifdef OPENH3M_DEVELOPER_BUILD
+ {auto placement=ctx;RunPendingBenchmarkPlacement(placement,base);}
+#endif
  if(enabled.load()){auto housekeeping=ctx;FailureHousekeeping(housekeeping,base);}
  RunNativeForgeTick(ctx,base,DispatchHeldStage);
 }

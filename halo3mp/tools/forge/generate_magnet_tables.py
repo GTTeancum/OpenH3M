@@ -542,7 +542,7 @@ def main():
               '  for (const auto& t : kTables)',
               '    if (t.map == map && t.tag == tag) return &t;',
               '  return nullptr;', '}', '',
-              '// User decisions: Forge Gulch (1730) and Force Cove (1731), 2026-11-26; Void (1755), 2026-11-28;',
+              '// User decisions: Forge Gulch (1730) and Forge Cove (1731), 2026-11-26; Void (1755), 2026-11-28;',
               '// Sandbox (730), 2026-11-29.',
               'bool AdvancedForgeMap(uint32_t map) { return map == 1730 || map == 1731 || map == 1755 || map == 730; }', '',
               '}  // namespace forge', '']

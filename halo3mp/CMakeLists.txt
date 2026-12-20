@@ -21,6 +21,7 @@ set(HALO3MP_SOURCES
     src/pc_video_settings.cpp
     src/pc_video_menu.cpp
     src/position_mark.cpp
+    src/map_list_capacity.cpp
 )
 
 if(WIN32)

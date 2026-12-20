@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <bit>
 #include <chrono>
+#include <optional>
+#include <mutex>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -38,6 +40,34 @@ extern "C" void __imp__sub_82211DD8(PPCContext&, uint8_t*);
 namespace {
 using Clock = std::chrono::steady_clock;
 std::atomic<bool> benchmark_input{false};
+// Player placement runs on the game thread inside the simulation step (2026-12-12). The benchmark's frame code is
+// called from the water renderer's throttle update (sub_8221E000 -> sub_82160F28, video_quality.cpp): mid-render.
+// Calling the engine's object placement there crashed runs intermittently right after a placement (guest writes into
+// code from the memory pool and elsewhere: Forge Gulch, Beaver Creek, Penance, Impacted with Relay; 4 of 112 logged
+// runs, all within about a second of a placement). The request is queued here and carried out by
+// RunPendingBenchmarkPlacement from the Forge per-player update (advanced_forge.cpp, sub_82281A98), where Advanced
+// Forge calls the same routine. Outside Forge there is no such call: after kDirectAfter the old direct call is used.
+struct PlacementRequest { uint32_t unit = 0; float x = 0, y = 0, z = 0, yaw = 0; };
+std::mutex placement_mutex;
+std::optional<PlacementRequest> placement_pending;
+std::atomic<bool> placement_busy{false};
+constexpr auto kDirectAfter = std::chrono::seconds(2);
+void CallPlacement(PPCContext& ctx, uint8_t* base, const PlacementRequest& r) {
+  PPCContext call = ctx;
+  call.r1.u32 -= 0x200;
+  const auto scratch = call.r1.u32 + 0x100;
+  std::array<uint8_t, 36> saved{};
+  std::memcpy(saved.data(), base + scratch, saved.size());
+  const std::array<float, 9> pose{r.x, r.y, r.z + .1f, std::cos(r.yaw), std::sin(r.yaw), 0, 0, 0, 1};
+  for (unsigned i = 0; i < pose.size(); ++i) {
+    auto word = std::byteswap(std::bit_cast<uint32_t>(pose[i]));
+    std::memcpy(base + scratch + i * 4, &word, 4);
+  }
+  call.r3.u32 = r.unit; call.r4.u32 = scratch; call.r5.u32 = scratch + 12;
+  call.r6.u32 = scratch + 24; call.r7.u32 = 0; call.r8.u32 = 0;
+  __imp__sub_8232E8B8(call, base);
+  std::memcpy(base + scratch, saved.data(), saved.size());
+}
 std::atomic<int16_t> benchmark_right_x{0};
 bool Read(uint8_t* base, uint32_t at, void* out, size_t size) {
   SIZE_T n = 0;
@@ -154,19 +184,26 @@ struct Benchmark {
   uint64_t first_frame = 0;
   bool position_valid = true;
   std::array<float, 3> camera{};
-  // Place the player's unit at x,y,z facing yaw (the engine's own placement routine, as the benchmark always used).
-  void PlaceUnit(PPCContext& ctx, uint8_t* base, uint32_t unit, float x, float y, float z, float yaw) {
-    PPCContext call = ctx;
-    call.r1.u32 -= 0x200;
-    const auto scratch = call.r1.u32 + 0x100;
-    std::array<uint8_t, 36> saved{};
-    std::memcpy(saved.data(), base + scratch, saved.size());
-    const std::array<float, 9> pose{x, y, z + .1f, std::cos(yaw), std::sin(yaw), 0, 0, 0, 1};
-    for (unsigned i = 0; i < pose.size(); ++i) Put(base, scratch + i * 4, pose[i]);
-    call.r3.u32 = unit; call.r4.u32 = scratch; call.r5.u32 = scratch + 12;
-    call.r6.u32 = scratch + 24; call.r7.u32 = 0; call.r8.u32 = 0;
-    __imp__sub_8232E8B8(call, base);
-    std::memcpy(base + scratch, saved.data(), saved.size());
+  // Place the player's unit at x,y,z facing yaw (the engine's own placement routine, as the benchmark always used),
+  // queued for the game thread (see PlacementRequest).
+  Clock::time_point queued_at{};
+  void PlaceUnit(PPCContext&, uint8_t*, uint32_t unit, float x, float y, float z, float yaw) {
+    std::lock_guard lock(placement_mutex);
+    placement_pending = PlacementRequest{unit, x, y, z, yaw};
+    placement_busy.store(true);
+    queued_at = Clock::now();
+  }
+  // True while a queued placement has not been carried out yet; past kDirectAfter (no Forge tick) it is done here.
+  bool PlacementWaiting(PPCContext& ctx, uint8_t* base) {
+    if (!placement_busy.load()) return false;
+    std::lock_guard lock(placement_mutex);
+    if (!placement_pending) { placement_busy.store(false); return false; }
+    if (Clock::now() - queued_at < kDirectAfter) return true;
+    REXLOG_WARN("[map-benchmark] no Forge tick for {} s: placing from the frame hook (not in the simulation step)",
+        std::chrono::duration_cast<std::chrono::seconds>(kDirectAfter).count());
+    CallPlacement(ctx, base, *placement_pending);
+    placement_pending.reset(); placement_busy.store(false);
+    return false;
   }
   void Fail(const char* reason) {
     benchmark_input.store(false);
@@ -225,6 +262,7 @@ struct Benchmark {
     const auto unit = Word(base, Word(base, players + 0x44) + 0x28);
     const auto body = Object(base, tls, unit);
     if (!body) return;
+    if (PlacementWaiting(ctx, base)) return;
     const auto now = Clock::now();
     if (REXCVAR_GET(nohud)) flying.Tick(ctx, base, tls);
     if (stage == 0) {
@@ -380,6 +418,16 @@ struct Tracker {
     }
   }
 };
+}
+// Called at the start of Halo 3's Forge per-player update (game thread, simulation step); carries out a queued
+// benchmark placement. No guest write of its own besides the engine call's argument block on the guest stack below
+// the caller's stack pointer (saved and restored).
+void RunPendingBenchmarkPlacement(PPCContext& ctx, uint8_t* base) {
+  if (!placement_busy.load()) return;
+  std::lock_guard lock(placement_mutex);
+  if (!placement_pending) return;
+  CallPlacement(ctx, base, *placement_pending);
+  placement_pending.reset(); placement_busy.store(false);
 }
 void UpdateMapBenchmark(PPCContext& ctx, uint8_t* base) {
   static Benchmark benchmark;
