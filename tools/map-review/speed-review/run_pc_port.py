@@ -49,11 +49,13 @@ else:
             shutil.copy2(f, run / 'bin' / f.name)
     exe = run / 'bin' / 'halo3mp.exe'; assert exe.is_file()
 route_dirs = (a.user_data_root,) if a.user_data_root else ()
-if a.installed:
-    # installed LIVE containers hold their .mapinfo inside the container: copy each one out for the menu route
+# installed LIVE containers hold their .mapinfo inside the container: copy each one out for the menu route (the installed
+# copy, or --user-data-root naming an installed content folder with another --exe, 2026-12-12)
+live_dir = (a.user_data_root.resolve() / '0000000000000000' / '4D5307E6' / '00000002') if a.user_data_root else None
+if a.installed or (live_dir and live_dir.is_dir()):
     from verify_dlc_stfs import read_directory, data_block
     infos = run / 'installed-mapinfo'; infos.mkdir()
-    content = installed / 'content' / '0000000000000000' / '4D5307E6' / '00000002'
+    content = live_dir
     for f in (content.iterdir() if content.is_dir() else ()):
         if not f.is_file(): continue
         with f.open('rb') as st:

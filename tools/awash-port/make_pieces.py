@@ -13,10 +13,15 @@ material inventory (material_inventory.py -> .local\\awash\\materials.json).
                      tiling; H2A's up-facing moss layer and grime/AO maps have no slot (dropped)
   objects   tool render (final, with PRT) / collision / physics (fixed body); model + crate copied from stock Sandbox
             sand_block_flat, crate bounding radius from the render model
+AWASH_SCENERY=<name,...> (Impacted, 2026-12-12: its asteroids and mining facility placed in the map, not on the Forge menu):
+those pieces become a scenery tag (copy of stock Isolation's isolation_collision_walls.scenery, model and bounding radius
+set, lit as a dynamic object like the Forge pieces so no lightmap rebake is needed) instead of a crate; a crate or physics
+model left from an earlier build of the same piece is deleted. AWASH_NO_PRT=<name,...>: render without PRT (see below).
 Usage: make_pieces.py [name ...]   (default: every piece in .local\\awash\\pieces.txt)"""
 import json, os, subprocess, sys
 from pathlib import Path
 import numpy as np
+import io
 from PIL import Image
 sys.path.insert(0, r'C:\Programming\GitHub\OpenH3M\.local\tombstone\tagedit')
 import te
@@ -25,9 +30,12 @@ B = chr(92); wp = lambda *p: B.join(p)
 R = Path(r'C:\Programming\GitHub\OpenH3M'); K = R / '.local/h3ek-source'
 # source kit (AWASH_KIT, see export_object.py) and its exported textures
 H2 = Path(os.environ.get('AWASH_KIT', str(R / '.local/h2a/kit'))); TEX = R / '.local/h2a/tex' if H2.name == 'kit' else H2.parent / 'tex'
-W = R / '.local/awash'; INV = json.loads((W / 'materials.json').read_text())
-OBJ = wp('levels', 'test', 'awash', 'objects'); SHB = wp(OBJ, 'shared', 'bitmaps')
-DSHB = K / 'data' / 'levels' / 'test' / 'awash' / 'objects' / 'shared' / 'bitmaps'; DSHB.mkdir(parents=True, exist_ok=True)
+# AWASH_WORK / AWASH_LEVEL: another level built through this route (Impact, 2026-12-04: .local\\impact, impact)
+W = Path(os.environ.get('AWASH_WORK', str(R / '.local/awash'))); INV = json.loads((W / 'materials.json').read_text())
+LEVEL = os.environ.get('AWASH_LEVEL', 'awash')
+CURVES = json.loads((W / 'bitmap-curves.json').read_text()) if (W / 'bitmap-curves.json').exists() else {}
+OBJ = wp('levels', 'test', LEVEL, 'objects'); SHB = wp(OBJ, 'shared', 'bitmaps')
+DSHB = K / 'data' / 'levels' / 'test' / LEVEL / 'objects' / 'shared' / 'bitmaps'; DSHB.mkdir(parents=True, exist_ok=True)
 SIZE = 512
 env = dict(os.environ); env['TEMP'] = env['TMP'] = str(K / 'temp')
 def tool(*a, log):
@@ -35,24 +43,48 @@ def tool(*a, log):
     out = (r.stdout + r.stderr).decode('latin-1'); (W / 'pieces-logs').mkdir(exist_ok=True); (W / 'pieces-logs' / (log + '.log')).write_text(out)
     errs = [l.strip()[:150] for l in out.splitlines() if ('ERROR' in l or 'FATAL' in l) and 'open edge' not in l and 'degenerate' not in l]
     return r.returncode, errs
+def dds_image(path):
+    """A kit DDS export as a PIL image. sRGB-tagged DX10 formats are read as their plain twins (same bytes): Pillow lacks
+    some of them (B8G8R8A8_UNORM_SRGB, 91), and the bytes are wanted as stored, gamma-encoded."""
+    d = bytearray(Path(path).read_bytes())
+    if d[84:88] == b'DX10':
+        f = int.from_bytes(d[128:132], 'little'); f = {29: 28, 72: 71, 75: 74, 78: 77, 91: 87, 93: 88, 99: 98}.get(f, f)
+        d[128:132] = f.to_bytes(4, 'little')
+        if f in (87, 88):   # B8G8R8A8 / B8G8R8X8, uncompressed: first mip level straight after the 148-byte header
+            h, w = int.from_bytes(d[12:16], 'little'), int.from_bytes(d[16:20], 'little')
+            return Image.frombytes('RGBA', (w, h), bytes(d[148:148 + w * h * 4]), 'raw', 'BGRA')
+    return Image.open(io.BytesIO(bytes(d)))
 names = sys.argv[1:] or [l.split(';')[2] for l in (W / 'pieces.txt').read_text().splitlines() if l.strip()]
 pieces = {n: json.loads((W / 'objects' / (n + '.json')).read_text()) for n in names}
 mats = sorted({m for p in pieces.values() for m in p['materials'] if not m.endswith('_unshaded')})
 # fi_invalid: a material missing from the Halo 4 kit, 6 triangles on the Forge Island tower: shown as the plain panel
 for m in mats:
     if m == 'fi_invalid' and INV.get('fi_unsc_c_bigpanel'): INV[m] = INV['fi_unsc_c_bigpanel']
+    # invalid (Impact's pieces: the kit's placeholder material, no maps): the plain panel likewise
+    if m == 'invalid' and INV.get('fw_unsc_c_bigpanel'): INV[m] = INV['fw_unsc_c_bigpanel']
     # fi_unsc_lightfixtures (not in the Forge Island folder of the kit): Forge Island's own light-fixture material
     if m == 'fi_unsc_lightfixtures' and INV.get('fi_unsc_c_lightfixtures'): INV[m] = INV['fi_unsc_c_lightfixtures']
     # fw_unsc_c_tiles06 (Halo 4 Warhouse's copy, used by one Forge Island piece): Forge Island's own fi_unsc_c_tiles06
     if m.startswith('fw_unsc_c_') and m not in INV and INV.get('fi' + m[2:]): INV[m] = INV['fi' + m[2:]]
-missing = [m for m in mats if m not in INV or INV[m].get('missing')]
+    # Halo 4 layered ground materials (Impact's asteroid terrain: srf_ca_layered_*_height_*, 2026-12-11) blend two or three
+    # layers by a control map; the rock template takes one colour + normal map, so their main layer (layer 0, Impact's
+    # rock01) with its own tiling is used, as Impact's rock pieces keep only their rock layer. Their own color_map / normal_map
+    # (Redoubt's cliff wall at tiling 1, the steep-face layer; the terrain's UVs span the whole asteroid, so it would stretch
+    # across it) gives way to layer 0
+    if m in INV and INV[m].get('shader', '').startswith('srf_ca_layered_three') and 'layer0_comap' in INV[m].get('maps', {}):
+        mp = INV[m]['maps']
+        if 'layer0_comap' in mp: mp['color_map'] = mp['layer0_comap']
+        if 'layer0_nmmap' in mp: mp['normal_map'] = mp['layer0_nmmap']
+missing =[m for m in mats if m not in INV or INV[m].get('missing')]
 if missing: raise SystemExit('materials not inventoried: ' + ', '.join(missing))
 def kind(m):
     s = INV[m]['shader']
     # Halo 4 Forge Island materials (srf_fi_*): cut-out grates (clip) and alpha decals (falpha) take the alpha-tested foliage
     # template; the rest (lambert/blinn, reflection, colour-change) the rock template with colour + normal map
+    # Halo 4 holograms and light shafts (Impact's console screens and core: srf_ca_hologram, srf_constant_lightshafts) glow:
+    # 'glow', the glowing grid's template with the material's colour map as the mask
     return ('terrain' if 'terrain' in s else 'foliage' if ('foliage' in s or '_clip' in s or 'falpha' in s) else
-            'grid' if 'boundary' in s else 'rock')
+            'grid' if 'boundary' in s else 'glow' if ('hologram' in s or 'lightshafts' in s) else 'rock')
 # textures each material needs: (H2A parameter -> role)
 ROLES = {'terrain': {'layer0_comap': 'c', 'layer1_comap': 'c', 'layer2_comap': 'c', 'layer_0_normal_map': 'n', 'layer_1_normal_map': 'n',
                      'layer_2_normal_map': 'n', 'blend_map': 'b', 'macro_comap': 'c', 'macro_normal_map': 'n'},
@@ -61,7 +93,7 @@ ROLES = {'terrain': {'layer0_comap': 'c', 'layer1_comap': 'c', 'layer2_comap': '
          # with animated noise (H2A's own mp_koth bitmaps). Here stock Halo 3 Sandbox's glowing grid shader
          # (sandbox_grid.shader_halogram: plasma self-illumination, blue) with Forge World's grid alpha as its mask
          # (user 2026-12-02: "Reach's glows blue"); the texture keeps its alpha
-         'grid': {'overlay_detail_map': 'a'}}
+         'grid': {'overlay_detail_map': 'a'}, 'glow': {'color_map': 'a'}}
 stem = lambda b: b.split('\\')[-1]
 need = {}
 for m in mats:
@@ -77,8 +109,21 @@ for s, (b, role) in need.items():
     if not src.exists(): print('texture missing in the kit:', b); continue
     if role in 'ca' and H2.name == 'kit':   # H2A colour: undo the TGA export's linear decode (h2a_tex.py); foliage keeps its alpha
         h2a_tex.colour(src, SIZE, keep_alpha=role == 'a').save(out); made += 1; continue
-    # Halo 4 kit: its TGA export equals the stored data (fw_unsc_c_bigpanel_diffuse: TGA and raw DDS both median 125,
-    # 2026-12-02), so colour maps are used as exported (re-encoding them made Forge Island's panels washed-out beige)
+    # Halo 4 kit: its TGA export equals the stored data for bitmaps stored linear (fw_unsc_c_bigpanel_diffuse: TGA and raw
+    # DDS both median 125, 2026-12-02), so those are used as exported (re-encoding them made Forge Island's panels washed-out
+    # beige). Bitmaps stored gamma-encoded ("xRGB", H4's older props and Impact's rocks) the TGA export decodes to linear
+    # (container_diff: stored median 26, TGA 3 = 255 x (26/255)^2.2; 2026-12-04, Impact's near-black props), so their raw
+    # stored data is taken instead (`tool export-bitmap-dds`; no 8-bit linear round trip). Curves: bitmap-curves.json
+    # (impact-port materials.py).
+    if role in 'ca' and CURVES.get(b, 'linear') != 'linear':
+        dds = TEX / 'dds' / (s + '_00_00.dds')
+        (TEX / 'dds').mkdir(exist_ok=True)
+        if not dds.exists():
+            subprocess.run([str(H2 / 'tool.exe'), 'export-bitmap-dds', b, str(TEX / 'dds') + B], cwd=H2, capture_output=True, timeout=600)
+        im = dds_image(dds).convert('RGBA' if role == 'a' else 'RGB')
+        if max(im.size) > SIZE:
+            f = SIZE / max(im.size); im = im.resize((max(4, int(im.size[0] * f)), max(4, int(im.size[1] * f))), Image.LANCZOS)
+        im.save(out); made += 1; continue
     if role == 'c': im = Image.open(src).convert('RGB')
     if role != 'c': im = Image.open(src).convert('RGBA')
     a = np.asarray(im)
@@ -156,9 +201,9 @@ def shader_ops(m, folder):
             if v:
                 ops.append({'op': 'set', 'tag': t, 'field': P % i + 'bitmap', 'value': v})
                 ops += tile(t, i, INV[m]['maps'][prm]['scale'])
-    elif k == 'grid':
+    elif k in ('grid', 'glow'):
         for old in (K / 'tags' / folder.replace(B, '/') / 'shaders').glob(m + '.shader'): old.unlink()
-        t = wp(folder, 'shaders', m + '.shader_halogram'); v = bm('overlay_detail_map', m)
+        t = wp(folder, 'shaders', m + '.shader_halogram'); v = bm('overlay_detail_map' if k == 'grid' else 'color_map', m)
         ops.append({'op': 'copy', 'from': wp('objects', 'levels', 'dlc', 'sandbox', 'shaders', 'sandbox_grid.shader_halogram'), 'to': t, 'overwrite': True})
         if v:   # 14 alpha_mask_map (where the glow shows; Sandbox's own has no tiling), 0 self_illum_map (unused by plasma)
             ops += [{'op': 'set', 'tag': t, 'field': P % 14 + 'bitmap', 'value': v}, {'op': 'set', 'tag': t, 'field': P % 0 + 'bitmap', 'value': v},
@@ -173,7 +218,7 @@ def shader_ops(m, folder):
         ops.append({'op': 'copy', 'from': wp('levels', 'multi', 'zanzibar', 'shaders', 'beach_rock_rough.shader'), 'to': t, 'overwrite': True})
         # the stock rock's detail colour map (another rock) would multiply H2A's colour: neutral default detail instead
         ops.append({'op': 'set', 'tag': t, 'field': P % 12 + 'bitmap', 'value': wp('shaders', 'default_bitmaps', 'bitmaps', 'default_detail.bitmap')})
-        if INV[m]['shader'].startswith('srf_fi_'):   # Halo 4 building panels: flat bump detail (the stock rock's tiled
+        if H2.name != 'kit':   # Halo 4 pieces (Forge Island's srf_fi_*, Impact's srf_*): flat bump detail (the stock rock's tiled
             # rock_cliff_smooth_bump stamped a stone pattern onto every panel, v22-v23)
             ops.append({'op': 'set', 'tag': t, 'field': P % 2 + 'bitmap', 'value': wp('shaders', 'default_bitmaps', 'bitmaps', 'default_vector.bitmap')})
         for i, prm in ((0, 'color_map'), (1, 'normal_map')):
@@ -183,11 +228,17 @@ def shader_ops(m, folder):
                 if abs(INV[m]['maps'][prm]['scale'] - 1) > 1e-6: ops += tile(t, i, INV[m]['maps'][prm]['scale'])
     return ops
 SB = wp('objects', 'levels', 'dlc', 'sandbox', 'sand_block_flat', 'sand_block_flat')
+SCEN = wp('objects', 'levels', 'multi', 'isolation', 'isolation_collision_walls', 'isolation_collision_walls.scenery')
+SCENERY = set(filter(None, os.environ.get('AWASH_SCENERY', '').split(',')))
+# AWASH_NO_PRT=<name,...>: rendered 'draft' (no PRT shadowing). 2026-12-12: Impact's mining facility (111,000 triangles,
+# 227 joined pieces) stopped the tool in 'final' with an assertion in its PRT step (compute_prt.cpp #492); pieces lit as
+# dynamic objects draw without PRT
+NO_PRT = set(filter(None, os.environ.get('AWASH_NO_PRT', '').split(',')))
 report = {}
 for n, p in pieces.items():
     folder = wp(OBJ, n)
     te.edit([op for m in p['materials'] if not m.endswith('_unshaded') for op in shader_ops(m, folder)])
-    res = {s: tool(s, folder, *(['final'] if s == 'render' else []), log=f'{n}-{s}') for s in ['render'] + [s for s in ('collision', 'physics') if s in p['written']]}
+    res = {s: tool(s, folder, *(['draft' if n in NO_PRT else 'final'] if s == 'render' else []), log=f'{n}-{s}') for s in ['render'] + [s for s in ('collision', 'physics') if s in p['written']]}
     # Halo 3's tool refuses some H2A physics sets ("couldn't add N planes for polyhedron", cliffs and flats): those pieces
     # keep collision only (players and shots collide; vehicles may not)
     if 'physics' in res and any("couldn't add" in e for e in res['physics'][1]):
@@ -197,13 +248,20 @@ for n, p in pieces.items():
     # into the sea with the player on it). Fixed, as stock Sandbox's sand_block_flat.physics_model
     if 'physics' in res:
         te.edit([{'op': 'set', 'tag': wp(folder, n + '.physics_model'), 'field': 'Block:rigid bodies[0]/motion type', 'value': '5'}])
-    mo, cr = wp(folder, n + '.model'), wp(folder, n + '.crate')
+    if 'physics' not in res:   # none wanted (or refused): no stale physics model from an earlier build
+        for t in (K / 'tags' / folder.replace(B, '/')).glob('*.physics_model'): t.unlink()
+    mo, cr = wp(folder, n + '.model'), wp(folder, n + ('.scenery' if n in SCENERY else '.crate'))
+    if n in SCENERY:
+        for t in (K / 'tags' / folder.replace(B, '/')).glob(n + '.crate'): t.unlink()
     ops = [{'op': 'copy', 'from': SB + '.model', 'to': mo, 'overwrite': True},
            {'op': 'set', 'tag': mo, 'field': 'render model', 'value': wp(folder, n + '.render_model')},
            {'op': 'set', 'tag': mo, 'field': 'collision model', 'value': wp(folder, n + '.collision_model') if 'collision' in res else ''},
            {'op': 'set', 'tag': mo, 'field': 'physics_model', 'value': wp(folder, n + '.physics_model') if 'physics' in res else ''},
-           {'op': 'copy', 'from': SB + '.crate', 'to': cr, 'overwrite': True},
+           {'op': 'copy', 'from': SCEN if n in SCENERY else SB + '.crate', 'to': cr, 'overwrite': True},
            {'op': 'set', 'tag': cr, 'field': 'Struct:object[0]/model', 'value': mo}]
+    if n in SCENERY:
+        ops += [{'op': 'set', 'tag': cr, 'field': 'Struct:object[0]/bounding offset', 'value': '0,0,0'},
+                {'op': 'set', 'tag': cr, 'field': 'lightmapping policy', 'value': '2'}]
     # The crate's bounding radius (copied as 0 from sand_block_flat) is what Halo 3 culls the object by: at 0 the 35-unit
     # grid vanished whenever its centre left the screen (v17). Set from the render model's bounds: farthest corner from the origin
     dump = W / 'temp' / (n + '_rm_bounds.txt')
@@ -217,9 +275,16 @@ for n, p in pieces.items():
         radius = max((x * x + y * y + z * z) ** 0.5 for x in (x0, x1) for y in (y0, y1) for z in (z0, z1))
         ops.append({'op': 'set', 'tag': cr, 'field': 'Struct:object[0]/bounding radius', 'value': '%.3f' % radius})
         p['bounding_radius'] = round(radius, 3)
+        # the model's own bounding sphere (2026-12-11, fix_model_radius.py): the copied sand_block_flat one (radius 0.752)
+        # made the tool fade every piece out 60 units away (disappear distance 80 x this radius when the model's is 0)
+        cx, cy, cz = (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2
+        ops += [{'op': 'set', 'tag': mo, 'field': 'Block:model object data[0]/offset', 'value': '%.4f,%.4f,%.4f' % (cx, cy, cz)},
+                {'op': 'set', 'tag': mo, 'field': 'Block:model object data[0]/radius',
+                 'value': '%.4f' % (((x1 - x0) ** 2 + (y1 - y0) ** 2 + (z1 - z0) ** 2) ** 0.5 / 2)}]
     te.edit(ops)
     ok = all((K / 'tags' / folder.replace(B, '/') / (n + '.' + s + '_model')).exists() for s in res)
     report[n] = dict(ok=ok, physics='physics' in res, errors={s: e for s, (rc, e) in res.items() if e}, render_tris=p['polygons'].get('render_after_decimate'),
                      collision=p['polygons'].get('_connected_geometry_mesh_type_collision', 0))
     print(n, 'ok' if ok else 'FAILED', report[n]['render_tris'], report[n]['errors'] or '', flush=True)
-(W / 'pieces-report.json').write_text(json.dumps(report, indent=1))
+old = json.loads((W / 'pieces-report.json').read_text()) if (W / 'pieces-report.json').exists() else {}
+(W / 'pieces-report.json').write_text(json.dumps({**old, **report}, indent=1))   # pieces built earlier keep their entries

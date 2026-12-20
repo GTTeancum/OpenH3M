@@ -129,6 +129,22 @@ namespace Inject360
             return format == 28 ? 11 : 33;
         }
 
+        // A tangent-space normal map stored as colour (decoded BGRA, X in red, Y in green, 128 = 0) as DXN blocks for one
+        // level, X block then Y block, in the signed (MCC) endpoint form Tile360 expects for format 33. Used by ho2h3 for
+        // Halo Online bump maps kept as DXT1 (Reach Forge World panels, 2026-12-05).
+        public static byte[] DxnFromBgra(byte[] bgra, int w, int h)
+        {
+            var o = new List<byte>();
+            Func<int, int, int, int> val = (x, y, c) => bgra[(Math.Min(y, h - 1) * w + Math.Min(x, w - 1)) * 4 + c];
+            for (int by = 0; by < (h + 3) / 4; by++) for (int bx = 0; bx < (w + 3) / 4; bx++)
+                foreach (int c in new[] { 2, 1 })
+                {
+                    var v = new int[16]; for (int q = 0; q < 16; q++) v[q] = val(bx * 4 + (q & 3), by * 4 + (q >> 2), c);
+                    o.AddRange(DxnChannel(v));
+                }
+            var r = o.ToArray(); Dxn(r); return r;
+        }
+
         // One DXN channel block (unsigned): two endpoints, sixteen 3-bit selectors into the 8-step ramp between them.
         static byte[] DxnChannel(int[] v)
         {

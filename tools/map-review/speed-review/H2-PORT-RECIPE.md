@@ -80,6 +80,34 @@ Write guards: MaterialSwap.cs and TagEdit.cs only write under the listed `levels
   (map ID 1758), staged in `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\`, replacing
   BeaverCreek_20261129_v2 (deleted). Forge menu unchanged (stock Sandbox palette). Not tested on a console.
 
+- 2026-12-19, user: roof glass not transparent (mark #1, -14.255,1.837), lighting uneven and blue in shade, not Halo 2's
+  (mark #2, -0.200,-2.735), "was here" carving drawn as a white square (instance washerecarving, about 0.7,-8.3,4.9),
+  menu picture shows HUD and gun.
+  - Glass and carving: Beaver Creek's plan predated the Turf fixes in tombstone_shader_plan.py; their option sets
+    (_0_0_0_0_1_1_0_3, _0_0_0_0_0_0_0_2) are not on the original disc, so the converter fell back to an opaque
+    approximation (template 6109). Regenerated: glass _0_1_0_0_1_1_0_3 (alpha blend + reflection), carving Halo 2
+    overlay as double multiply _0_1_0_0_2_1_5_4. Only those two changed (`.local\beavercreek\shader-plan-transparency.json`,
+    MaterialSwap build-shader). Converter now uses exact disc templates 9309 / 9354 (approximation false). Glass seen
+    transparent at mark #1 (walk-runs\v2-pos1); the carving was not found on screen in the hidden runs.
+  - Lighting: Halo 2's own baked lightmap carried over as on Turf (h2_lightmap_extract.py -> `.local\beavercreek\h2-lighting.npz`,
+    11,475 triangles from 41 pages; package.sh passes --h2-lightmap, H2_LIGHT= keeps the kit bake). 99.7% of atlas texels
+    matched. Halo 2's own shade light is mildly cool (r/b 0.83-0.89 in the darkest 64% of its pages). Shadows at mark #2
+    are brighter and even; a lilac cast remains on the shaded cliff.
+  - Halo 2 fog tried (beavercreek_atmosphere.py: colour 0.722,0.741,0.820, 20% from 40 wu, fitted from Turf's calibration):
+    the stock Valhalla sky draws its blue from that atmosphere, so the sky went black. Reverted to riverworld's.
+    Would need Halo 2's own sky (or Valhalla's sky shaders without atmosphere) first.
+  - Halo 2's sky (user: "Switch to Halo 2's sky"): Coagulation's sky dome as Halo 2 Beaver Creek draws it
+    (`.local\beavercreek\beavercreek_sky.py`, steps in its header): extract-render-data, JMS x50 (not Halo 2's 120: the
+    dome would sit past Halo 3's draw distance), 10 textures, 8 materials on disc option sets (dome self-lit, the rest
+    self-lit alpha blend, sun haze additive), tool render, sky.model/.scenery from Headlong's. material_importer.py routes
+    levels\test\beavercreek\sky\shaders like Headlong/Turf's kit skies. No sky lights (lighting is Halo 2's lightmap).
+    Then Halo 2's fog (beavercreek_atmosphere.py) works: blue dome, clouds, ring and moon (`.local\beavercreek\sky-ring-view.png`).
+  - Menu picture: no-HUD shot at mark #2 (`.local\beavercreek\preview.png`; old HUD one kept as preview-hud.png).
+    The no-HUD camera drifted at the old picture's spot (17.08,-3.32, near the east teleporter); the run went inside a base.
+  - Staged BeaverCreek_20261219_v3, content ID 1E9450BFBD132C36CC0014E72003A356BC9CE899 (map ID 1758), replacing
+    BeaverCreek_20261219_v2 (glass/carving/Halo 2 lightmap without sky, staged earlier the same day) and v1. Installed
+    copy checked in place (walk-runs\inst-pos1, inst-v3). Not tested on a console.
+
 ## Elongation (fresh Halo 2 port, started 2026-11-26)
 User: drop the 3longation (MCC remake) package and make a standard Halo 2 conversion so the conveyor is proper;
 "the thing to be sure of with Elongation is that the conveyors move the player". Work folder `.local\elongation`,

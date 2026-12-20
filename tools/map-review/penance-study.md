@@ -347,6 +347,8 @@ Brightness: exposure, its range and the auto-brightness target each +0.6 stop (x
 
 Staged as Penance_20261129_v10, content ID EC2351461347D1EFC97FA280B46A6109926CECBB. Loads; six shots inspected, no fault.
 
+Replaced 2026-12-11 by Penance_20261210_v1, content ID 3793DF93B01D2D783149E009EC35E341FDA4CB05 (v10 deleted at once). Rebuilt and staged 2026-12-11 (user 2026-12-10 "Yes, rebuild them", after Installation 08's piece fixes): the same build with the four general ho2h3 fixes of 2026-12-05/10 (tools\ho2h3\README.md: ambient PRT packing, exact +1 vector components, DXT1 bump maps re-encoded as DXN by bump slot, Reach self-illumination); 31 bump textures re-encoded. Patched into the private converter copy `.local\penance\ho2h3-src` (originals in its `pre-20261210` folder), rebuilt to `ho2h3-bin-fix`. Of the three spots only the first lined up (the second faced another way, the third is a kill zone); the rerun with new spots was cancelled by the user. Checked on the PC port against the previous installed copy from three fixed camera spots (`C:\Programming\GitHub\OpenH3M\.local\rebuild-20261210\pen-sbs.png`, left old, right new): loads, same views, no fault seen; surface relief shows slightly more. No walk tests rerun and not tested on the Xbox 360 (user 2026-12-11: "I'd say we're good. No further runs needed").
+
 ## Glass check (2026-12-01)
 Penance has no Reach glass of the rmgl kind: its build log shows no frosted side_hall_glass03 substitute; its glass pieces
 (cov glass tiles, strips, tubes) are ordinary shaders converted as before. The shared converter's new glass conversion

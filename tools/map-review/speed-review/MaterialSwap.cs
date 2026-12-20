@@ -21,6 +21,7 @@ class MaterialSwap
         @"levels\test\beavercreek\",
         @"levels\test\elongation\",
         @"levels\test\headlong\",
+        @"levels\test\turf\",
         @"levels\test\reflection\",
         @"levels\multi\s3d_sky_bridgenew\",
         @"objects\levels\multi\s3d_sky_bridgenew\",
@@ -359,7 +360,7 @@ class MaterialSwap
                 foreach (var e in plan)
                 {
                     var rel = (string)e["tag"]; var low = rel.ToLowerInvariant();
-                    if (low.Contains("..") || !low.StartsWith(@"levels\test\tombstone\") && !low.StartsWith(@"levels\test\beavercreek\") && !low.StartsWith(@"levels\test\elongation\") && !low.StartsWith(@"levels\test\headlong\") && !low.StartsWith(@"levels\test\reflection\")) throw new InvalidOperationException("refused: " + rel);
+                    if (low.Contains("..") || !low.StartsWith(@"levels\test\tombstone\") && !low.StartsWith(@"levels\test\beavercreek\") && !low.StartsWith(@"levels\test\elongation\") && !low.StartsWith(@"levels\test\headlong\") && !low.StartsWith(@"levels\test\reflection\") && !low.StartsWith(@"levels\test\turf\")) throw new InvalidOperationException("refused: " + rel);
                     var t = new TagFile();
                     if (File.Exists(Path.Combine(kit, "tags", rel))) t.Load(TP(rel)); else t.New(TP(rel));
                     using (t)

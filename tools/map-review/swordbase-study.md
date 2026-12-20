@@ -3,7 +3,11 @@
 Built with ho2h3 from the ElDewrito Reach Advanced Multiplayer package (cfg `tools\reach360-port\maps\swordbase.cfg`,
 Isolation basis). Converter README: `tools\ho2h3\README.md`. Working folder: `C:\Programming\GitHub\OpenH3M\.local\swordbase`.
 
-## Installed (staged 2026-12-01): SwordBase_20261201_v3, Bungie's Covenant lift
+## Installed (staged 2026-12-11): SwordBase_20261210_v1
+
+`C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\SwordBase_20261210_v1`, map ID 1757, content ID 0C8E94AC78C0A3DE89A245240078E9DF7E408C09, replacing SwordBase_20261201_v3 (deleted at once). Rebuilt and staged 2026-12-11 (user 2026-12-10 "Yes, rebuild them", after Installation 08's piece fixes): the same build with the four general ho2h3 fixes of 2026-12-05/10 (tools\ho2h3\README.md: ambient PRT packing, exact +1 vector components, DXT1 bump maps re-encoded as DXN by bump slot, Reach self-illumination); 75 bump textures re-encoded. The fixes were patched into the private converter copy `.local\swordbase\ho2h3-src` (originals kept in its `pre-20261210` folder) and rebuilt to `ho2h3-bin`. Checked on the PC port against the previous installed copy from three fixed camera spots (`C:\Programming\GitHub\OpenH3M\.local\rebuild-20261210\sb-sbs.png`, left old, right new): loads, same views, no fault seen; surface relief shows slightly more. No walk tests rerun and not tested on the Xbox 360 (user 2026-12-11: "I'd say we're good. No further runs needed").
+
+## Previous (staged 2026-12-01): SwordBase_20261201_v3, Bungie's Covenant lift
 
 `C:\X360\OpenH3M\content\0000000000000000\4D5307E6\00000002\SwordBase_20261201_v3`, map ID 1757, content ID
 DD6556EF9C573AE9362A315FC1528E69A5C874A5 (SHA-256 of the file 352B194BE66E4ECBFD4501A6EEAA373F45F3CA411C9C50473CC5CC6F3F0C18AD).

@@ -26,13 +26,13 @@ stops all map work; it continues only with the Advanced Forge clean-room specifi
 | Dead Calm | DeadCalm_20261116_v1 | 1753 | |
 | Desolation | Desolation_20261124_v1 | 1748 | repackaged from the old bundle |
 | Edge | Edge_20261116_v1 | 1754 | |
-| Force Cove / Forge Gulch | ForceCove_/ForgeGulch_20261114_v1 | 1731 / 1730 | |
+| Forge Cove / Forge Gulch | ForceCove_/ForgeGulch_20261114_v1 | 1731 / 1730 | |
 | Foundation, Powerhouse, Prisoner, Relic, Resuscitation, Rodentia, Sanctuary, Warlock | *_2026111x_v1 | 1749 1746 1600 1750 1030 1734 1742 1520 | from Downloads |
 | Reactor | Reactor_20261119_v1 | 1752 | was hidden by Beaver Creek's duplicate ID |
 | Reflection | Reflection_20261126_v3 | 1756 | renumbered from 1753 (clashed with Dead Calm); content ID C5D9F4F35217379E8FD5A63B3178B71E970B34F7 |
 | Sky Bridge | SkyBridge_20261119_v1 | 1747 | stutter in open area (user) |
 | Sword Base | SwordBase_20261126_v3 | 1757 | renumbered from 1754 (clashed with Edge); content ID DBC248BF29BA04D049EB7A414A251B58263E3E22 |
-| Tombstone | Tombstone_20261121_v1 | 1751 | |
+| Tombstone | Tombstone_20261212_v1 | 1751 | |
 | Void | Void_20261128_v3 | 1755 | Physics blocks realigned 2026-11-28 (v3; Advanced Forge enabled on Void). -1 scenery crash fixed 2026-11-28: Halo 3 Forge menus hold 64 items; pieces split over scenery/teleporters/goals. A fresh ho2h3 build of Void (2026-11-28 converter) hangs on load: not yet traced |
 
 The renumbered Beaver Creek / Reflection / Sword Base containers are installed, but the in-game check that they

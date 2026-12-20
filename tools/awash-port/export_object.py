@@ -12,7 +12,8 @@ OLD = Path(r'C:\X360\ISOs\H3M\.local\OpenH3M-source\work')
 # source kit: the H2A MP kit by default; AWASH_KIT selects another Corinth-era kit copy (Halo 4 Forge Island pieces,
 # .localorge-compare\H4EK, 2026-12-02)
 KIT = Path(os.environ.get('AWASH_KIT', r'C:\Programming\GitHub\OpenH3M\.local\h2a\kit'))
-OUT = Path(r'C:\Programming\GitHub\OpenH3M\.local\awash\objects'); OUT.mkdir(parents=True, exist_ok=True)
+# AWASH_WORK: work folder of another level built through this route (Impact, 2026-12-04: .local\\impact)
+OUT = Path(os.environ.get('AWASH_WORK', r'C:\Programming\GitHub\OpenH3M\.local\awash')) / 'objects'; OUT.mkdir(parents=True, exist_ok=True)
 H3DATA = Path(r'C:\Programming\GitHub\OpenH3M\.local\h3ek-source\data')
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 # one piece (<model> <folder> <name> [max render triangles]) or a list file: --list <file>, one 'model;folder;name;max' per line

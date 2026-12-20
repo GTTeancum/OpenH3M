@@ -71,12 +71,12 @@ with Advanced Forge must load, play and edit in stock Halo 3 Forge (PC or Xbox 3
 piece that Halo 3 cannot store (e.g. magnet state, grab offsets) is transient and discarded on save.
 
 ## Scope: maps now and later; magnets live in code
-User, 2026-11-26: today this covers Forge Gulch and Force Cove; it is meant to extend later to other maps,
+User, 2026-11-26: today this covers Forge Gulch and Forge Cove; it is meant to extend later to other maps,
 including Void and Sandbox. Stock Halo 3 Sandbox items have never had magnets, so they will need anchors authored
 from scratch — a later item. "We keep magnets in code": magnet positions are defined in the program's source code
 (per piece), not loaded from a data file. The placement rules (`06`) are how those code tables are authored.
 "We're not exponentially expanding this. I control what maps will have the feature": Advanced Forge is enabled
-only for maps the user names (now Forge Gulch and Force Cove). Nothing turns it on for other maps or pieces
+only for maps the user names (now Forge Gulch and Forge Cove). Nothing turns it on for other maps or pieces
 automatically; adding a map is a separate user decision, with its magnet tables authored then.
 Void uses the same Gulch/Cove pieces, so enabling it needs no new magnet tables; Sandbox's stock items would.
 

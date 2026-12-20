@@ -74,7 +74,7 @@ def spawn_points(path, start_index=0, multiplayer_only=False):
             first = candidates[0]
             if all(math.dist(p['position'], first['position']) <= 1 for p in candidates):
                 x, y, z = first['position']
-                # Force Cove's east offset respawns the player at the original
+                # Forge Cove's east offset respawns the player at the original
                 # marker. Retry the midpoint between two proven north/south
                 # ground positions; native validation remains mandatory.
                 offsets = ((0, 2), (0, 4)) if path.stem == 'forge_island' else ((4, 0), (0, 4))

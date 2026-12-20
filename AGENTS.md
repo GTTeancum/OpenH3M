@@ -146,7 +146,7 @@ Supersedes the packages-folder line above and, for packages only, the "inside th
 
 - Forge Gulch scenery exception, user 2026-10-22: retain the original Reach Forerunner scenery objects in Forge Gulch, including its Forge scenery selection; do not replace those objects with Halo 3 equivalents. This supersedes the blanket stock-Sandbox scenery policy for those objects only. Halo 3 weapons/vehicles and the original Xbox 360 budget/core-compatibility constraints remain binding. Unrelated custom objects are not authorized by this exception.
 
-- Force Cove clarification, user 2026-10-22: keep Reach Forerunner scenery pieces on both halves (Forge Gulch and Force Cove). The same narrow scenery exception applies to both; weapons, vehicles and other existing Halo 3 assets remain stock Halo 3.
+- Forge Cove clarification, user 2026-10-22: keep Reach Forerunner scenery pieces on both halves (Forge Gulch and Forge Cove). The same narrow scenery exception applies to both; weapons, vehicles and other existing Halo 3 assets remain stock Halo 3.
 
 - Reach layout decision, user 2026-10-23: port Hemorrhage, Asylum, Pinnacle, Paradiso and The Cage as selectable saved Forge layouts sharing Gulch/Cove's map data. Do not duplicate the base maps into five separate main-map entries. Saved-content containers are authorized for these layouts; the shared base maps remain in the LIVE bundle.
 

@@ -6,7 +6,7 @@ import json, os, re, subprocess, sys
 from pathlib import Path
 KIT = Path(os.environ.get('AWASH_KIT', r'C:\Programming\GitHub\OpenH3M\.local\h2a\kit'))   # AWASH_KIT: see export_object.py
 X = Path(r'C:\Programming\GitHub\OpenH3M\.local\h2a\xml')
-OUT = Path(r'C:\Programming\GitHub\OpenH3M\.local\awash\materials.json')
+OUT = Path(os.environ.get('AWASH_WORK', r'C:\Programming\GitHub\OpenH3M\.local\awash')) / 'materials.json'   # AWASH_WORK: export_object.py
 index = {}
 for p in (KIT / 'tags').rglob('*.material'): index.setdefault(p.stem, p)
 inv = json.loads(OUT.read_text()) if OUT.exists() else {}

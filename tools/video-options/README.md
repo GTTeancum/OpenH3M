@@ -59,7 +59,7 @@ Paradiso and Battle Canyon now deliver 29.970 FPS at Original quality. Pinnacle
 is near 30 with isolated hitches still being diagnosed. Surface presets remain
 separate from these runtime improvements.
 
-Paradiso on Force Cove reproduces reported 15 FPS stretches. Full stationary
+Paradiso on Forge Cove reproduces reported 15 FPS stretches. Full stationary
 
 rotations with installed presentation settings measured Original 17.51 FPS
 

@@ -6,7 +6,7 @@ Original surface quality, unchanged native resolution/scale, Beelink SER8 / AMD 
 
 | Test | Displayed FPS | Exactly two refreshes | GPU execution mean / p95 |
 | --- | ---: | ---: | ---: |
-| Paradiso on Force Cove | 29.970 | 1,646 / 1,648 (99.88%) | 22.52 / 26.43 ms |
+| Paradiso on Forge Cove | 29.970 | 1,646 / 1,648 (99.88%) | 22.52 / 26.43 ms |
 | Battle Canyon | 29.970 | 1,586 / 1,586 (100%) | 22.48 / 23.71 ms |
 | Pinnacle, installed executable | 29.914 | 1,577 / 1,583 (99.62%) | 21.52 / 23.38 ms |
 | Pinnacle, diagnostic repeat | 29.970 | 1,647 / 1,647 (100%) | 21.44 / 23.34 ms |

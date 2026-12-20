@@ -7,7 +7,14 @@ preview picture only: a `--nohud` capture from the grid (user: "it needs a prope
 MCC picture is inside MCC's packed UI archives, not reusable as a file). Test build halo3mp.exe with the spawn benchmark
 (points .local\awash\thumb\points.txt, view 3 kept as .local\awash\preview.png); the port writes the pictures next to
 the points copy in C:\X360\ISOs\H3M\.local\OpenH3M-source\.local\map-benchmarks\speed-review. Seen in the map list: `.local\awash\light-tests\v20-thumbnail-map-list.png`.
+**Restaged 2026-12-05** for a new menu picture only (user: "ensure none of these maps have the grid in the thumbnail"):
+Awash_20261205_v1, content ID 1C82EA1B0F241AA7A518C2FE1C7B14521AD53635, map ID 1762, replacing Awash_20261203_v5
+(deleted); its map file is byte-identical to v5's. The picture is a --nohud capture from 0.5 units inside the grid's edge
+(+/-17.55 at z -44.4) looking out over the water, with no grid in frame (.local\awash\preview.png, camera points
+.local\awash\thumb\points-edge.txt). Seen in the map list and lobby from the installed copy
+(.local\void-halo\evidence\thumbnails-installed.png). The v5 notes below describe the map itself, which is unchanged.
 Not tested on the Xbox 360.
+**Restaged 2026-12-11** for the fade-out fix: Awash_20261211_v1, content ID 85FAE716A2EAA0803E58BA1AE9FE330D7E41F1ED, replacing Awash_20261205_v1 (deleted). Every piece model had sand_block_flat's radius 0.752, so the tool made every piece disappear 60 units away (begin fade 45.13); tools\awash-port\fix_model_radius.py set each of the 137 models' radius from its render model (the grid now disappears at 1,986 units, large rocks at 206). Otherwise identical: 3,063 bytes of the map differ. Loads into Forge from the installed copy (.local\awash\v1211-installed).
 
 User 2026-12-01: "See about converting one of the base H2A forge maps as a H3 360 forge map. Just see what you can get
 started as a prototype." Then: "Switches and stuff can be out. New scenery is my goal." Expect polycounts, textures and
@@ -158,6 +165,11 @@ all, the largest the tall tower (6,200).
   materials mapped to Forge Island's own panel, light-fixture and tile materials. One window normal map is not in the kit.
 - Colour: H4EK's TGA export equals the stored data (fw_unsc_c_bigpanel_diffuse: TGA and raw DDS both median 125), unlike
   the H2A kit's; H4 colour maps are used as exported (re-encoding them washed the panels out).
+  **Correction (2026-12-04, Impacted):** that holds only for H4 bitmaps stored linear. Bitmaps stored gamma-encoded
+  ("xRGB") are decoded to linear by the TGA export as in the H2A kit (container_diff: stored 26, TGA 3); make_pieces.py now
+  takes those from `tool export-bitmap-dds` when the level has a bitmap-curves.json (tools\impact-port\materials.py).
+  Awash has none yet, so its Forge Island pieces' gamma-stored maps (decals, tiles_006, smallpipes2, grate_square) are
+  still the too-dark decodes.
 - Forge menus: after the stock entries of the teleporter menu (64, full) and the goal menu (47). Names: forge_names.py
   reads each piece's display name from its source game's own Forge menu and English string list (H2A Awash scenario and
   ui\stringsorge; H4 dlc_forge_island scenario and ui\stringsorge; the grid as H2A ff_grid "Grid"), writes
