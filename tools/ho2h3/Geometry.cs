@@ -3,6 +3,10 @@
 // same pair TagTool's VertexBufferConverter uses for 360 -> Halo Online, run the other way); the per-format value
 // transforms TagTool applies on the way to Halo Online are inverted here (VertexConverter.cs: ConvertVectorSpace,
 // ConvertColorSpace, ConvertNormal). Index buffers: 16-bit indices, byte order swapped.
+// Halo 3 PC sources (MCC / H3EK cache, 2026-12-05): TagTool's MCC (and Xbox) readers return normal, tangent and
+// binormal already in the 360's [0,1] two's-complement form (TagTool applies ConvertVectorSpace to them on the way to
+// Halo Online), so they are written unchanged; the Halo Online inverse scrambled them (Installation 08's lit sky
+// pieces drew flat white).
 // Resource layout (as ReachPort's GeometryPort, verified in game): a 48-byte root with the vertex buffer table at +24
 // and the index buffer table at +36; descriptors and tables in the definition, buffer data in the page.
 using System;
@@ -22,7 +26,12 @@ namespace Ho2H3
 {
     public static class GeometryConvert
     {
-        static float Inv(float u) => u >= 0 ? u / 2f : u / 2f + 1f;   // inverse of TagTool ConvertVectorSpace
+        // inverse of TagTool ConvertVectorSpace. The 360 field is signed (two's complement, read by TagTool as unsigned and
+        // wrapped at 0.5), so +1 and -1 both landed on 0.5, the code for -1: every exactly axis-aligned +1 component of a
+        // normal, tangent or binormal was written as -1 (Reach Forge World pieces, flat faces: half their tangent frames and
+        // the +X/+Y/+Z face normals reversed, lit in hard light/dark blocks; Installation 08, user 2026-12-05). Clamped to
+        // +/-0.999 so the end codes keep their sign.
+        static float Inv(float u) { u = Math.Clamp(u, -0.999f, 0.999f); return u >= 0 ? u / 2f : u / 2f + 1f; }
         static RealVector3d Inv(RealVector3d v) => new RealVector3d(Inv(v.I), Inv(v.J), Inv(v.K));
         static RealQuaternion Inv(RealQuaternion v) => new RealQuaternion(Inv(v.I), Inv(v.J), Inv(v.K), v.W);
         static uint InvColor(uint c) { uint r = 0; for (int k = 0; k < 4; k++) r |= (uint)((((c >> (8 * k)) & 0xFF) - 0x7F) & 0xFF) << (8 * k); return r; }
@@ -58,22 +67,38 @@ namespace Ho2H3
             var i = VertexStreamFactory.Create(inVer, inPlat, input); var o = new XWriter(output);
             var xs = new VertexStreamXbox(new MemoryStream());
             int n = vb.Count; var fmt = vb.Format == VertexBufferFormat.World2 ? VertexBufferFormat.World : vb.Format;
+            // tangent-frame vectors: Halo Online floats need the inverse transform; Gen3 readers already give the 360 form
+            bool ho = CacheVersionDetection.IsInGen(CacheGeneration.HaloOnline, inVer);
+            Func<RealVector3d, RealVector3d> V = ho ? Inv : (x => x);
             int stride = xs.GetVertexSize(fmt);
+            // Ambient PRT (per-vertex occlusion, order-0 coefficient; Reach Forge World's non-rock pieces): the 360 keeps one
+            // unsigned byte per vertex, packed, in a buffer whose count is in 4-byte units (TagTool RenderGeometryConverter:
+            // "Gen3 order 0 coefficients are stored in ints but should be read as bytes, 1 per vertex"; it sets the count back
+            // to the vertex count for Halo Online, which stores one float per vertex). Written one per 4-byte slot (before
+            // 2026-12-05), vertex k read vertex k/4's value or zero (fully occluded): the pieces drew almost black with odd
+            // lit triangles. Halo 3 PC sources already hold the packed bytes and the 4-byte count: copied as they are.
+            if (fmt == VertexBufferFormat.AmbientPrt)
+            {
+                if (!ho) return (vb.Data.Data.ToArray(), stride, n, (int)fmt);
+                for (int k = 0; k < n; k++) o.Byte(i.ReadAmbientPrtData().SHCoefficient);
+                while (output.Length % stride != 0) output.WriteByte(0);
+                return (output.ToArray(), stride, (int)(output.Length / stride), (int)fmt);
+            }
             for (int k = 0; k < n; k++)
             {
                 long st = output.Position;
                 switch (fmt)
                 {
-                    case VertexBufferFormat.World: { var v = i.ReadWorldVertex(); o.Float3(new RealVector3d(v.Position.I, v.Position.J, v.Position.K)); o.Float2(v.Texcoord); o.DHen3N(Inv(v.Normal)); o.DHen3N(Inv(v.Tangent.IJK)); o.DHen3N(Inv(v.Binormal)); break; }
-                    case VertexBufferFormat.Rigid: { var v = i.ReadRigidVertex(); o.UShort4N(v.Position); o.UShort2N(v.Texcoord); o.DHen3N(Inv(v.Normal)); o.DHen3N(Inv(v.Tangent.IJK)); o.DHen3N(Inv(v.Binormal)); break; }
-                    case VertexBufferFormat.Skinned: { var v = i.ReadSkinnedVertex(); o.UShort4N(v.Position); o.UShort2N(v.Texcoord); o.DHen3N(Inv(v.Normal)); o.DHen3N(Inv(v.Tangent.IJK)); o.DHen3N(Inv(v.Binormal)); o.UByte4(v.BlendIndices); o.UByte4N(new RealQuaternion(v.BlendWeights)); break; }
+                    case VertexBufferFormat.World: { var v = i.ReadWorldVertex(); o.Float3(new RealVector3d(v.Position.I, v.Position.J, v.Position.K)); o.Float2(v.Texcoord); o.DHen3N(V(v.Normal)); o.DHen3N(V(v.Tangent.IJK)); o.DHen3N(V(v.Binormal)); break; }
+                    case VertexBufferFormat.Rigid: { var v = i.ReadRigidVertex(); o.UShort4N(v.Position); o.UShort2N(v.Texcoord); o.DHen3N(V(v.Normal)); o.DHen3N(V(v.Tangent.IJK)); o.DHen3N(V(v.Binormal)); break; }
+                    case VertexBufferFormat.Skinned: { var v = i.ReadSkinnedVertex(); o.UShort4N(v.Position); o.UShort2N(v.Texcoord); o.DHen3N(V(v.Normal)); o.DHen3N(V(v.Tangent.IJK)); o.DHen3N(V(v.Binormal)); o.UByte4(v.BlendIndices); o.UByte4N(new RealQuaternion(v.BlendWeights)); break; }
                     case VertexBufferFormat.StaticPerPixel: o.UShort2N(i.ReadStaticPerPixelData().Texcoord); break;
                     case VertexBufferFormat.StaticPerVertex: { var v = i.ReadStaticPerVertexData(); o.Color(InvColor(v.Color1)); o.Color(InvColor(v.Color2)); o.Color(InvColor(v.Color3)); o.Color(InvColor(v.Color4)); o.Color(InvColor(v.Color5)); break; }
-                    case VertexBufferFormat.AmbientPrt: o.Byte(i.ReadAmbientPrtData().SHCoefficient); break;
+                    // AmbientPrt: packed above
                     case VertexBufferFormat.LinearPrt: o.SByte4N(InvNormal(i.ReadLinearPrtData().SHCoefficients)); break;
                     case VertexBufferFormat.QuadraticPrt: { var v = i.ReadQuadraticPrtData(); o.Dec3N(v.SHCoefficients1); o.Dec3N(v.SHCoefficients2); o.Dec3N(v.SHCoefficients3); break; }
                     case VertexBufferFormat.StaticPerVertexColor: o.Float3(i.ReadStaticPerVertexColorData().Color); break;
-                    case VertexBufferFormat.ParticleModel: { var v = i.ReadParticleModelVertex(); o.UShort4N(new RealQuaternion(v.Position.I, v.Position.J, v.Position.K, 0)); o.UShort2N(v.Texcoord); o.DHen3N(Inv(v.Normal)); break; }
+                    case VertexBufferFormat.ParticleModel: { var v = i.ReadParticleModelVertex(); o.UShort4N(new RealQuaternion(v.Position.I, v.Position.J, v.Position.K, 0)); o.UShort2N(v.Texcoord); o.DHen3N(ho || inPlat == CachePlatform.MCC ? Inv(v.Normal) : v.Normal); break; }   // TagTool's MCC particle reader gives Halo Online's form
                     default: return null;
                 }
                 o.Pad(st, stride);

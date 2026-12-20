@@ -165,8 +165,14 @@ namespace Ho2H3
                 ArrayBase = new HkArrayBase { Size = (uint)code.Length, CapacityAndFlags = (uint)code.Length | 0x80000000u },
                 Data = new TagBlock<byte>(CacheAddressType.Data, code.ToList())
             } };
-            bsp.Physics.MoppBoundsMin = new RealPoint3d(verts.Min(v => v[0]), verts.Min(v => v[1]), verts.Min(v => v[2]));
-            bsp.Physics.MoppBoundsMax = new RealPoint3d(verts.Max(v => v[0]), verts.Max(v => v[1]), verts.Max(v => v[2]));
+            // MOPP bounds: Halo 3's world vector test (0x820AD3E0) lists the structure bsps whose MOPP box the ray crosses
+            // (box from physics +0x10/+0x1C, test 0x820AE060), and only for a crossed bsp does it widen the query's object
+            // type mask (0x820AD9B0: an objects-on query with no types gets all types, 0x82F25BDC). A ray outside every box
+            // tests no objects: grenades, dropped items and spawned objects pass through every Forge piece and crate there.
+            // So the box covers the vertices and the bsp's whole world bounds, as TagTool's own porter sets it (Void
+            // 2026-12-18: 4 degenerate canvas surfaces gave a zero box; Forge pieces anywhere on Installation 08 were missed).
+            bsp.Physics.MoppBoundsMin = new RealPoint3d(Math.Min(verts.Min(v => v[0]), bsp.WorldBoundsX.Lower), Math.Min(verts.Min(v => v[1]), bsp.WorldBoundsY.Lower), Math.Min(verts.Min(v => v[2]), bsp.WorldBoundsZ.Lower));
+            bsp.Physics.MoppBoundsMax = new RealPoint3d(Math.Max(verts.Max(v => v[0]), bsp.WorldBoundsX.Upper), Math.Max(verts.Max(v => v[1]), bsp.WorldBoundsY.Upper), Math.Max(verts.Max(v => v[2]), bsp.WorldBoundsZ.Upper));
             log.Add($"structure MOPP: {self.Name}: rebuilt over {nS} surfaces ({invalid} invalid kept as zero-area) and {pieceOf.Count} placed pieces, {code.Length} bytes, keys 0x20050000 + surface, 0x40000000 | instance");
         }
 

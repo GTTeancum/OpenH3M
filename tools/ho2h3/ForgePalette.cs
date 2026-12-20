@@ -20,7 +20,9 @@ namespace Ho2H3
         // map cfg "forge_stock <stock map> ; <its scenario> ; <its block> ; <object name regex> ; <target block>" (Void 2026-12-01:
         // Foundry's Forge pieces): that stock Halo 3 scenario's Forge entries whose object matches are appended to the target
         // block with their own display name, maximum and price; the objects are copied in from that stock map (stock asset).
-        public static List<(string map, string scenario, string block, string regex, string target)> StockSpecs = new List<(string, string, string, string, string)>();
+        // optional sixth field "max=<n> price=<p>" overrides the copied entries' maximum and price (Installation 08: Awash's
+        // terrain pieces at Awash's own 8 and $10, 2026-12-12)
+        public static List<(string map, string scenario, string block, string regex, string target, string over)> StockSpecs = new List<(string, string, string, string, string, string)>();
         public static float Budget;
         // map cfg "forge_prices <json>" (ho2h3 reachpal output): price and maximum per object from a Reach Forge palette
         // (Void: Forge World's own). The first entry for an object wins, ordinary palettes before the "thorage" ones.
@@ -85,6 +87,10 @@ namespace Ho2H3
                     int max = it.max > 0 ? it.max : 20; float cost = 1; bool priced = false;
                     if (Prices != null && Prices.TryGetValue(it.obj.Name, out var pr)) { cost = pr.price; if (pr.max > 0) max = pr.max; priced = true; }
                     if (Prices != null && !priced) unpriced.Add(key);
+                    // a Halo 3 saved layout keeps each item's maximum in one byte and the game takes the menu's maximum
+                    // modulo 256 (Installation 08, 2026-12-11: Reach Forge World's 300 became 44, and Cyanic's 45th large
+                    // brace was dropped): cap at 255, the most Halo 3 can hold
+                    max = Math.Min(max, 255);
                     list.Add(new Scenario.SandboxObject { Object = it.obj, Name = ho.StringTable.GetOrAddString(key), MaxAllowed = max, Cost = cost });
                     if (!string.IsNullOrWhiteSpace(it.display))
                     {
@@ -106,8 +112,16 @@ namespace Ho2H3
             foreach (var b in new[] { "SandboxVehicles", "SandboxWeapons", "SandboxEquipment", "SandboxScenery", "SandboxTeleporters", "SandboxGoalObjects", "SandboxSpawning" })
                 foreach (var e in (List<Scenario.SandboxObject>)typeof(Scenario).GetField(b).GetValue(scn) ?? new List<Scenario.SandboxObject>())
                     if (e.Object != null) listed.Add(e.Object.Name);
-            foreach (var (map, sname, sblock, regex, target) in StockSpecs)
+            foreach (var (map, sname, sblock, regex, target, over) in StockSpecs)
             {
+                int? oMax = null; float? oCost = null;
+                foreach (var kv in over.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var p = kv.Split('=');
+                    if (p.Length != 2) throw new ArgumentException("forge_stock override: " + kv);
+                    if (p[0] == "max") oMax = int.Parse(p[1]); else if (p[0] == "price") oCost = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
+                    else throw new ArgumentException("forge_stock override: " + kv);
+                }
                 var (sc, ss) = h3(map);
                 var sscn = sc.Deserialize<Scenario>(ss, sc.TagCache.GetTag(sname, "scnr"));
                 var src = (List<Scenario.SandboxObject>)(typeof(Scenario).GetField(sblock) ?? throw new ArgumentException("no scenario block " + sblock)).GetValue(sscn) ?? new List<Scenario.SandboxObject>();
@@ -119,7 +133,7 @@ namespace Ho2H3
                     if (e.Object == null || !re.IsMatch(e.Object.Name) || listed.Contains(e.Object.Name)) continue;
                     var st = stockTag(e.Object.Group.Tag + ":" + e.Object.Name);
                     if (st == null || !stockRef(st)) { missing.Add(e.Object.Name); continue; }
-                    list.Add(new Scenario.SandboxObject { Object = st, Name = ho.StringTable.GetOrAddString(sc.StringTable.GetString(e.Name)), MaxAllowed = e.MaxAllowed, Cost = e.Cost });
+                    list.Add(new Scenario.SandboxObject { Object = st, Name = ho.StringTable.GetOrAddString(sc.StringTable.GetString(e.Name)), MaxAllowed = oMax.HasValue ? (sbyte)oMax.Value : e.MaxAllowed, Cost = oCost ?? e.Cost });
                     listed.Add(e.Object.Name); added++;
                 }
                 if (list.Count > 64) throw new Exception($"forge_stock: {target} would hold {list.Count} entries; Halo 3's Forge menus show 64");

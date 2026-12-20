@@ -70,6 +70,8 @@ namespace Ho2H3
                 case "bitmprobe": return ShaderProbe.Bitm(args);
                 case "lmprobe": return LightmapProbe.Run(args);
                 case "partprobe": return PartProbe.Run(args);
+                case "teamcolor": return TeamColorProbe.Run(args);
+                case "fielddump": return FieldDump.Run(args);
             }
             return 1;
         }

@@ -50,6 +50,10 @@ namespace Ho2H3
         // shader programs and render method definitions are never converted: Halo Online's are compiled for the PC
         static readonly HashSet<string> ShaderStage = new HashSet<string> { "rmt2", "rmdf", "rmop", "vtsh", "pixl", "glvs", "glps" };
         static readonly HashSet<string> NeverConvert = new HashSet<string> { "rmt2", "rmdf", "rmop", "vtsh", "pixl", "glvs", "glps", "rasg" };
+        // cfg "bsp_cubemap <bitm:stock name>": the reflection map of every structure BSP (Halo 3's dynamic environment mapping
+        // reads it); the bitmap comes by name from the stock folder like any stock tag. Installation 08 (2026-12-04): Halo
+        // Online's Void canvas has none (rasterizer\invalid), so shiny surfaces of the warthog-run sky reflected solid white.
+        public static string BspCubemap;
         public static string ReachPort = @"C:\Programming\GitHub\OpenH3M\.local\asset-tools\src\Assembly\src\ReachPort\bin\dev\ReachPort.exe";
 
         public static int Run(string[] a)
@@ -71,9 +75,11 @@ namespace Ho2H3
                 else if (a[i] == "--place") { var w = a[++i].Split(' ', StringSplitOptions.RemoveEmptyEntries); var ic = System.Globalization.CultureInfo.InvariantCulture; Placements.Extra.Add((w[0], double.Parse(w[1], ic), double.Parse(w[2], ic), double.Parse(w[3], ic), w.Length > 4 ? double.Parse(w[4], ic) : 0)); }
                 else if (a[i] == "--ramp-zone") { var z = a[++i].Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); Ramps.Zones.Add((z[0], z[1], z[2], z[3], z.Length > 4 ? z[4] : double.MinValue, z.Length > 5 ? z[5] : double.MaxValue)); }
                 else if (a[i] == "--forge-palette") { var w = a[++i].Split(';'); ForgePalette.Specs.Add((w[0].Trim(), w[1].Trim(), w[2].Trim(), w.Length > 3 && w[3].Trim() == "keep_stock")); }   // keep_stock per block (ForgePalette.cs)
-                else if (a[i] == "--forge-stock") { var w = a[++i].Split(';').Select(x => x.Trim()).ToArray(); ForgePalette.StockSpecs.Add((w[0], w[1], w[2], w[3], w[4])); }   // stock entries from another stock map (ForgePalette.cs)
+                else if (a[i] == "--forge-stock") { var w = a[++i].Split(';').Select(x => x.Trim()).ToArray(); ForgePalette.StockSpecs.Add((w[0], w[1], w[2], w[3], w[4], w.Length > 5 ? w[5] : "")); }   // stock entries from another stock map (ForgePalette.cs)
+                else if (a[i] == "--forge-name") { var w = a[++i].Split(';', 2).Select(x => x.Trim()).ToArray(); ForgePalette.DisplayNames[w[0]] = w[1]; }   // map cfg "forge_name <string id> ; <text>": Forge menu text for an entry whose name has none in this map (Installation 08's asteroids, copied from Impacted, 2026-12-12)
                 else if (a[i] == "--basis-scenario") basisScenario = a[++i];
                 else if (a[i] == "--forge-prices") ForgePalette.LoadPrices(a[++i]);
+                else if (a[i] == "--bsp-cubemap") BspCubemap = a[++i];
                 else if (a[i] == "--forge-budget") ForgePalette.Budget = float.Parse(a[++i], System.Globalization.CultureInfo.InvariantCulture);
                 else if (a[i] == "--group-substitute") { var v = a[++i]; int e = v.IndexOf('='); groupSubst[v.Substring(0, e)] = v.Substring(e + 1); }
             }
@@ -110,7 +116,12 @@ namespace Ho2H3
             while (q.Count > 0)
             {
                 var t = q.Dequeue(); if (t == null || !seen.Add(t.Index)) continue;
-                string g = t.Group.Tag.ToString(), key = g + ":" + t.Name; var h = t as CachedTagHaloOnline; bool owned = h != null && !h.IsEmpty();
+                string g = t.Group.Tag.ToString(), key = g + ":" + t.Name; var h = t as CachedTagHaloOnline;
+                // Halo 3 PC (MCC / H3EK build-cache-file) source caches: every tag is in the file; dependencies come from
+                // the tag's own references (Gen3 caches keep no dependency list). Installation 08, 2026-12-04.
+                bool gen3 = h == null && cache is TagTool.Cache.GameCacheGen3 && t.DefinitionOffset != 0;
+                bool owned = gen3 || (h != null && !h.IsEmpty());
+                IEnumerable<int> Deps() => gen3 ? Gen3Refs.Of(cache, t) : h.Dependencies;
                 void ByStockName(string k, string why)
                 {
                     if (owner.TryGetValue(k, out var om)) { byName[t.Index] = k; if (om != basis && !grafts.Contains((om, k))) grafts.Add((om, k)); log.Add($"{why} {key} -> {k}{(om != basis ? " (from " + Path.GetFileName(om) + ")" : "")}"); }
@@ -126,17 +137,17 @@ namespace Ho2H3
                 // Halo 3 is used from there (stock asset policy), only the rest is converted
                 if (baseMode && g != "scnr" && g != "sbsp" && g != "sLdT" && g != "Lbsp" && owner.ContainsKey(key)) { ByStockName(key, "stock Halo 3"); continue; }
                 if (!owned || NeverConvert.Contains(g)) { ByStockName(key, owned ? "shader program by name" : "base cache"); continue; }
-                if (g == "Lbsp") { lbspTags.Add(t); foreach (var d in h.Dependencies) q.Enqueue(cache.TagCache.GetTag(d)); continue; }   // merged into the scenario lightmap
+                if (g == "Lbsp") { lbspTags.Add(t); foreach (var d in Deps()) q.Enqueue(cache.TagCache.GetTag(d)); continue; }   // merged into the scenario lightmap
                 // Reach glass (rmgl) converted as a Halo 3 shader (HO2H3_GLASS_SHADER=<stock shader template>, Sword Base
                 // 2026-11-30): Halo 3 has no glass group; the glass's own textures, tint and reflection settings go onto a stock
                 // shader template (Shaders.cs), emitted as rmsh "<name>_glass" (the package can hold an rmsh of the same name)
-                if (g == "rmgl" && Shaders.GlassTemplate != null) { convert.Add(t); foreach (var d in h.Dependencies) q.Enqueue(cache.TagCache.GetTag(d)); continue; }
+                if (g == "rmgl" && Shaders.GlassTemplate != null) { convert.Add(t); foreach (var d in Deps()) q.Enqueue(cache.TagCache.GetTag(d)); continue; }
                 // a whole group Halo 3 lacks mapped to one stock tag (map cfg "shadergroup", e.g. Reach glass -> stock glass shader)
                 if (!h3Groups.Contains(g) && groupSubst.TryGetValue(g, out var gs)) { ByStockName(gs, "group substitute"); continue; }
                 if (!h3Groups.Contains(g)) { unresolved.Add("group not in Halo 3: " + key); continue; }
                 if (owner.TryGetValue(key, out var own0) && own0 == basis) { byName[t.Index] = key; log.Add("reuse " + key); continue; }
                 convert.Add(t);
-                foreach (var d in h.Dependencies) q.Enqueue(cache.TagCache.GetTag(d));
+                foreach (var d in Deps()) q.Enqueue(cache.TagCache.GetTag(d));
             }
             Console.WriteLine($"walk: convert {convert.Count} | by stock name {byName.Count} ({grafts.Count} to copy) | unresolved {unresolved.Count}");
 
@@ -172,6 +183,28 @@ namespace Ho2H3
             {
                 var shaders = new Shaders(cache, stream, owner, basis, StockRef, log);
                 Dictionary<int, float> modelRadius = null; int modelObjectData = 0;
+                // bitmaps a source shader samples in a bump slot (its template's parameter name), so that Resources can
+                // re-encode them; a bitmap's own usage field is not reliable in Halo Online packages (Reach Forge World's
+                // for_forge_gen_panel_02_zbump, a DXT1 normal map, reads as a terrain blend map; Installation 08 2026-12-10)
+                foreach (var t in convert.Where(t => t.IsInGroup("rm  ")))
+                {
+                    try
+                    {
+                        var rm = (TagTool.Tags.Definitions.RenderMethod)(preDefs.TryGetValue(t.Index, out var pd0) ? pd0 : cache.Deserialize(stream, t));
+                        foreach (var sp in rm.ShaderProperties)
+                        {
+                            if (sp.Template == null) continue;
+                            var tmpl = cache.Deserialize<TagTool.Tags.Definitions.RenderMethodTemplate>(stream, sp.Template);
+                            for (int k = 0; k < sp.TextureConstants.Count && k < tmpl.TextureParameterNames.Count; k++)
+                            {
+                                var pn = cache.StringTable.GetString(tmpl.TextureParameterNames[k].Name) ?? "";
+                                if (pn.StartsWith("bump") && !pn.Contains("mask") && sp.TextureConstants[k].Bitmap?.Name != null) Resources.BumpBitmaps.Add(sp.TextureConstants[k].Bitmap.Name);
+                            }
+                        }
+                    }
+                    catch { }
+                }
+                log.Add($"bump slots: {Resources.BumpBitmaps.Count} bitmaps sampled as bump maps by source shaders");
                 foreach (var t in convert)
                 {
                     string g = t.Group.Tag.ToString(), tagName = t.Name;
@@ -187,7 +220,7 @@ namespace Ho2H3
                             def = sh; g = "rmsh"; tagName = Shaders.GlassName(t.Name);
                         }
                         shaders.ConvertAll(def, t);
-                        if (def is TagTool.Tags.Definitions.Scenario scn0 && t == root) { if (DropBsps.Keep != null) DropBsps.Apply(scn0, scn0.StructureBsps.Select(r => r.StructureBsp == null ? 0 : (cache.Deserialize<TagTool.Tags.Definitions.ScenarioStructureBsp>(stream, r.StructureBsp).Clusters?.Count ?? 0)).ToArray(), log); Placements.Add(cache, scn0, root.Name, subst, owner, shaders.StockTag, StockRef, log, unresolved); ForgePalette.Apply(cache, scn0, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, log); SimTable.Build(cache, scn0, convert, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, t => tagDatum(t).Value, log); }
+                        if (def is TagTool.Tags.Definitions.Scenario scn0 && t == root) { if (DropBsps.Keep != null) DropBsps.Apply(scn0, scn0.StructureBsps.Select(r => r.StructureBsp == null ? 0 : (cache.Deserialize<TagTool.Tags.Definitions.ScenarioStructureBsp>(stream, r.StructureBsp).Clusters?.Count ?? 0)).ToArray(), log); Placements.Add(cache, scn0, root.Name, subst, owner, shaders.StockTag, StockRef, log, unresolved); if (BspCubemap != null && scn0.StructureBsps != null) { var cm = shaders.StockTag(BspCubemap); if (cm != null && StockRef(cm)) { foreach (var sb in scn0.StructureBsps) sb.Cubemap = cm; log.Add($"bsp cubemap: {BspCubemap} on {scn0.StructureBsps.Count} structure BSPs"); } else unresolved.Add("bsp cubemap not found: " + BspCubemap); } ForgePalette.Apply(cache, scn0, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, log); SimTable.Build(cache, scn0, convert, shaders.H3, basis, basisScenario, shaders.StockTag, StockRef, t => tagDatum(t).Value, log); }
                         resources.Prepare(t, def, tagDatum);
                         TagFixups.Apply(t, def, log);
                         // model object data (Forge's size and centre of an object): every stock Halo 3 Forge object's model has

@@ -15,10 +15,11 @@ namespace Ho2H3
         {
             var c = Program.OpenPak(a[1]);
             using var s = Program.OpenStream(c);
-            foreach (var t in c.TagCache.NonNull().Where(t => t.IsInGroup("rm  ") && t.Name.Contains(a[2], StringComparison.OrdinalIgnoreCase)))
+            // also particles (prt3): their render method is embedded (Impact 2026-12-04, Void's weather debris)
+            foreach (var t in c.TagCache.NonNull().Where(t => (t.IsInGroup("rm  ") || t.IsInGroup("prt3")) && t.Name.Contains(a[2], StringComparison.OrdinalIgnoreCase)))
             {
                 if (t is TagTool.Cache.HaloOnline.CachedTagHaloOnline e && e.IsEmpty()) continue;
-                var rm = (RenderMethod)c.Deserialize(s, t);
+                var rm = t.IsInGroup("prt3") ? ((Particle)c.Deserialize(s, t)).RenderMethod : (RenderMethod)c.Deserialize(s, t);
                 var p = rm.ShaderProperties[0];
                 RenderMethodTemplate hoT = null;
                 try { hoT = c.Deserialize<RenderMethodTemplate>(s, p.Template); } catch { }

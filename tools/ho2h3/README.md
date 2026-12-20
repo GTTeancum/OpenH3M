@@ -132,6 +132,10 @@ shared install, and a plain copy writes through the link (this overwrote the sha
     source has none (ClusterMopps.cs, same rule as ReachPort);
   * structure physics MOPP rebuilt: one primitive per collision surface, keys 0x20050000 + surface index as stock
     Guardian (Halo Online's keys use another layout). Checked by decoding keys (collprobe).
+  * its MOPP box (physics bounds min/max) covers the collision vertices and the BSP's whole world bounds. Halo 3's
+    line test only checks objects of every type for a line that crosses some BSP's box, so a line outside every box
+    passes through all crates and Forge pieces (Installation 08 until 2026-12-18: Void's 4 empty canvas surfaces gave
+    a zero box, and grenades, dropped items and spawned objects fell through every Forge piece).
 - Cluster instance MOPPs size each instance by its render compression bounds and its collision vertices: collision-only
   pieces (Reflection's invisible stair ramps, empty render mesh) were left out of every cluster MOPP, so stairs had to
   be jumped. Instance buckets skip pieces with nothing to draw.
@@ -192,9 +196,10 @@ shared install, and a plain copy writes through the link (this overwrote the sha
   Display names (ElDewrito's palette names, Halo 3 style) are written into the map's sandbox string list
   (ui\halox\sandbox_ui\strings, every language; ho2h3 addlocale). Budget: cfg forge_budget (Void: 10000, Reach Forge
   World's). Prices and limits: cfg forge_prices, a palette read from the Reach MCC maps (ho2h3 reachpal, read only;
-  .local
-eferenceorge_world_palette.json, Forge World first, then every Reach MP map). One piece has no Reach price:
-  Breakneck's ff_shoring (map scenery ElDewrito made placeable) is priced as Forge World's brace (50, max 300).
+  C:\Programming\GitHub\OpenH3M\.local\reference\forge_world_palette.json, Forge World first, then every Reach MP map).
+  One piece has no Reach price: Breakneck's ff_shoring (map scenery ElDewrito made placeable) is priced as Forge World's
+  brace (50, max 300). Limits are capped at 255 (2026-12-11): a Halo 3 saved layout keeps each item's maximum in one
+  byte and the game takes the menu's value modulo 256, so Reach's 300 became 44 in game.
 - Halo Online base game (tags.dat) as a source: ho_pak may name a tags.dat; tags that exist in stock Halo 3 by name are
   taken from Halo 3 (stock asset policy). The base maps' .map files carry a default map variant whose object indices
   were written against another tags.dat build (Icebox's point at waterfalls and ElDewrito reforge blocks), so it is
@@ -342,3 +347,57 @@ User: keep the good-looking ho2h3 Reflection and stage the collision fixes in it
 - Map cfg `convert <grp:name>` (--extra-root): a package tag converted although nothing placed references it.
 
 - Stock Forge entries from another stock map (cfg "forge_stock <stock map> ; <scenario> ; <block> ; <object regex> ; <target block>", ForgePalette.cs, 2026-12-01): that stock Halo 3 scenario's Forge entries are appended to the target block with their own name, maximum and price, and their objects copied in from the stock maps. Void test: Foundry's 35 pieces; at most 64 entries per menu (checked).
+- Menu names for any Forge entry (cfg "forge_name <object name> ; <display name>", Convert.cs, 2026-12-12): written into the sandbox string list with the palette names (addlocale). Installation 08: Awash's ten terrain pieces ("Cliff, Large" ... "Grass Plane"), which have no ElDewrito palette name.
+
+- Halo 3 PC source caches (2026-12-04, Installation 08): the source may be a Halo 3 PC cache (an H3EK build-cache-file
+  map or an MCC Halo 3 map; `ho_pak <path>.map` in the cfg). Gen3 caches keep no per-tag dependency list, so the walk
+  reads each tag's references from the deserialized tag (Gen3Refs.cs). Their textures are split (large levels in the
+  secondary data, small in the primary) and joined largest first; DXN reads as TagTool's 38 and is written as the 360's
+  33 (Resources.cs). The shader stage reads the source templates from the cache itself (Shaders.cs). Halo Online sources
+  are unaffected. First use: tools\void-halo (the warthog-run sky of 120_halo, 92 tags, 56 resources, none dropped).
+
+- Map cfg `bsp_cubemap <bitm:name>` (--bsp-cubemap, Convert.cs, 2026-12-05): every structure BSP of the scenario gets
+  that bitmap as its reflection map, taken from the stock folder (grafted like other stock tags; unresolved if absent).
+  First use: Installation 08 (void.cfg), the warthog run's 120_halo_120_bsp_100_cubemaps.
+
+- Halo 3 PC source vertices (Geometry.cs, 2026-12-05, Installation 08 v3): TagTool's MCC vertex reader gives normal,
+  tangent and binormal already in the 360's two's-complement [0,1] form (TagTool's own MCC -> Halo Online port applies
+  ConvertVectorSpace to them), so for non-Halo Online sources they are written unchanged; the Halo Online inverse had
+  scrambled them, and the sky's lit, bump-mapped pieces shaded wrongly (v2 against v3 in tools\void-halo\README.md).
+  Halo Online sources are unaffected.
+- Ambient PRT (Geometry.cs, 2026-12-05, Installation 08 v8; user: "All of the non-rock scenery pieces look screwed up"):
+  the per-vertex occlusion of meshes with PRT type Ambient (Reach Forge World's blocks, bridges, walls; the rocks have
+  none) is one unsigned byte per vertex on the 360, packed, in a buffer counted in 4-byte units (TagTool
+  RenderGeometryConverter: "Gen3 order 0 coefficients are stored in ints but should be read as bytes"). It was written
+  one byte per 4-byte slot with the vertex count, so vertex k took vertex k/4's value or zero (fully occluded): the
+  pieces drew nearly black with stray lit triangles, on Void too (checked with a plain Void build). Now packed, count =
+  bytes / 4; Halo 3 PC sources (already packed) are copied. Every ho2h3 map with such meshes built before this has the
+  fault until rebuilt.
+- Reach self-illumination (Shaders.cs, 2026-12-05, same pieces): Reach's illum_change_color and change_color_detail have
+  no Halo 3 option and fell to off (the panels' blue glow trims missing). Now simple and illum_detail. Those Reach
+  options take the glow colour from the object's change colour, so the shaders carry no self_illum_color and Halo 3's
+  default (black) would draw nothing: illum_change_color gets white (its glow map is already blue), change_color_detail
+  gets the colour of Bungie's sibling nocc shader (0.545, 0.729, 0.761).
+- DXT1 bump maps (Resources.cs, 2026-12-05, same pieces; user: "see how broken that looks?"): Halo Online keeps the
+  Forge World panel bump maps as plain DXT1 colour (normal X, Y, Z in red, green, blue, 128 = flat). Halo 3 on the 360
+  samples bump maps signed (sandbox.map: 182 of 184 bump images DXN or CTX1, one DXT5, one V8U8, none DXT1), so the DXT1 data read as a
+  constant tilt toward +X+Y. Where a panel's texture is mirrored the tilt flips, so flat faces broke into hard light and
+  dark quarters along the mirror seams. DXT1 bitmaps used as bump maps are now re-encoded as DXN (X from red, Y from
+  green; the shader rebuilds Z as on stock maps), every mip level. Which bitmaps: those whose usage says bump, and every
+  bitmap a source shader samples in a bump slot (template parameter starting "bump", not a mask; Convert.cs collects
+  them before conversion). The usage field alone missed the panels' main bump maps: Halo Online's
+  for_forge_gen_panel_02_zbump reads as a terrain blend map, so v12/v13 still had the quarters; 2026-12-10 build
+  re-encoded 14 bitmaps and the quarters are gone (tools\void-halo\README.md).
+- Exact +1 vector components (Geometry.cs Inv, 2026-12-05, same pieces): the 360's packed normal/tangent/binormal field
+  is signed (two's complement; TagTool reads it unsigned and wraps at 0.5, ConvertVectorSpace). Inv mapped both +1 and
+  -1 to 0.5, which packs to the code for -1, so every exactly axis-aligned +1 component came out as -1. Organic models
+  rarely have exact 1.0 components; Reach's Forge World pieces are flat, axis-aligned faces and have them in places:
+  such normals and tangent frames were reversed. (Not the cause of the light/dark quarters, which were the bump maps
+  above; with flat bump maps a front face looks the same either way, v12 vs v13.) Inputs are now clamped to +/-0.999. Check: per triangle, stored tangent vs dP/du and
+  binormal vs dP/dv (decoded signed): Reach source wall 912/912 agree, Bungie's sand_wall (sandbox.map) 442/442, the
+  converted wall after the fix 912/912 (before it, source +1 and -1 components were stored as the
+  same raw value). Every ho2h3 map built before this has the fault until rebuilt.
+- Rebuilds with these fixes (2026-12-10/11): Reflection_20261210_v1 (current tools\ho2h3), SwordBase_20261210_v1 and
+  Penance_20261210_v1 (fixes patched into their private copies `.local\swordbase\ho2h3-src` and `.local\penance\ho2h3-src`,
+  originals in each copy's `pre-20261210` folder). Bump maps re-encoded: 68, 75 and 31. Awash and Impacted are built by
+  the official H3EK tools, not by ho2h3, and do not carry these faults. Details and content IDs in each map's notes.

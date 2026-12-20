@@ -24,6 +24,7 @@ namespace Ho2H3
     {
         readonly GameCache _cache; readonly TagContainer _container; readonly List<string> _log; readonly Inject360.ResourceSink _sink;
         public int Converted, Dropped; ushort _next;
+        public static readonly HashSet<string> BumpBitmaps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // filled by Converter
         readonly Dictionary<TagResourceReference, BDatum> _done = new Dictionary<TagResourceReference, BDatum>(ReferenceEqualityComparer.Instance);
         public Resources(GameCache cache, byte[] salt, TagContainer container, List<string> log) { _cache = cache; _container = container; _log = log; _sink = new Inject360.ResourceSink(container, salt); }
 
@@ -281,7 +282,19 @@ namespace Ho2H3
                 var d = res?.Texture?.Definition; if (d == null) { _log.Add($"bitmap {tag.Name} [{i}]: no texture data"); continue; }
                 var b = d.Bitmap; int w = b.Width, h = b.Height, levels = Math.Max(1, (int)b.MipmapCount), type = (int)b.BitmapType, format = (int)b.Format, curve = (int)b.Curve;
                 byte[] prim = d.PrimaryResourceData?.Data, sec = d.SecondaryResourceData?.Data;
+                // Halo 3 PC (MCC / H3EK) caches split a texture: the large first level(s) in the secondary (high resolution)
+                // data, the smaller levels in the primary; Halo Online keeps every level in the primary. Joined largest
+                // first into one linear chain (Installation 08, 2026-12-04).
+                if (_cache is TagTool.Cache.GameCacheGen3 && sec != null && sec.Length > 0)
+                {
+                    var all = new byte[(prim?.Length ?? 0) + sec.Length];
+                    Buffer.BlockCopy(sec, 0, all, 0, sec.Length); if (prim != null) Buffer.BlockCopy(prim, 0, all, sec.Length, prim.Length);
+                    prim = all; sec = null;
+                }
                 if (prim == null || prim.Length == 0) { _log.Add($"bitmap {tag.Name} [{i}]: empty primary data"); continue; }
+                // DXN in a Halo 3 PC cache reads as TagTool's value 38 (TagTool's format list has entries the 360's lacks);
+                // the 360's own number is 33 (Inject360 format table). Bump maps of the warthog-run sky, 2026-12-04.
+                if (_cache is TagTool.Cache.GameCacheGen3 && format == 38) format = 33;
                 // texture arrays (Halo Online keeps the lightmap layer stacks as 3D textures; stock Halo 3 uses arrays,
                 // Guardian: 1024x1024x8 DXT5, slices back to back): each slice recoded and tiled as a 2D texture, slices
                 // concatenated in order, each padded to 4 KB; written as an array (type 3)
@@ -305,6 +318,24 @@ namespace Ho2H3
                 }
                 else
                 {
+                    // Bump maps kept as plain DXT1 colour (Reach Forge World panels in Halo Online: tangent normal in R,G,B,
+                    // 128 = flat). Halo 3 on the 360 samples bump maps signed (every stock one is DXN or CTX1), so DXT1 read as
+                    // a constant tilt that flips across mirrored UVs: hard light/dark quarters on every panel (Installation 08,
+                    // user 2026-12-05). Re-encoded as DXN, X from red, Y from green, Z rebuilt by the shader as on stock maps.
+                    if (format == 14 && type == 0 && (bitm.Usage.ToString().Contains("Bump") || BumpBitmaps.Contains(tag.Name)))
+                    {
+                        var dxn = new List<byte>(); int at = 0;
+                        for (int l = 0; l < levels; l++)
+                        {
+                            int lw = Math.Max(1, w >> l), lh = Math.Max(1, h >> l), aw = (lw + 3) & ~3, ah = (lh + 3) & ~3, size = aw / 4 * (ah / 4) * 8;
+                            if (at + size > prim.Length) throw new Exception($"bitmap {tag.Name}: DXT1 level {l} truncated");
+                            var lv = new byte[size]; Buffer.BlockCopy(prim, at, lv, 0, size); at += size;
+                            var bgra = TagTool.Bitmaps.BitmapDecoder.DecodeBitmap(lv, TagTool.Bitmaps.BitmapFormat.Dxt1, aw, ah, _cache.Version, _cache.Platform);
+                            dxn.AddRange(Inject360.BitmapConverter.DxnFromBgra(bgra, aw, ah));
+                        }
+                        prim = dxn.ToArray(); format = 33;
+                        _log.Add($"bitmap {tag.Name} [{i}]: DXT1 bump map re-encoded as DXN ({levels} levels, {prim.Length} bytes)");
+                    }
                     outFormat = Inject360.BitmapConverter.Recode(ref prim, ref sec, false, w, h, levels, format, type);
                     if (!Inject360.BitmapConverter.Supported(outFormat)) { _log.Add($"bitmap {tag.Name} [{i}]: format {format} not supported yet"); continue; }
                     (p360, s360) = Inject360.BitmapConverter.Tile360(prim, null, false, w, h, levels, outFormat, true, type);

@@ -82,6 +82,10 @@ namespace Ho2H3
         public static Dictionary<string, string> TemplateFor = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // map cfg `reach_material_model <Halo 3 option>`: target for Reach-only material models (default: none, diffuse_only)
         public static string ReachMaterialModel;
+        static readonly Dictionary<string, string> ReachSelfIllum = new Dictionary<string, string>
+        {
+            ["illum_change_color"] = "simple", ["change_color_detail"] = "illum_detail",
+        };
         public static bool SpecMaskFromTexture = Environment.GetEnvironmentVariable("HO2H3_SPECMASK_TEXTURE") == "1";
         public static List<(string shader, string from, string to)> AnimRetarget = new List<(string, string, string)>();
         public static List<(string shader, string param, float factor)> RealScale = new List<(string, string, float)>();
@@ -124,7 +128,7 @@ namespace Ho2H3
                 // glass has no generator: its option names come from the package's own glass definition; it always blends
                 if (glass)
                 {
-                    if (rm.BaseRenderMethod is TagTool.Cache.HaloOnline.CachedTagHaloOnline hb && !hb.IsEmpty())
+                    if ((rm.BaseRenderMethod is TagTool.Cache.HaloOnline.CachedTagHaloOnline hb && !hb.IsEmpty()) || (_ho is TagTool.Cache.GameCacheGen3 && rm.BaseRenderMethod != null && rm.BaseRenderMethod.DefinitionOffset != 0))
                     {
                         var hdef = _ho.Deserialize<RenderMethodDefinition>(_hoStream, rm.BaseRenderMethod);
                         for (int i = 0; i < hdef.Categories.Count && i < desc.Options.Length; i++)
@@ -145,7 +149,7 @@ namespace Ho2H3
                 }
                 if (rd.def == null || !_templates.TryGetValue(type, out var cands)) { _log.Add($"shader: no stock Halo 3 {type} definition/templates ({where})"); Failed++; Clear(rm); return; }
                 var cats = rd.def.Categories;
-                var want = new int[cats.Count]; var catNames = new string[cats.Count]; bool specMaskSwitched = false;
+                var want = new int[cats.Count]; var catNames = new string[cats.Count]; bool specMaskSwitched = false; string reachIllum = null;
                 for (int i = 0; i < cats.Count; i++)
                 {
                     catNames[i] = rd.c.StringTable.GetString(cats[i].Name);
@@ -163,6 +167,16 @@ namespace Ho2H3
                         continue;
                     }
                     int k = cats[i].ShaderOptions.FindIndex(o => rd.c.StringTable.GetString(o.Name) == on);
+                    // Reach-only self-illumination options onto their Halo 3 counterpart (2026-12-05, Reach Forge World's glowing
+                    // trim, which fell to off and lost its blue lines): illum_change_color is the self-illum map x intensity,
+                    // blended toward the object's change colour by primary_change_color_blend (0 on every Forge World shader:
+                    // then exactly Halo 3's simple); change_color_detail is map x detail map x change colour, Halo 3's
+                    // illum_detail with self_illum_color in place of the change colour.
+                    if (k < 0 && catNames[i] == "self_illumination" && ReachSelfIllum.TryGetValue(on, out var h3on))
+                    {
+                        k = cats[i].ShaderOptions.FindIndex(o => rd.c.StringTable.GetString(o.Name) == h3on);
+                        if (k >= 0) { reachIllum = on; _log.Add($"shader: {where} self_illumination {on} -> {h3on}"); }
+                    }
                     if (k < 0) { k = 0; _log.Add($"shader: {type} {catNames[i]}\\{on} has no Halo 3 option; using {rd.c.StringTable.GetString(cats[i].ShaderOptions.Count > 0 ? cats[i].ShaderOptions[0].Name : TagTool.Common.StringId.Invalid)} ({where})"); }
                     want[i] = k;
                     // HO2H3_SPECMASK_TEXTURE=1 (decal-card A/B, 2026-11-29): a mask read "from diffuse" comes from the albedo
@@ -188,7 +202,8 @@ namespace Ho2H3
 
                 // source template parameter names (Halo Online rmt2 in the package)
                 RenderMethodTemplate hoT = null;
-                if (hoTemplate is TagTool.Cache.HaloOnline.CachedTagHaloOnline ht0 && !ht0.IsEmpty()) hoT = _ho.Deserialize<RenderMethodTemplate>(_hoStream, hoTemplate);
+                // a Halo 3 PC (MCC / H3EK) source cache holds its templates too (Installation 08, 2026-12-04)
+                if ((hoTemplate is TagTool.Cache.HaloOnline.CachedTagHaloOnline ht0 && !ht0.IsEmpty()) || (_ho is TagTool.Cache.GameCacheGen3 && hoTemplate != null && hoTemplate.DefinitionOffset != 0)) hoT = _ho.Deserialize<RenderMethodTemplate>(_hoStream, hoTemplate);
                 var hoTex = hoT?.TextureParameterNames.Select(n => _ho.StringTable.GetString(n.Name)).ToList() ?? new List<string>();
                 var hoReal = hoT?.RealParameterNames.Select(n => _ho.StringTable.GetString(n.Name)).ToList() ?? new List<string>();
                 var hoInt = hoT?.IntegerParameterNames.Select(n => _ho.StringTable.GetString(n.Name)).ToList() ?? new List<string>();
@@ -336,6 +351,16 @@ namespace Ho2H3
                     int si = hoReal.IndexOf(Src(n));
                     if (si < 0 && specMaskSwitched && n == "specular_mask_texture") si = hoReal.IndexOf("base_map");
                     if (si >= 0 && si < p.RealConstants.Count) { real.Add(p.RealConstants[si]); continue; }
+                    // Reach glow translated above: Halo 3's stock self_illum_color is black (the glow drew nothing). simple: white
+                    // (the self-illum map carries the colour, e.g. for_panel_pipe_illum_blue); illum_detail: the change colour
+                    // Reach tints the greyscale map with, taken as Bungie's own fixed-colour sibling of the Forge World trim
+                    // (for_forge_gen_panel_04_dark_nocc: self_illum_color 0.545 0.729 0.761).
+                    if (si < 0 && n == "self_illum_color" && reachIllum != null)
+                    {
+                        var ic = reachIllum == "illum_change_color" ? new RealConstant { Arg0 = 1, Arg1 = 1, Arg2 = 1, Arg3 = 1 }
+                                                                    : new RealConstant { Arg0 = 0.545098f, Arg1 = 0.729412f, Arg2 = 0.760784f, Arg3 = 1 };
+                        real.Add(ic); _log.Add($"shader: {where} self_illum_color {ic.Arg0} {ic.Arg1} {ic.Arg2} (Reach {reachIllum})"); continue;
+                    }
                     defaulted++; var d = Default(n, x => x.Type != RenderMethodOption.ParameterBlock.OptionDataType.Bool && x.Type != RenderMethodOption.ParameterBlock.OptionDataType.Int);
                     var rc = new RealConstant();
                     if (d == null) { }
