@@ -453,7 +453,7 @@ if options.dlc_map or options.dlc_preview_tour:
                 if directory[n:n+40].split(b'\0')[0] == b'forge_island.mapinfo':
                     first = int.from_bytes(directory[n+47:n+50], 'little')
                     package.seek(base + data_block(first)*4096 + 0x44)
-                    force_cove = package.read(64).decode('utf-16-be').split('\0')[0] == 'Force Cove'
+                    force_cove = package.read(64).decode('utf-16-be').split('\0')[0] == 'Forge Cove'
 if options.dlc_map:
     if not (options.dlc_payload or options.dlc_package or options.dlc_installed_root):
         raise SystemExit('--dlc-map requires DLC content')
@@ -525,7 +525,7 @@ if options.dlc_preview_tour:
     input_steps += [f'{130000+n*700}:DOWN+120' for n in range(7)]
 if options.forge_sanctuary_check:
     if options.dlc_map != 'forge_island' or options.manual_input or options.seconds < 180:
-        raise SystemExit('--forge-sanctuary-check requires Force Cove and 180 seconds')
+        raise SystemExit('--forge-sanctuary-check requires Forge Cove and 180 seconds')
     input_steps.extend(['118000:UP+200', '120000:RB+6500',
                         '119900:LT+55100', '128000:LSUP+30000', '161000:RSLEFT+2000'])
 if options.forge_water_check:

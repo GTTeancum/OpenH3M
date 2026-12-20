@@ -39,7 +39,12 @@ def reach_axes(obj):
         if face > 5:
             raise ValueError('Invalid Reach unit-vector face')
         a, b = divmod(remainder, count)
-        a, b = (-1 + 2*(v + .5)/(count - 1) for v in (a, b))
+        # The 1e-4 sits the decode a hair above each step's midpoint. It changes no visible angle, but it settles exact
+        # ties the way the game does: when the two face coordinates are mirror images (|a| == |b|, opposite signs) the
+        # positive one counts as larger, which picks the forward reference axis below. Without it Think Twice's
+        # tilted ramp brace and the flat brace next to it (Reach slots 356, 357, 2026-12-18) came out a quarter turn
+        # off from their three mirrored copies. Checked on Think Twice, Cyanic, Chateau and Relay: only those two move.
+        a, b = (-1 + 2*(v + .5 + 1e-4)/(count - 1) for v in (a, b))
         vector = [a, b]
         vector.insert(face % 3, 1 if face < 3 else -1)
         up = normalize(vector)

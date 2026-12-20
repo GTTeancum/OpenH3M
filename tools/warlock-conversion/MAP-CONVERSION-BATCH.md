@@ -46,7 +46,7 @@ not evidence of an H3-compatible conversion or verified display-name mapping.
 | Erosion | source research pending | Not located yet |
 | Impact | source research pending | Not located yet |
 
-Lockout uses the classic snowy H3 port (2898979693), not the alternate lava-themed Halo Online remake. Forge Island means the original H4 map, not Force Cove.
+Lockout uses the classic snowy H3 port (2898979693), not the alternate lava-themed Halo Online remake. Forge Island means the original H4 map, not Forge Cove.
 
 Machine-readable inventory and queue: `work/map-conversion-batch/`. Record exact cache hashes, native proof, package identities, cleanup and unresolved limitations as each map progresses.
 

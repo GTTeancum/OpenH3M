@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 
 
-def compact_basis(importer):
+def compact_basis(importer, retire_tags=True):
     r, b = importer.registry, importer.builder
     c = r.cache
     schemas = {}
@@ -68,7 +68,9 @@ def compact_basis(importer):
     # Native cache roots come from the header globals, not every historical
     # tag slot. Keep unsupported layouts as additional roots conservatively.
     candidates = set(c.tags)
-    live_graph = {i: refs(i, True) for i in c.tags}
+    # retire_tags=False (2026-12-11, installed Forge Gulch, whose dependency walk stops at a block it cannot place): keep
+    # every tag and only repack the stored resource data (identical pieces once, dead page bytes dropped)
+    live_graph = {i: refs(i, True) for i in c.tags} if retire_tags else {i: set() for i in c.tags}
     keep = {i for i, t in c.tags.items() if not
             (importer.reference / 'plugins' / (t['group'].strip() + '.xml')).exists()}
     globals_at = c.pointer(c.u(r.index + 20))
@@ -76,6 +78,7 @@ def compact_basis(importer):
     # Newly allocated dependencies need not be contiguous with their tag roots.
     words = np.frombuffer(b.meta, dtype='>u4', count=b.used // 4)
     keep.update(originals[int(v)] for v in np.unique(words) if int(v) in originals)
+    if not retire_tags: keep = set(c.tags)
     pending = list(keep)
     while pending:
         i = pending.pop()

@@ -16,7 +16,31 @@ class MapBuilder:
  def append_debug(self,payload,align=4):
   self.debug.extend(bytes((-len(self.debug))%align));at=len(self.debug);self.debug.extend(payload)
   return (self.cache.u(0x47c)+self.cache.u(0x480)+at)&0xffffffff
+ def recycle(self,address,size):
+  # opt-in (2026-12-11): metadata a caller has proven dead (an old copy of a table it rewrites) is reused by alloc
+  # before the reserve; only whole regions inside the original tag section are accepted
+  lo=self.cache.base;hi=lo+self.cache.u(0x490)
+  if size<=0 or not lo<=address<address+size<=hi:return False
+  if not hasattr(self,'free'):self.free=[]
+  self.free.append([address,size])
+  # neighbouring dead regions (allocations are 16-byte aligned, so gaps under 16 bytes are padding) become one
+  self.free.sort();merged=[]
+  for a,n in self.free:
+   if merged and a<=merged[-1][0]+merged[-1][1]+15:merged[-1][1]=max(merged[-1][1],a+n-merged[-1][0])
+   else:merged.append([a,n])
+  self.free=merged;return True
  def alloc(self,payload,align=16):
+  # best fit: the smallest dead region that holds the payload (small allocations must not split a table-sized one)
+  fits=[r for r in getattr(self,'free',[]) if ((r[0]+align-1)&~(align-1))+len(payload)<=r[0]+r[1]]
+  for region in sorted(fits,key=lambda r:r[1])[:1]:
+   at=(region[0]+align-1)&~(align-1)
+   if True:
+    self.meta[at-self.base:at-self.base+len(payload)]=payload
+    region[1]-=at+len(payload)-region[0];region[0]=at+len(payload)
+    self.recycled=getattr(self,'recycled',0)+len(payload)
+    if not hasattr(self,'allocations'):self.allocations=[]
+    self.allocations.append((at,len(payload)))
+    return at
   at=(self.used+align-1)&~(align-1)
   if at+len(payload)>self.reserve:raise ValueError(f'Metadata reserve exhausted: {at}+{len(payload)} > {self.reserve} bytes')
   self.meta[at:at+len(payload)]=payload;self.used=at+len(payload)

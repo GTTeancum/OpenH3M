@@ -12,7 +12,7 @@ cache formats for OpenH3M/RGH; those adaptation changes are documented separatel
 | Resuscitation | Coagulation, Halo 2 | [Resuscitation](https://steamcommunity.com/sharedfiles/filedetails/?id=2898876653) | Aerial Dave |
 | Prisoner | Prisoner, Halo: Combat Evolved | [Halo Generational Combat](https://steamcommunity.com/sharedfiles/filedetails/?id=2962955878) | Drksteel (source package creator) |
 | Forge Gulch | Forge World, Halo: Reach; Gulch/shoreline partition made here | [Forge World – Halo 3](https://steamcommunity.com/sharedfiles/filedetails/?id=3597611181) | Ryno |
-| Force Cove | Forge World, Halo: Reach; complementary partition made here | [Forge World – Halo 3](https://steamcommunity.com/sharedfiles/filedetails/?id=3597611181) | Ryno |
+| Forge Cove | Forge World, Halo: Reach; complementary partition made here | [Forge World – Halo 3](https://steamcommunity.com/sharedfiles/filedetails/?id=3597611181) | Ryno |
 | Chiron TL-34 | Chiron TL-34, Halo: Combat Evolved | [Halo Generational Combat](https://steamcommunity.com/sharedfiles/filedetails/?id=2962955878) | Drksteel (source package creator) |
 | Battle Canyon (historical installation, replaced 2026-11-03) | Battle Canyon, Halo: Reach Anniversary map pack (Battle Creek/Beaver Creek lineage) | [Remember Reach – Halo 3 Multiplayer Pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3575686579) | Ryno |
 | Rodentia | Halo 2 custom Rat Race remake; Rat Race originates in Halo CE | [Halo 2 Map Pack for Halo 3 – WIP](https://steamcommunity.com/sharedfiles/filedetails/?id=3500400217) | Blackandfan (H3 port); original Rodentia remake author not yet verified |
@@ -75,7 +75,7 @@ bloom and lighting; it is not an equivalent SSAO implementation.
 
 The later texture-preservation audit supersedes the initial package quality
 status above. Repaired candidates for 3longation, Foundation, Relic, Forge Gulch
-and Force Cove retain their authored texture base resolutions and mip chains,
+and Forge Cove retain their authored texture base resolutions and mip chains,
 with independent serialized pixel and complete bitmap-resource coverage checks.
 Gulch and Cove remain partitions of Ryno's Forge World port, not Halo 4 Forge
 Island; their upstream source credit is unchanged. Their selected Forge palette
@@ -213,7 +213,7 @@ limitations: `tools/headlong-port/README.md`.
 |---|---|---|---|
 | Penance | Penance, Halo: Reach Anniversary map pack (2011), a remake of Damnation, Halo: Combat Evolved (Bungie, 2001) | `reach_advanced_multiplayer_v2.pak` (ElDewrito / Halo Online mod package, local copy `.local\reference\eldewrito-reach-amp\`), scenario `levels\dlc\cex_damnation\cex_damnation`; collision built by the official Halo 3 tool from the official Halo: Reach Editing Kit source (HREK, Halo: MCC) | Reach map: Certain Affinity (developer credit as for Battle Canyon; not checked separately for Penance); original Damnation: Bungie. Halo Online port: AMP Collective (attribution as named by the package's source folder; individual authors not verified). |
 
-Package `Penance_20261129_v10`, content ID EC2351461347D1EFC97FA280B46A6109926CECBB, map ID 1761.
+Package `Penance_20261210_v1`, content ID 3793DF93B01D2D783149E009EC35E341FDA4CB05, map ID 1761 (replaced `Penance_20261129_v10`, EC2351461347D1EFC97FA280B46A6109926CECBB, on 2026-12-11).
 This project's contribution is the original Xbox 360 Halo 3 adaptation: ho2h3 conversion, HREK collision swap (cave
 rock simplified), stock Halo 3 gameplay objects, effects and waterfall left out (user), Reach water translated for
 Halo 3's water program, Reach per-vertex rock lighting carried into the lightmap, brightness lift, LIVE package.
@@ -231,6 +231,19 @@ This project's contribution is the original Xbox 360 Halo 3 adaptation: ho2h3 co
 collision swap, stock Halo 3 gameplay objects, the lift glow on stock Halo 3 sprite modes and Halo 3's own lift glow
 texture, Reach glass on stock Halo 3 shader templates, Bungie's atrium Covenant lift (converted from the package; the
 Halo Online port left it out), Forge item table order, LIVE package.
-Installed package (staged 2026-12-01): `SwordBase_20261201_v3`, content ID DD6556EF9C573AE9362A315FC1528E69A5C874A5,
-map ID 1757; it replaced `SwordBase_20261130_v7` (content ID 4E24D39B37B604FB334A3263C06BF9ACE66476C3). Preview image: Bungie's Sword Base picture from the Halo: Reach Xbox 360
+Installed package (staged 2026-12-11): `SwordBase_20261210_v1`, content ID 0C8E94AC78C0A3DE89A245240078E9DF7E408C09,
+map ID 1757, replacing `SwordBase_20261201_v3` (DD6556EF9C573AE9362A315FC1528E69A5C874A5), which had replaced `SwordBase_20261130_v7` (content ID 4E24D39B37B604FB334A3263C06BF9ACE66476C3). Preview image: Bungie's Sword Base picture from the Halo: Reach Xbox 360
 game (`maps\images\m_10_sword_slayer.blf`). Evidence: `tools\map-review\swordbase-study.md`.
+
+## Saved Forge layouts added 2026-12-11
+
+Authors read from each source layout file's own created-by / modified-by fields (the gamertags stored in the
+file); the layouts come from the user's MCC Halo: Reach map variants. Converted here to Halo 3 saved layouts with
+stock Halo 3 gameplay items (convert_reach_layout.py); the pieces are the Reach Forge World pieces on the base maps.
+
+| Layout | Base map here | Source file | Credited layout author |
+|---|---|---|---|
+| Chateau | Forge Gulch | `chateau.mvar` (title "Beta: Chateau", "The public beta version of Chateau. ReachingPerfection.com") | GodlyPerfection |
+| Think Twice | Installation 08 | `thinktwice.mvar` ("A blank canvas recommended for Forge editing only.") | A 3 Legged Goat (created); GodlyPerfection (last modified) |
+| Cyanic | Installation 08 | `cyanic.mvar` | Blackout8SIX |
+| Relay | Impacted | Halo 4 `ca_forge_bonanza_relay.mvar` (stock MCC Halo 4 Forge variant on Impact; converted by convert_h4_layout.py) | 343 Industries (stock content header) |

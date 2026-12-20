@@ -37,6 +37,20 @@ class CacheRegistry:
         self.added_resource_bytes = {}
         self.closed = False
 
+    def recycle_old_tables(self):
+        """Opt-in (2026-12-11): the tables finalize() rewrites (resources, pages, streaming, locations, control data, tag
+        index) are copied into this registry at load; their old copies in the map become dead once finalize() repoints
+        the fields, so the builder may hand their space to new allocations. Returns the bytes made available."""
+        c, b, total = self.cache, self.builder, 0
+        for field, stride in ((self.zone + 0x58, 64), (self.play + 0x18, 88), (self.play + 0x24, 16), (self.play + 0x30, 16)):
+            if b.recycle(c.u(field + 4), c.u(field) * stride):
+                total += c.u(field) * stride
+        if b.recycle(c.u(self.control_field + 12), c.u(self.control_field)):
+            total += c.u(self.control_field)
+        if b.recycle(c.u(self.index + 12), self.first_tag * 8):
+            total += self.first_tag * 8
+        return total
+
     def table(self, offset, stride):
         return bytearray(b''.join(self.builder.read(self.address(x), stride) for x in self.cache.block(offset, stride)))
 
@@ -81,7 +95,21 @@ class CacheRegistry:
             bound = len(control) if segment == 0x20000000 else len(raw) if segment == 0x40000000 else -1
             if not 0 <= at <= control_size - 4 or not 0 <= offset < bound:
                 raise ValueError('Invalid new resource fixup')
-        if raw:
+        reused = None
+        if raw and getattr(self, 'reuse_identical_pages', False):
+            # opt-in (2026-12-11, Chateau pieces on the installed Forge Gulch): a new resource whose bytes equal an
+            # existing local page's whole content (same salted SHA-1 and size) points at that page instead of a copy
+            if not hasattr(self, '_page_index'):
+                self._page_index = {}
+                for j in range(len(self.pages) // 88):
+                    e = self.pages[j * 88:(j + 1) * 88]
+                    if struct.unpack_from('>h', e, 4)[0] == -1:
+                        self._page_index.setdefault((bytes(e[24:44]), struct.unpack_from('>I', e, 16)[0]), j)
+            reused = self._page_index.get((hashlib.sha1(self.salt + raw).digest(), len(raw)))
+            if reused is not None:
+                page = reused
+                self.reused_page_bytes = getattr(self, 'reused_page_bytes', 0) + len(raw)
+        if raw and reused is None:
             compressed = zlib.compress(raw)[2:-4]
             offset = self.builder.append_raw(compressed)
             entry = bytearray(88)
@@ -89,6 +117,8 @@ class CacheRegistry:
             entry[24:84] = b''.join(hashlib.sha1(self.salt + x).digest() for x in (raw, raw[:1024], raw[-1024:]))
             struct.pack_into('>hh', entry, 84, 1, -1)
             self.pages.extend(entry)
+            if hasattr(self, '_page_index'):
+                self._page_index.setdefault((bytes(entry[24:44]), len(raw)), page)
         # Empty render controls are real resources, not empty enabled pages.
         # Shipping Blackout/Midship/etc. serialize their 48-byte controls with
         # both page indices -1 and flags zero. Elongation has the same shape.

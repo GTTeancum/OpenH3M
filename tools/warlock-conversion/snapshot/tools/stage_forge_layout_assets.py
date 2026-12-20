@@ -60,13 +60,36 @@ def build(args):
     salt = resource_salt(args.xex)
     source = ReachCache(args.reach)
     mcc = Cache(args.mcc,True)
-    b = MapBuilder(args.basis,0x400000)
+    b = MapBuilder(args.basis,args.reserve)   # --reserve (2026-12-11): new metadata counts in the file size
     a = None
     try:
         r = CacheRegistry(b,salt)
+        r.reuse_identical_pages = args.reuse_pages
+        recycled = r.recycle_old_tables() if args.reuse_pages else 0
+        narrowed = {}
+        if args.reuse_pages:
+            # imported grayscale linear textures are stored as A8Y8, as narrow_gray_textures.py stored the basis's own,
+            # so identical textures reuse the basis's pages; their bitmap rows are patched before finalize
+            from narrow_gray_textures import narrow_new_resource
+            plain_add = r.add_resource
+            def add_resource(owner, type_name, resource):
+                if type_name == 'bitmap_texture_interop_resource':
+                    small = narrow_new_resource(resource['control'], resource['raw'])
+                    if small:
+                        resource = dict(resource, control=small[0], raw=small[1])
+                        datum = plain_add(owner, type_name, resource)
+                        narrowed[datum & 65535] = len(small[1]); return datum
+                return plain_add(owner, type_name, resource)
+            r.add_resource = add_resource
         bindings = {(x['group'],x['source']):(x['group'],int(x['datum'],16))
                     for x in json.loads(args.bindings.read_text())['tags']}
         i = TagImporter(mcc,r,bindings=bindings,disc_maps=args.disc)
+        # stock tags an earlier add_stock_tags.py pass put into the basis are unnamed there (2026-12-12, Forge Cove's
+        # opaque material prototype); its report gives their datums so the material importer finds them by name
+        for path in args.tag_names or []:
+            for x in json.loads(path.read_text())['added']:
+                group,name = x['tag'].split(':',1)
+                i.materials.target_names[(group,name)] = int(x['datum'],16)
         a = ReachForgeAssets(source,i,args.bridge,{r'maps\shared.map':str(args.shared)})
         palette = source.palette()
         wanted = {}
@@ -78,6 +101,10 @@ def build(args):
         c = r.cache
         root = next(t['offset'] for t in c.tags.values() if t['group']=='scnr')
         inverse = {datum:name for (_,name),(_,datum) in i.resolved.items()}
+        known = {}
+        if args.known_names:
+            for e in json.loads(args.known_names.read_text())['palette']:
+                if e.get('name'): known[(e['kind'],e['index'],e['datum'],e['display_sid'])] = e['name']
         result,rows_by_kind = [],{}
         for kind in range(1,8):
             rows = list(c.block(root+0x1e8+(kind-1)*12,48))
@@ -85,6 +112,16 @@ def build(args):
             for index,row in enumerate(rows):
                 datum = c.u(row+12)
                 name = inverse.get(datum) or c.name(datum&65535)
+                # a finished map's unnamed Forge World pieces (installed Forge Gulch, 2026-12-11): the menu label is the
+                # piece's own name, so already-present pieces are not imported twice
+                if not name:
+                    label = i.target_strings.text(c.u(row+16)) if hasattr(i.target_strings,'text') else None
+                    if label and label.startswith('ff_'): name = 'objects\\levels\\forge\\%s\\%s' % (label,label)
+                # pieces an earlier staging run added are unnamed and labelled with Reach's display names (ramp_4x2):
+                # --known-names gives their names (a palette manifest whose rows match on menu, row, item and label;
+                # 2026-12-11, Hemorrhage on Forge Gulch after Chateau: sea stack and small rock were imported twice)
+                if not name:
+                    name = known.get((kind,index,datum,c.u(row+16)))
                 result.append(dict(kind=kind,index=index,datum=datum,name=name,
                     group=c.tags[datum&65535]['group'],display_sid=c.u(row+16),
                     maximum=c.unpack('i',row+20)[0],price=c.unpack('f',row+24)[0]))
@@ -108,11 +145,25 @@ def build(args):
         data = rows_by_kind[4]
         b.put(r.address(root+0x20c),'III',len(data)//48,b.alloc(data),0)
         i.target_strings.stage()
+        patched = 0
+        for index in range(r.first_tag, len(r.tags)//8):
+            group_index, _, address = struct.unpack_from('>HHI', r.tags, index*8)
+            if not narrowed or c.groups[group_index] != 'bitm':
+                continue
+            n_rows, rows_at = struct.unpack('>II', b.read(address+0x60, 8))
+            n_hw, hw_at = struct.unpack('>II', b.read(address+0x8C, 8))
+            for k in range(min(n_rows, n_hw)):
+                rid = struct.unpack('>I', b.read(hw_at+k*8, 4))[0] & 65535
+                row = rows_at+k*0x30
+                if rid in narrowed and struct.unpack('>H', b.read(row+0xC, 2))[0] == 11:
+                    b.put(row+0xC, 'H', 3); b.put(row+0xE, 'H', 1); b.put(row+0x1C, 'I', narrowed[rid]); patched += 1
+        if patched != len(narrowed):
+            raise ValueError('narrowed %d texture resources but patched %d bitmap rows' % (len(narrowed), patched))
         publish_residency(r)
         payload = b.finish(salt)
         report = dict(basis=str(args.basis),basis_sha256=hashlib.sha256(args.basis.read_bytes()).hexdigest(),
             output=str(args.output),sha256=hashlib.sha256(payload).hexdigest(),bytes=len(payload),
-            metadata_used=b.used,resource_bytes_added=r.added_bytes,compressed_bytes_added=len(b.raw),
+            metadata_used=b.used,reused_page_bytes=getattr(r,'reused_page_bytes',0),recyclable_bytes=recycled,narrowed_textures=len(narrowed),recycled_bytes=getattr(b,'recycled',0),resource_bytes_added=r.added_bytes,compressed_bytes_added=len(b.raw),
             palette=result,tags=a.report+i.added,materials=a.materials.report,
             labels_added=len(labels),layouts=[str(p) for p in args.layout],
             validation='Serialized candidate only; native selection and gameplay not yet verified')
@@ -130,4 +181,8 @@ if __name__=='__main__':
     for key in ('basis','bindings','reach','mcc','shared','disc','xex','bridge','output','report'):
         parser.add_argument('--'+key,type=Path,required=True)
     parser.add_argument('--layout',type=Path,action='append',required=True)
+    parser.add_argument('--known-names',type=Path,help='palette manifest naming earlier staged (unnamed) pieces')
+    parser.add_argument('--tag-names',type=Path,action='append',help='add_stock_tags.py report naming stock tags it added')
+    parser.add_argument('--reuse-pages',action='store_true',help='point new resources at identical existing pages')
+    parser.add_argument('--reserve',type=lambda v:int(v,0),default=0x400000)
     build(parser.parse_args())

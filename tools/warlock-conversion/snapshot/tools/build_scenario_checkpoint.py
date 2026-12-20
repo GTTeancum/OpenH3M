@@ -111,10 +111,14 @@ def main():
                         help='Smooth SH lightmap colour noise over this many texels, keeping brightness (lightmap_chroma.py); 0 = off')
     parser.add_argument('--h2-lightmap', type=Path,
                         help="Carry a Halo 2 level's baked lighting into the lightmap: npz from h2_lightmap_extract.py (h2_lightmap_port.py)")
+    parser.add_argument('--h2-lightmap-flat', action='store_true',
+                        help='With --h2-lightmap: every lightmap texel takes the direction-free form (the carried colour, no light '
+                             'direction from the kit bake). For Halo 1 lighting, which has no direction: kept bake directions showed '
+                             'the bake-only lights\' hard shadow steps through bump maps on Prisoner\'s walls (2026-12-18).')
     parser.add_argument('--h2-lightmap-gain', type=float, default=14.63,
                         help='Halo 3 irradiance of a white Halo 2 lightmap texel (after linearising); 14.63 matches the Turf kit bake median')
     parser.add_argument('--forge-gulch', action='store_true', help='Build the spatially partitioned Forge Gulch candidate over Sandbox')
-    parser.add_argument('--forge-island', action='store_true', help='Build the complementary Force Cove partition over the Sandbox basis')
+    parser.add_argument('--forge-island', action='store_true', help='Build the complementary Forge Cove partition over the Sandbox basis')
     parser.add_argument('--prune-donor-bitmaps', action='store_true', help='Retire unreferenced bitmaps cloned with native donor shaders (as Forge Gulch/Island do); used by Headlong')
     parser.add_argument('--chiron', action='store_true', help='Convert HGC Chiron with native H3 surface shaders over the Cold Storage basis')
     parser.add_argument('--desolation', action='store_true', help='Convert the identified 2022 Desolation source with the full stock H3 Forge palette')
@@ -124,9 +128,16 @@ def main():
     parser.add_argument('--forge-extra-weapon', action='append', default=[], metavar='TAG=LIKE|KEY|LABEL',
                         help='With --stock-forge-palette: one more Forge weapon row for a weapon already in the basis map '
                              '(tag name), cloned from the stock weapon LIKE, shown as LABEL (string id KEY); used by Headlong')
+    parser.add_argument('--forge-limit', action='append', default=[], metavar='LEAF=N',
+                        help='With --stock-forge-palette: raise the Forge limit of the palette rows whose object tag name ends in LEAF '
+                             'to at least N (Halo 1 bundle prototype 2026-12-18: Chiron TL-34 has 30 teleporter pairs, stock limit 8)')
     parser.add_argument('--forge-extra-scenery', action='append', default=[], metavar='TAG=LIKE|KEY|LABEL',
                         help='With --stock-forge-palette: one more Forge scenery row for a scenery object already in the basis map, '
                              'cloned from the stock scenery LIKE (Headlong: the ODST Destiny Awaits poster)')
+    parser.add_argument('--forge-extra-teleporter', action='append', default=[], metavar='TAG=LIKE|KEY|LABEL',
+                        help='With --stock-forge-palette: one more Forge teleporter row for a teleporter object already in the basis map, '
+                             'cloned from the stock teleporter LIKE (Halo 1 bundle 2026-12-18: Halo 1\'s teleporter shield)')
+    parser.add_argument('--always-loaded-bsps', action='store_true', help='Keep every BSP of the source loaded together in one zone set (all active at once), over any slot basis with one BSP. Four-cube prototype, 2026-12-18; Forge World does the same over Sandbox.')
     parser.add_argument('--stock-forge-palette', action='store_true', help='Give the map the slot (basis) map\'s own stock Halo 3 Forge palette, prices, limits and budget. For kit-built maps with no authored palette (Halo 2 ports).')
     parser.add_argument('--stock-materials', action='store_true', help='Convert level materials (under the levels folder) whose option combination exists on the original disc onto that stock H3 material (exact disc template, named parameters). Other materials keep the existing conversion. For maps whose materials were set to stock combinations in the H3 Editing Kit.')
     parser.add_argument('--stock-h3-draft', action='store_true', help='Convert the fresh Battle Canyon H3EK draft using exact stock H3 shaders, without legacy Battle Canyon repairs')
@@ -172,7 +183,7 @@ def main():
     original = (args.disc_maps or project / 'maps') / (args.slot + '.map')
     # --forge-extra-weapon (user 2026-11-29, Headlong): the basis is then a private copy of the slot map with the extra
     # weapons ported in (Inject360). It must sit inside the project, and its hash is recorded in the report.
-    ported_basis = bool(args.forge_extra_weapon or args.forge_extra_scenery) and args.basis.resolve().is_relative_to(project) and basis_hash != file_hash(original)
+    ported_basis = bool(args.forge_extra_weapon or args.forge_extra_scenery or args.forge_extra_teleporter) and args.basis.resolve().is_relative_to(project) and basis_hash != file_hash(original)
     if ported_basis: print('basis: ported copy of', original.name, 'with extra Forge weapons', basis_hash, flush=True)
     if not ported_basis and basis_hash != file_hash(original) and not (args.slot == 'lockout' and basis_hash == ACCEPTED_SHA256):
         raise ValueError('Basis must match the selected original disc map (or the accepted Lockout checkpoint)')
@@ -229,6 +240,7 @@ def main():
             from h2_lightmap_port import H2Lighting
             source.h2_lightmap = H2Lighting(args.h2_lightmap)
             source.h2_lightmap_gain = args.h2_lightmap_gain
+            source.h2_lightmap_flat = args.h2_lightmap_flat
             state['h2_lightmap'] = [str(args.h2_lightmap), args.h2_lightmap_gain]
         state['lightmap_chroma_smooth'] = args.lightmap_chroma_smooth
         state['powerhouse_ambient_quarter_stops'] = args.powerhouse_ambient_quarter_stops
@@ -297,7 +309,7 @@ def main():
             elif not state['collision_budget']['conversion_ready']:
                 raise ValueError('Forge World needs an offline large-collision BSP rebuild/partition before retail conversion; see collision_budget in report. No engine limits may be raised.')
         # Awash (2026-12-01, 37 H2A Forge pieces): Sky Bridge's 16 MiB staging allowance (allocator space, not an engine limit)
-        metadata_reserve = 0x1000000 if args.source.name in ('s3d_sky_bridgenew.map', 'awash.map') else (0xc00000 if args.slot != 'lockout' else 0x800000)
+        metadata_reserve = 0x1000000 if args.source.name in ('s3d_sky_bridgenew.map', 'awash.map', 'impact.map') else (0xc00000 if args.slot != 'lockout' else 0x800000)
         if args.mythic_only_audio and args.slot == 'lockout':
             # Complete native Forge dependency graphs exceed the old 8 MiB
             # staging reservation. This is allocator space below stock tags,
@@ -327,10 +339,13 @@ def main():
             # objects, prices, limits and budget (scenario_forge.stage_forge -> forge_world.stage_stock_palette)
             importer.stock_forge_palette = True
             importer.forge_budget_extra = args.forge_budget_extra
+            importer.forge_limits = {v.split('=', 1)[0]: int(v.split('=', 1)[1]) for v in args.forge_limit}
             if args.forge_extra_weapon:
                 importer.forge_extra_weapons = [(v.split('=', 1)[0], *v.split('=', 1)[1].split('|')) for v in args.forge_extra_weapon]
             if args.forge_extra_scenery:
                 importer.forge_extra_scenery = [(v.split('=', 1)[0], *v.split('=', 1)[1].split('|')) for v in args.forge_extra_scenery]
+            if args.forge_extra_teleporter:
+                importer.forge_extra_teleporters = [(v.split('=', 1)[0], *v.split('=', 1)[1].split('|')) for v in args.forge_extra_teleporter]
         importer.stock_h3_draft = args.stock_h3_draft
         if args.haven_draft or args.stock_h3_draft:
             # Preserve authored 2D mip dimensions using the existing encoder's
@@ -368,6 +383,8 @@ def main():
         if args.slot == 'sandbox':
             from forge_world import configure
             state['asset_policy'] = configure(importer)
+        if args.always_loaded_bsps:
+            importer.always_loaded_bsps = True
         if args.slot == 'chillout':
             importer.materials.prisoner_materials = True
             importer.omitted_assets = {('eqip', r'custom\powerups\health_pack\tripmine_permanent')}
@@ -422,6 +439,9 @@ def main():
             state['resource_indices'] = compact_resource_indices(importer)
         importer.finalize()
         if args.slot == 'sandbox':
+            from forge_world import finalize_residency
+            state['multi_bsp_residency'] = finalize_residency(importer, expected=2)
+        elif args.always_loaded_bsps:
             from forge_world import finalize_residency
             state['multi_bsp_residency'] = finalize_residency(importer)
         state.update(tags=importer.added, materials=importer.materials.report, sounds=importer.sounds.report,

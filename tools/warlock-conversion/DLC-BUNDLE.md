@@ -1,6 +1,6 @@
 # Five-map DLC test bundle
 
-Naming update (2026-10-22): Forge Island is now **Force Cove**. The payload
+Naming update (2026-10-22): Forge Island is now **Forge Cove**. The payload
 builder emits the new title in all twelve locales. Internal `forge_island`,
 map ID 1731 and previews are unchanged. Existing packaged/installed artifacts
 below retain the old title until the next package build.

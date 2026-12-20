@@ -70,19 +70,22 @@ def stage_stock_palette(i):
     # map and no stock row is changed.
     jobs = [(e, 'Map Variant Weapon Palette', 'weap') for e in (getattr(i, 'forge_extra_weapons', None) or [])]
     jobs += [(e, 'Map Variant Scenery Palette', 'bloc') for e in (getattr(i, 'forge_extra_scenery', None) or [])]
+    # Halo 1 bundle, 2026-12-18: the object may be scenery (the CE wall teleporter of the Chiron and Boarding Action ports);
+    # its row is cloned from the stock crate teleporter LIKE
+    jobs += [(e, 'Map Variant Teleporter Palette', ('scen', 'bloc')) for e in (getattr(i, 'forge_extra_teleporters', None) or [])]
     if jobs:
         import struct
         from forge_scenery_labels import stage_label_text
         labels = {}; report = []
         def find(group, tag_name):
             for k, t in c.tags.items():
-                if t['group'] == group and c.name(k) == tag_name: return (t['salt'] << 16) | k
-            raise ValueError('Forge extra object is not in the basis map: ' + group + ' ' + tag_name)
+                if t['group'] in (group if isinstance(group, tuple) else (group,)) and c.name(k) == tag_name: return (t['salt'] << 16) | k
+            raise ValueError('Forge extra object is not in the basis map: ' + str(group) + ' ' + tag_name)
         for (tag_name, like, key, label), name, group in jobs:
             stride = int(field(ds, name).get('elementSize'), 0)
             if stride != 48: raise ValueError('unexpected Forge palette row size %d for %s' % (stride, name))
             count, payload = arrays[name]; payload = bytearray(payload)
-            datum, like_datum = find(group, tag_name), find(group, like)
+            datum, like_datum = find(group, tag_name), find(group[-1] if isinstance(group, tuple) else group, like)
             rows = [payload[o:o+48] for o in range(0, len(payload), 48) if struct.unpack_from('>I', payload, o+12)[0] == like_datum]
             if not rows: raise ValueError('Forge extra object: no stock row for ' + like)
             row = bytearray(rows[0]); sid = i.target_strings.id_for_text(key)
@@ -92,6 +95,25 @@ def stage_stock_palette(i):
             report.append(dict(category=name, object=tag_name, row_cloned_from=like, label_key=key, label=label, datum=hex(datum)))
         stage_label_text(i.registry, labels)
         i.forge_extra_report = report
+    # Halo 1 bundle prototype (2026-12-18): raise named rows' limits (--forge-limit LEAF=N); prices and flags unchanged
+    limits = getattr(i, 'forge_limits', None) or {}
+    if limits:
+        import struct
+        raised = []
+        for name, (count, payload) in list(arrays.items()):
+            payload = bytearray(payload)
+            for o in range(0, len(payload), 48):
+                datum = struct.unpack_from('>I', payload, o+12)[0]
+                if datum == 0xFFFFFFFF: continue
+                leaf = (c.name(datum & 65535) or '').split('\\')[-1]
+                if leaf in limits:
+                    old_limit = struct.unpack_from('>i', payload, o+20)[0]
+                    if limits[leaf] > old_limit:
+                        struct.pack_into('>i', payload, o+20, limits[leaf]); raised.append((leaf, old_limit, limits[leaf]))
+            arrays[name] = (count, bytes(payload))
+        missing = set(limits) - {r[0] for r in raised}
+        print('forge limits raised:', raised, 'unchanged:', sorted(missing), flush=True)
+        i.forge_limit_report = raised
     stage(b,{'arrays':arrays,'unresolved':[]},ds)
     # Preserve actual native Forge budget, rather than the MCC expanded budget.
     for f in ds:
@@ -105,25 +127,31 @@ def stage_stock_palette(i):
     return {name:count for name,(count,_) in arrays.items()}
 
 
-def finalize_residency(i):
-    """Publish two always-active BSP manifests after resource-ID compaction.
+def finalize_residency(i, expected=None):
+    """Publish one always-active BSP manifest per converted BSP after resource-ID compaction.
 
-    Both BSPs share the same conservative union of resident resources. Bitsets
+    Every BSP shares the same conservative union of resident resources. Bitsets
     reference the same resources; payloads are not copied or imported twice.
     No streaming-zone transitions are supported by this restricted profile.
+    Forge World: two BSPs over Sandbox (expected=2). The four-cube prototype
+    (2026-12-18, --always-loaded-bsps): any count over a one-BSP basis.
     """
     r,b,c = i.registry,i.builder,i.registry.cache
-    if len(i.converted_bsps)!=2:
-        raise ValueError('Expected both Forge World BSPs')
+    n=len(i.converted_bsps)
+    if expected is not None and n!=expected:
+        raise ValueError('Expected %d BSPs, converted %d' % (expected, n))
+    if not 1<=n<=32:
+        raise ValueError('Always-loaded BSP count outside 1..32: %d' % n)
+    mask=(1<<n)-1
     schema=ET.parse(i.reference/'plugins/zone.xml').getroot()
     for name in ('Static BSP Zone Manifests','Dynamic BSP Zone Manifests'):
         f=field(schema,name);at=r.address(r.zone+int(f.get('offset'),0))
         count,pointer=struct.unpack('>II',b.read(at,8))
-        if count!=1:raise ValueError('Expected one original Sandbox manifest')
+        if count!=1:raise ValueError('Expected one original basis manifest')
         payload=b.read(pointer,120)
-        b.put(at,'III',2,b.alloc(payload*2),0)
+        b.put(at,'III',n,b.alloc(payload*n),0)
     f=field(schema,'Zone Set Zone Usage');at=r.address(r.zone+int(f.get('offset'),0))
     count,pointer=struct.unpack('>II',b.read(at,8))
-    if count!=1:raise ValueError('Expected one Sandbox zone')
-    b.put(pointer+8,'II',3,3)
-    return {'bsp_count':2,'active_mask':3,'policy':'Shared conservative residency union; no resource payload duplication'}
+    if count!=1:raise ValueError('Expected one basis zone')
+    b.put(pointer+8,'II',mask,mask)
+    return {'bsp_count':n,'active_mask':mask,'policy':'Shared conservative residency union; no resource payload duplication'}

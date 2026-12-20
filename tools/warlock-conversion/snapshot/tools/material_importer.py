@@ -71,7 +71,10 @@ class MaterialImporter:
         options.pop('resize_blend', None)
         options['preserve_authored_mips'] = True
         options['max_dimension'] = max(info['width'], info['height'])
-        encoded = encode_bitmap_base(source, tag, index=index, **options)
+        try:
+            encoded = encode_bitmap_base(source, tag, index=index, **options)
+        except Exception as e:   # name the bitmap in the error (h1bundle 2026-12-18: an empty pixel resource)
+            raise RuntimeError('encoding bitmap %r index %d failed: %s' % (getattr(self.source, 'name', lambda t: t)(tag) if hasattr(self, 'source') else tag, index, e)) from e
         self.remember_bitmap_encoding(source, tag, index, encoded,
             transforms=[name for name in ('zero_blue', 'opaque_alpha') if options.get(name)])
         return encoded
@@ -548,7 +551,17 @@ class MaterialImporter:
             if len(variants) == 13 and not any(variants[10:]) and suffix in exact:
                 sky_template = source_template.rsplit('\\', 1)[0] + '\\' + suffix
                 prisoner_template = True
-        if getattr(self, 'resuscitation_sky', False) and '\\sky\\shaders\\' in key[1]:
+        # Impacted (tools\impact-port, 2026-12-04): its sky shaders are kit-authored with stock H3 option sets, so they
+        # take the stock-materials exact-template path below, which keeps their own constants and animated functions
+        # (vein scrolling, glass flashes). On this route the donor sky shader's own functions stayed in the post: Last
+        # Resort's animated orange colour and 3..15 intensity overrode the vein ring's cyan.
+        # Turf and Headlong (Halo 2 ports, 2026-12-04) have the same kit-authored skies: on the donor route Turf's dome
+        # and clouds ignored their own colour and intensity and rendered a clipped pale cyan. Beaver Creek (2026-12-19)
+        # has Halo 2's own sky the same way.
+        impact_kit_sky = getattr(self, 'stock_materials', False) and key[1].startswith(
+            ('levels\\test\\impact\\sky\\shaders\\', 'levels\\test\\turf\\sky\\shaders\\',
+             'levels\\test\\headlong\\sky\\shaders\\', 'levels\\test\\beavercreek\\sky\\shaders\\'))
+        if getattr(self, 'resuscitation_sky', False) and '\\sky\\shaders\\' in key[1] and not impact_kit_sky:
             source_template = s.name(s.u(source_post + 12) & 65535)
             variants = [int(v) for v in source_template.rsplit('\\', 1)[-1].split('_')[1:]]
             if len(variants) != 13 or any(variants[10:]):

@@ -4,7 +4,7 @@ remaining local resource pages (the warlock pipeline's own compact_basis step, r
 For maps built inside a full copy of a stock map (tools/ho2h3): the stock map's own tags and pages stay in the file
 although the new scenario never reaches them (Reflection carried ~49 MB of Guardian's). Original files are never
 edited; the output is a new file, checked against the original Xbox 360 budget.
-Usage: compact_native.py <map> <output> [--xex default.xex] [--report out.json]
+Usage: compact_native.py <map> <output> [--xex default.xex] [--report out.json] [--keep-tags]
 """
 import argparse, hashlib, json, sys
 from pathlib import Path
@@ -22,6 +22,7 @@ def main():
     p.add_argument('map', type=Path); p.add_argument('output', type=Path)
     p.add_argument('--xex', type=Path, default=Path('C:/Programming/GitHub/OpenH3M/.local/xenia-canary/game-local/default.xex'))
     p.add_argument('--report', type=Path)
+    p.add_argument('--keep-tags', action='store_true', help='keep every tag; only repack resource data (maps whose tag walk fails)')
     a = p.parse_args()
     if a.output.exists():
         raise SystemExit('output exists')
@@ -30,7 +31,7 @@ def main():
     registry = CacheRegistry(builder, salt)
     importer = SimpleNamespace(registry=registry, builder=builder,
                                reference=Path(__file__).resolve().parents[1] / 'reference')
-    report = compact_basis(importer)
+    report = compact_basis(importer, retire_tags=not a.keep_tags)
 
     def keep_simulation_order():
         # The finished map's simulation table is already in the game's search order (ho2h3 SimTable.cs: signed

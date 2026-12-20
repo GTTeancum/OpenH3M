@@ -22,6 +22,13 @@ Atlas texels around each island are filled from the nearest covered texel (3 tex
 old bake in. Units: the atlas is decoded without its per-map scale (it cancels: each texel is only multiplied), and
 the gain is given in the absolute (per-vertex) units, divided by the SH scale for the atlas.
 
+Halo 2's light directions (Turf, user 2026-12-20: walls "low rez in shadow"): Halo 2 lights its bump maps with a
+per-vertex incident direction stored with the lightmap, in shade as well as sun. The kit bake's directions in shade are
+near ambient, so bumps went flat there and walls looked soft. When the npz carries `dir` (h2_lightmap_extract.py), each
+texel/vertex with a Halo 2 direction takes it instead: c0 plus a linear term K*|d| along d (K = H2_DIR_K; |d| is Halo
+2's directionality, 0.4..1), d leaned toward the face normal until n.d >= H2_DIR_MIN_DOT (no dark faces / BC3 specks),
+then scaled to the target at the face normal. The highlight intensity keeps the kit bake's (scaled as before).
+
 Geometry gathering follows powerhouse_room_lighting.py (same Lbsp/sbsp offsets)."""
 import struct
 import numpy as np
@@ -77,7 +84,8 @@ def _triangles(cache, source, mesh):
 def gather(cache, bsp, lighting, source):
     """Atlas triangles [(xyz, uv, triangles, owner)] and per-vertex meshes {vertex buffer: (xyz, triangles, owners)}."""
     collision = Resource(cache, cache.u(bsp+0x38c))
-    definitions = collision.fix[collision.root+28] & 0x1fffffff
+    # a level with no instanced geometry (Halo 1 levels, h1bundle 2026-12-18) has no instance-definition pointer
+    definitions = collision.fix[collision.root+28] & 0x1fffffff if collision.root+28 in collision.fix else None
     meshes = cache.block(bsp+0x2f4, 76)
     compressions = cache.block(bsp+0x300, 44)
     pervertex = cache.block(lighting+0x100, 16)
@@ -142,6 +150,9 @@ def gather(cache, bsp, lighting, source):
 
 LUM = np.array([.2126, .7152, .0722])
 GAMMA = 2.2
+H2_DIR_K = 0.8          # linear SH strength for a fully directional Halo 2 texel (0.866 = irradiance zero opposite it)
+H2_DIR_MIN_DOT = 0.3    # Halo 2 direction leaned toward the face normal to at least this
+CHROMA_SIGMA = 3.0   # flat (Halo 1) lighting: colour smoothing radius in atlas texels (port_atlas)
 
 
 class H2Lighting:
@@ -151,6 +162,8 @@ class H2Lighting:
         from scipy.spatial import cKDTree
         d = np.load(path)
         self.P, self.UV, self.PG, self.COL = d['pos'], d['uv'], d['page'], d['col']
+        self.DIR = d['dir'] if 'dir' in d.files else None
+        self.last_dir = None   # Halo 2 light direction at the points of the last sample() (None without `dir`)
         self.pages = {int(k[6:]): d[k] for k in d.files if k.startswith('pages_')}
         fn = np.cross(self.P[:, 1]-self.P[:, 0], self.P[:, 2]-self.P[:, 0])
         area = np.linalg.norm(fn, axis=1)/2
@@ -173,11 +186,31 @@ class H2Lighting:
 
     def sample(self, p, n, min_dot=.9):
         """Halo 2 page colour (0..1, as stored) at world points p with normals n; found = a facing triangle was near."""
-        d, j = self.tree.query(p, k=16)
+        if len(p) > 250000:   # in parts: the per-candidate arrays below are 16 per point
+            parts, dirs = [], []
+            for k in range(0, len(p), 250000):
+                parts.append(self.sample(p[k:k+250000], n[k:k+250000], min_dot)); dirs.append(self.last_dir)
+            self.last_dir = None if self.DIR is None else np.concatenate(dirs)
+            return np.concatenate([a for a, _ in parts]), np.concatenate([b for _, b in parts])
+        # only candidates within 0.5 units can count (found below), so the search stops there: same result, and far
+        # faster where texels have no lighting triangle near (h1bundle 2026-12-18: several sections, 11.7M sample points)
+        d, j = self.tree.query(p, k=16, distance_upper_bound=.5)
+        j = np.minimum(j, len(self.ids)-1)
         cand = self.ids[j]
         dots = np.einsum('ij,ikj->ik', n, self.FN[cand])
         dd = np.where(dots > min_dot, d, np.inf)
-        best = dd.argmin(1); found = np.isfinite(dd.min(1)) & (dd.min(1) < .5)
+        # Prefer a candidate triangle the point lies on (inside its edges, near its plane): the nearest sample point can
+        # belong to a small neighbour, whose clipped barycentric colour then repeats its edge texel in steps (Prisoner's
+        # walls, h1bundle 2026-12-18). Otherwise the nearest facing candidate, as before.
+        A, B, C = self.P[cand, 0], self.P[cand, 1], self.P[cand, 2]
+        v0, v1, v2 = B-A, C-A, p[:, None, :]-A
+        d00 = (v0*v0).sum(2); d01 = (v0*v1).sum(2); d11 = (v1*v1).sum(2); d20 = (v2*v0).sum(2); d21 = (v2*v1).sum(2)
+        den = np.where(np.abs(d00*d11-d01*d01) > 1e-18, d00*d11-d01*d01, 1e-18)
+        bv = (d11*d20-d01*d21)/den; bw = (d00*d21-d01*d20)/den
+        plane = np.abs((v2*self.FN[cand]).sum(2))
+        inside = (bv >= -1e-4) & (bw >= -1e-4) & (bv+bw <= 1+1e-4) & (plane < .5) & np.isfinite(dd)
+        di = np.where(inside, plane, np.inf)
+        best = np.where(inside.any(1), di.argmin(1), dd.argmin(1)); found = np.isfinite(dd.min(1)) & (dd.min(1) < .5)
         tri = cand[np.arange(len(cand)), best]
         A, B, C = self.P[tri, 0], self.P[tri, 1], self.P[tri, 2]
         v0, v1, v2 = B-A, C-A, p-A
@@ -186,6 +219,7 @@ class H2Lighting:
         bv = (d11*d20-d01*d21)/den; bw = (d00*d21-d01*d20)/den
         bar = np.clip(np.stack([1-bv-bw, bv, bw], 1), 0, None); bar /= bar.sum(1, keepdims=True)
         out = np.zeros((len(p), 3))
+        self.last_dir = None if self.DIR is None else (bar[:, :, None]*self.DIR[tri]).sum(1)
         pg = self.PG[tri]
         pv = pg < 0
         out[pv] = (bar[pv, :, None]*self.COL[tri[pv]]).sum(1)
@@ -204,9 +238,28 @@ def irradiance(coef, n):
     return .886227*coef[:, 0]+1.023328*(-coef[:, 1]*n[:, 1:2]+coef[:, 2]*n[:, 2:3]-coef[:, 3]*n[:, 0:1])
 
 
-def relight(coef, intensity, n, target, force=None):
+def h2_directional(n, d, target):
+    """SH c0..c3 (N,4,3) along Halo 2 light directions d (N,3, length = directionality), irradiance target at n."""
+    L = np.linalg.norm(d, axis=1); u = d/np.maximum(L, 1e-9)[:, None]
+    c = (u*n).sum(1)
+    w = u-c[:, None]*n; wl = np.linalg.norm(w, axis=1)
+    lean = c < H2_DIR_MIN_DOT
+    wt = np.where(wl[:, None] > 1e-6, w/np.maximum(wl, 1e-9)[:, None], 0)
+    u[lean] = H2_DIR_MIN_DOT*n[lean]+np.sqrt(1-H2_DIR_MIN_DOT**2)*wt[lean]
+    u[lean & (wl < 1e-6)] = n[lean & (wl < 1e-6)]
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    K = H2_DIR_K*np.clip(L, 0, 1)
+    E1 = .886227+1.023328*K*(u*n).sum(1)
+    sc = target/E1[:, None]
+    out = np.empty((len(n), 4, 3))
+    out[:, 0] = sc
+    out[:, 1] = -(K*u[:, 1])[:, None]*sc; out[:, 2] = (K*u[:, 2])[:, None]*sc; out[:, 3] = -(K*u[:, 0])[:, None]*sc
+    return out
+
+
+def relight(coef, intensity, n, target, force=None, dirs=None):
     """coef (N,4,3) SH c0..c3, intensity (N,3), normals (N,3), target irradiance (N,3) -> new coef, intensity, fallback
-    mask. force: texels that take the direction-free form regardless."""
+    mask. force: texels that take the direction-free form regardless. dirs: Halo 2 light directions (N,3) or None."""
     E = irradiance(coef, n)
     ok = (E > .02*target).all(1) & (target > 0).all(1)
     if force is not None:
@@ -219,6 +272,12 @@ def relight(coef, intensity, n, target, force=None):
     out[fb, 0] = c0
     out[fb, 1] = -.5*c0*n[fb, 1:2]; out[fb, 2] = .5*c0*n[fb, 2:3]; out[fb, 3] = -.5*c0*n[fb, 0:1]
     inten[fb] = 0
+    if dirs is not None:
+        h = (np.linalg.norm(dirs, axis=1) > .1) & (target > 0).all(1)
+        if force is not None:
+            h &= ~force
+        out[h] = h2_directional(n[h], dirs[h], target[h])
+        fb = fb & ~h
     return out, inten, fb
 
 
@@ -283,24 +342,37 @@ def raster(atlas, w, h):
     return pos, nrm, cov
 
 
-def port_atlas(sh_raw, int_raw, w, h, atlas, h2, gain_atlas):
+def port_atlas(sh_raw, int_raw, w, h, atlas, h2, gain_atlas, flat=False):
     """New SH (8 slices) and intensity (2 slices) BC3 pixel data; report dict."""
     from scipy.ndimage import distance_transform_edt
     coef = _decode_pairs(sh_raw, w, h, 8); inten = _decode_pairs(int_raw, w, h, 2)[0]
     pos, nrm, cov = raster(atlas, w, h)
     colour, found = h2.sample(pos[cov], nrm[cov])
+    hdir = None if h2.last_dir is None else h2.last_dir[found]
     sel = np.zeros_like(cov); sel[cov] = found
     target = gain_atlas*colour[found]**GAMMA
+    if flat:
+        # Halo 1's lightmap pages hold 5:6:5 colour, so in dark places each channel has only a few levels and the colour
+        # comes out as pink/blue/purple blotches once brightened (Prisoner, user 2026-12-19: "dark areas have a sort of
+        # low resolution look in the shadows"). Each texel keeps its own brightness exactly; its colour becomes the
+        # brightness-weighted colour of its neighbourhood (Gaussian, CHROMA_SIGMA atlas texels, about one Halo 1 texel).
+        from scipy.ndimage import gaussian_filter
+        img = np.zeros((h, w, 3)); img[sel] = target
+        lum = target@LUM; limg = np.zeros((h, w)); limg[sel] = lum
+        num = np.stack([gaussian_filter(img[..., k], CHROMA_SIGMA) for k in range(3)], -1)[sel]
+        den = gaussian_filter(limg, CHROMA_SIGMA)[sel]
+        ok = (den > 1e-12) & (lum > 0)
+        target[ok] = num[ok]/den[ok, None]*lum[ok, None]
     c = np.stack([x[sel] for x in coef], 1)
     dist, (iy, ix) = distance_transform_edt(~sel, return_indices=True)
     fill = (~sel) & (dist <= 3)
     ys, xs = np.nonzero(sel)
-    force = np.zeros(len(ys), bool)
+    force = np.full(len(ys), bool(flat))   # flat: every texel direction-free (--h2-lightmap-flat, Halo 1 lighting)
     # BC3 keeps each coefficient to a few percent, but where the directional terms nearly cancel the ambient one
     # (faces turned from the kit bake's light) that error becomes a black or coloured speck. Texels whose encoded
     # irradiance strays more than 1.6x from the target, and the rest of their 4x4 block, are re-done direction-free.
     for attempt in range(4):
-        newc, newi, fb = relight(c, inten[sel], nrm[sel], target, force)
+        newc, newi, fb = relight(c, inten[sel], nrm[sel], target, force, hdir)
         out_c = [x.copy() for x in coef]; out_i = inten.copy()
         for k in range(4):
             out_c[k][sel] = newc[:, k]; out_c[k][fill] = out_c[k][iy[fill], ix[fill]]
@@ -342,12 +414,15 @@ def port_vertices(raw, control, fixes, vertex, h2, gain):
             np.add.at(vn, tris[:, k], fn)
         vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-12)[:, None]
         colour, found = h2.sample(xyz, vn, .5)
+        vdir = h2.last_dir
         if not found.all():
             c2, f2 = h2.sample(xyz, vn, -1.)
+            if vdir is not None:
+                vdir[~found] = h2.last_dir[~found]
             colour[~found] = c2[~found]; found |= f2
         missing += int((~found).sum())
         target = gain*colour**GAMMA
-        newc, newi, fb = relight(col[:, 1:], col[:, 0], vn, target)
+        newc, newi, fb = relight(col[:, 1:], col[:, 0], vn, target, dirs=vdir)
         keep = ~found
         newc[keep] = col[keep, 1:]; newi[keep] = col[keep, 0]
         allc = np.concatenate([newi[:, None], newc], 1).astype(np.float32)
@@ -386,7 +461,7 @@ def atlas_textures(cache, lighting, bitmaps):
         raise ValueError('SH and intensity arrays differ in size')
     scale = cache.unpack('f', lighting+8)[0]
     atlas = cache.h2_lightmap_geometry[lighting]
-    nsh, nit, report = port_atlas(sh, it, w, h, atlas, cache.h2_lightmap, cache.h2_lightmap_gain/scale)
+    nsh, nit, report = port_atlas(sh, it, w, h, atlas, cache.h2_lightmap, cache.h2_lightmap_gain/scale, getattr(cache, 'h2_lightmap_flat', False))
     report['sh_scale'] = scale
     result = ({sh_tag: encode_lightmap_pixels(nsh, w, h, 8, curve), in_tag: encode_lightmap_pixels(nit, w, h, 2, curve2)}, report)
     done[lighting] = result

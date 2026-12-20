@@ -37,7 +37,7 @@ def main():
         profile = header[0x371:0x379].hex().upper()
         if header[:4] != b'CON ' or profile != entry['profile_id']:
             raise ValueError('Saved-content profile mismatch')
-        map_name = {'Forge Gulch':'forge_gulch', 'Force Cove':'forge_island'}[entry['home']]
+        map_name = {'Forge Gulch':'forge_gulch', 'Forge Cove':'forge_island', 'Force Cove':'forge_island'}[entry['home']]
         if map_name not in checked_maps:
             maps = list((root/'0000000000000000/4D5307E6/00000002').rglob(map_name+'.map'))
             if len(maps) != 1:

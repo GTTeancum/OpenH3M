@@ -1722,3 +1722,22 @@ Shaders
 Testing
 - Benchmark placement holds the camera; scripted stick input only takes effect after the benchmark completes
   (`tools/penance-port/shots.sh`). Some areas are kill zones: a player placed at the edge of Penance's pool dies.
+
+## Making room on a Forge base map for more pieces (2026-12-12)
+
+User decision 2026-12-12 (Forge Gulch and Forge Cove, "Yes, both maps"): when added Forge pieces would push a base map
+over the 157,286,400-byte console limit, halve the largest textures that no Forge piece or object model uses (ground,
+cliffs, plants and other terrain-only bitmaps) rather than leave pieces out of a layout. Piece textures stay at full
+size. Tools: `snapshot\tools\halve_textures.py` (drops the top mip in place), `snapshot\tools\add_stock_tags.py` (copies
+stock tags a piece needs, such as a material prototype, into a finished map), stage_forge_layout_assets.py
+`--tag-names` (uses those copied tags). Counts, texture lists and checks: FORGE-VARIANTS.md "Room for every piece".
+
+## Saved-layout piece angles: exact ties (2026-12-18)
+
+A Reach Forge piece's tilt is stored as two grid coordinates on a cube face, and its turn is measured from a reference
+axis picked by whichever of the two tilt components is larger. When the two are mirror images (same size, opposite
+signs) the game counts the positive one as larger. `snapshot\tools\forge_variant_pose.py` (reach_axes) now decodes a
+hair above each grid step's midpoint so these ties settle the same way. Before this, Think Twice's tilted ramp brace and
+the flat brace beside it (Reach slots 356, 357) came out a quarter turn off from their three mirrored copies, which
+looked like a missing ramp. Re-decoding Think Twice, Cyanic, Chateau and Relay moved only those two pieces; any other
+change was under a tenth of a degree.

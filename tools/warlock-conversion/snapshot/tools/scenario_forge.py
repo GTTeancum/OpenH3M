@@ -55,7 +55,8 @@ def stage_forge(importer):
         # Awash (2026-12-02): converted H2A and Halo 4 Forge Island pieces carry their source games' authored English names
         # in the scenario's custom object name strings (tools\awash-port\forge_names.py); published like Battle Canyon's
         if (getattr(importer,'battle_canyon_rebuilt',False) or
-                scenario_name in (r'levels\multi\resuscitation\resuscitation', r'levels\test\awash\awash')):
+                scenario_name in (r'levels\multi\resuscitation\resuscitation', r'levels\test\awash\awash',
+                                  r'levels\test\impact\impact')):   # Impact (2026-12-04): Halo 4 pieces, tools\impact-port
             from forge_scenery_labels import native_label_ids
             native_labels=native_label_ids(importer.registry.cache)
         for category in ('Vehicle', 'Weapon', 'Equipment', 'Scenery', 'Teleporter', 'Goal', 'Spawner'):

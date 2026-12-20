@@ -13,7 +13,7 @@ MAPS = [('lockout', 'warlock', 'Warlock', 1520),
         ('zanzibar', 'resuscitation', 'Resuscitation', 1030),
         ('chillout', 'prisoner', 'Prisoner', 1600),
         ('sandbox', 'forge_gulch', 'Forge Gulch', 1730)]
-ADDITIONAL_MAPS = [('sandbox', 'forge_island', 'Force Cove', 1731),
+ADDITIONAL_MAPS = [('sandbox', 'forge_island', 'Forge Cove', 1731),
                    ('chillout', 'chiron', 'Chiron TL-34', 1732),
                    ('zanzibar', 'rodentia', 'Rodentia', 1734),
                    ('zanzibar', 'boarding_action', 'Boarding Action', 1735),
@@ -35,12 +35,23 @@ ADDITIONAL_MAPS = [('sandbox', 'forge_island', 'Force Cove', 1731),
                    # 2026-11-28, tools\ho2h3\CollSwap.cs); the kit-only rebuild (tools\reflection-rebuild) used zanzibar
                    ('guardian', 'reflection', 'Reflection', 1756),
                    ('isolation', 'sword_base', 'Sword Base', 1757),
-                   ('sandbox', 'void', 'Void', 1755),
+                   # Void, renamed Installation 08 (user 2026-12-04) with the Halo campaign's warthog-run sky; same internal
+                   # name and map ID, so Void's saved Forge layouts still attach
+                   ('sandbox', 'void', 'Installation 08', 1755),
                    # Penance (Reach cex_damnation): ho2h3 conversion (riverworld basis) with the H3EK-built collision
                    # from the HREK source swapped in, cave-rock collision simplified (user 2026-11-28); tools\penance-port
                    ('riverworld', 'penance', 'Penance', 1761),
                    # Awash (Halo 2 Anniversary Forge map, H2AMPEK -> H3EK), prototype 2026-12-01; tools\awash-port\README.md
-                   ('zanzibar', 'awash', 'Awash', 1762)]
+                   ('zanzibar', 'awash', 'Awash', 1762),
+                   # Turf: straight Halo 2 port (H2EK -> H3EK) as Headlong, 2026-12-03; tools\turf-port\README.md
+                   ('zanzibar', 'turf', 'Turf', 1763),
+                   # Impacted (from Halo 4's Impact; not a 1:1 port, so renamed, user 2026-12-04): Halo 4 Forge map's scenery on a Forge canvas (H4EK -> H3EK), Void's sky, 2026-12-04; tools\impact-port
+                   ('zanzibar', 'impact', 'Impacted', 1764),
+                   # Quad Cube: four-cube prototype for sealed maps in one void (user 2026-12-18); test only, tools\quadcube
+                   ('zanzibar', 'quadcube', 'Quad Cube Test', 1765),
+                   # Halo 1 bundle: Boarding Action, Prisoner, Chiron TL-34 as layouts of one map (literal Halo 1 ports,
+                   # user 2026-12-18); test only, tools\h1-port
+                   ('zanzibar', 'h1bundle', 'Halo CE Bundle Test', 1766)]
 
 
 # Map IDs already used by custom packages built outside this list (user's installed set, 2026-11-26): Reactor 1752,
