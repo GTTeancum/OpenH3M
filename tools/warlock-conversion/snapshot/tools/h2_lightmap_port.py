@@ -358,7 +358,7 @@ def raster(atlas, w, h):
     return pos, nrm, cov
 
 
-def port_atlas(sh_raw, int_raw, w, h, atlas, h2, gain_atlas, flat=False):
+def port_atlas(sh_raw, int_raw, w, h, atlas, h2, gain_atlas, flat=False, chroma=False):
     """New SH (8 slices) and intensity (2 slices) BC3 pixel data; report dict."""
     from scipy.ndimage import distance_transform_edt
     coef = _decode_pairs(sh_raw, w, h, 8); inten = _decode_pairs(int_raw, w, h, 2)[0]
@@ -367,7 +367,8 @@ def port_atlas(sh_raw, int_raw, w, h, atlas, h2, gain_atlas, flat=False):
     hdir = None if h2.last_dir is None else h2.last_dir[found]
     sel = np.zeros_like(cov); sel[cov] = found
     target = gain_atlas*colour[found]**GAMMA
-    if flat:
+    if flat or chroma:
+        # chroma alone (Turf, 2026-12-21): Halo 2's palettised pages give the same blotches in shadow.
         # Halo 1's lightmap pages hold 5:6:5 colour, so in dark places each channel has only a few levels and the colour
         # comes out as pink/blue/purple blotches once brightened (Prisoner, user 2026-12-19: "dark areas have a sort of
         # low resolution look in the shadows"). Each texel keeps its own brightness exactly; its colour becomes the
@@ -482,7 +483,8 @@ def atlas_textures(cache, lighting, bitmaps):
         # A section baked with no light at all: the kit writes scale 1e-4, every carried value clipped and the room came out
         # black (h1bundle's starting box, 2026-12-22). 2 x gain holds full page brightness; lightmap_importer writes it.
         scale = 2*cache.h2_lightmap_gain
-    nsh, nit, report = port_atlas(sh, it, w, h, atlas, cache.h2_lightmap, cache.h2_lightmap_gain/scale, getattr(cache, 'h2_lightmap_flat', False))
+    nsh, nit, report = port_atlas(sh, it, w, h, atlas, cache.h2_lightmap, cache.h2_lightmap_gain/scale, getattr(cache, 'h2_lightmap_flat', False),
+                                  getattr(cache, 'h2_lightmap_chroma', False))
     report['sh_scale'] = cache.h2_lightmap_scale[lighting] = scale
     result = ({sh_tag: encode_lightmap_pixels(nsh, w, h, 8, curve), in_tag: encode_lightmap_pixels(nit, w, h, 2, curve2)}, report)
     done[lighting] = result

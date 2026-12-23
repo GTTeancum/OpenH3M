@@ -1,0 +1,83 @@
+--- a/src/graphics/d3d12/render_target_cache.cpp
++++ b/src/graphics/d3d12/render_target_cache.cpp
+@@ -167,6 +167,26 @@
+          TransferRootSignatureIndex::kDepthStencilAndHostDepth},
+ };
+ 
++// OpenH3M: k_8_8_8_8_GAMMA is kept as linear in R16G16B16A16_UNORM, and the
++// conversion back to 8-bit PWL gamma truncates, as on the console. Storing a
++// shade that came from 8 bits in UNORM16 may round it slightly below its exact
++// value, and truncating that loses one gamma step on every raw -> linear -> raw
++// round trip: dark shades sank until they piled up on every 16th step, which
++// showed as blotchy near-black surfaces. Add one UNORM16 step (twice the largest
++// storage error, 1/64 of the smallest gamma step) before truncating, so that all
++// 256 shades survive any number of round trips.
++static void HostUnorm16LinearToPWLGamma(dxbc::Assembler& a, uint32_t target_temp,
++                                        uint32_t target_temp_component, uint32_t source_temp,
++                                        uint32_t source_temp_component, uint32_t temp1,
++                                        uint32_t temp1_component, uint32_t temp2,
++                                        uint32_t temp2_component) {
++  a.OpAdd(dxbc::Dest::R(source_temp, UINT32_C(1) << source_temp_component),
++          dxbc::Src::R(source_temp).Select(source_temp_component), dxbc::Src::LF(1.0f / 65535.0f));
++  DxbcShaderTranslator::PreSaturatedLinearToPWLGamma(
++      a, target_temp, target_temp_component, source_temp, source_temp_component, temp1,
++      temp1_component, temp2, temp2_component);
++}
++
+ D3D12RenderTargetCache::~D3D12RenderTargetCache() {
+   Shutdown(true);
+ }
+@@ -3080,7 +3100,7 @@
+           // R16G16B16A16_UNORM.
+           for (uint32_t i = 0; i < 2; ++i) {
+             for (uint32_t j = 0; j < 3; ++j) {
+-              DxbcShaderTranslator::PreSaturatedLinearToPWLGamma(a, i, j, i, j, 2, 0, 2, 1);
++              HostUnorm16LinearToPWLGamma(a, i, j, i, j, 2, 0, 2, 1);
+             }
+           }
+         }
+@@ -3219,7 +3239,7 @@
+         case xenos::ColorRenderTargetFormat::k_8_8_8_8_GAMMA: {
+           if (dest_is_stencil_bit) {
+             if (source_color_format == xenos::ColorRenderTargetFormat::k_8_8_8_8_GAMMA) {
+-              DxbcShaderTranslator::PreSaturatedLinearToPWLGamma(a, 1, 0, 1, 0, 2, 0, 2, 1);
++              HostUnorm16LinearToPWLGamma(a, 1, 0, 1, 0, 2, 0, 2, 1);
+             }
+             a.OpMAd(dxbc::Dest::R(1, 0b0001), dxbc::Src::R(1, dxbc::Src::kXXXX),
+                     dxbc::Src::LF(255.0f), dxbc::Src::LF(0.5f));
+@@ -3243,7 +3263,7 @@
+               } else {
+                 // Linear 16-bit gamma target to raw gamma bytes.
+                 for (uint32_t i = 0; i < 3; ++i) {
+-                  DxbcShaderTranslator::PreSaturatedLinearToPWLGamma(a, 1, i, 1, i, 2, 0, 2, 1);
++                  HostUnorm16LinearToPWLGamma(a, 1, i, 1, i, 2, 0, 2, 1);
+                 }
+               }
+             }
+@@ -3253,7 +3273,7 @@
+             if (source_color_format == xenos::ColorRenderTargetFormat::k_8_8_8_8_GAMMA) {
+               for (uint32_t i = osgn_parameter_index_sv_stencil_ref != UINT32_MAX ? 0 : 1; i < 3;
+                    ++i) {
+-                DxbcShaderTranslator::PreSaturatedLinearToPWLGamma(a, 1, i, 1, i, 2, 0, 2, 1);
++                HostUnorm16LinearToPWLGamma(a, 1, i, 1, i, 2, 0, 2, 1);
+               }
+             }
+             // When need only depth, not stencil, skip the red component.
+@@ -3275,7 +3295,7 @@
+           } else {
+             if (source_color_format == xenos::ColorRenderTargetFormat::k_8_8_8_8_GAMMA) {
+               for (uint32_t i = 0; i < 3; ++i) {
+-                DxbcShaderTranslator::PreSaturatedLinearToPWLGamma(a, 1, i, 1, i, 2, 0, 2, 1);
++                HostUnorm16LinearToPWLGamma(a, 1, i, 1, i, 2, 0, 2, 1);
+               }
+             }
+             color_packed_in_r1x = true;
+@@ -5582,7 +5602,7 @@
+         // R16G16B16A16_UNORM.
+         assert_false(source_is_uint);
+         for (uint32_t i = 0; i < 3; ++i) {
+-          DxbcShaderTranslator::PreSaturatedLinearToPWLGamma(a, 1, i, 1, i, 0, 0, 0, 1);
++          HostUnorm16LinearToPWLGamma(a, 1, i, 1, i, 0, 0, 0, 1);
+         }
+         a.OpMAd(dxbc::Dest::R(1), dxbc::Src::R(1), dxbc::Src::LF(255.0f), dxbc::Src::LF(0.5f));
+         a.OpFToU(dxbc::Dest::R(1), dxbc::Src::R(1));

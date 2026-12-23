@@ -115,6 +115,10 @@ def main():
                         help='With --h2-lightmap: every lightmap texel takes the direction-free form (the carried colour, no light '
                              'direction from the kit bake). For Halo 1 lighting, which has no direction: kept bake directions showed '
                              'the bake-only lights\' hard shadow steps through bump maps on Prisoner\'s walls (2026-12-18).')
+    parser.add_argument('--h2-lightmap-chroma', action='store_true',
+                        help='With --h2-lightmap: smooth the carried colour (each texel keeps its brightness), as --h2-lightmap-flat '
+                             'does, but keep light directions. For palettised source lightmaps whose dark colours come out as '
+                             'blotches once brightened (Turf, 2026-12-21).')
     parser.add_argument('--h2-lightmap-gain', type=float, default=14.63,
                         help='Halo 3 irradiance of a white Halo 2 lightmap texel (after linearising); 14.63 matches the Turf kit bake median')
     parser.add_argument('--forge-gulch', action='store_true', help='Build the spatially partitioned Forge Gulch candidate over Sandbox')
@@ -241,6 +245,7 @@ def main():
             source.h2_lightmap = H2Lighting(args.h2_lightmap)
             source.h2_lightmap_gain = args.h2_lightmap_gain
             source.h2_lightmap_flat = args.h2_lightmap_flat
+            source.h2_lightmap_chroma = args.h2_lightmap_chroma
             state['h2_lightmap'] = [str(args.h2_lightmap), args.h2_lightmap_gain]
         state['lightmap_chroma_smooth'] = args.lightmap_chroma_smooth
         state['powerhouse_ambient_quarter_stops'] = args.powerhouse_ambient_quarter_stops

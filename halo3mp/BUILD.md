@@ -542,6 +542,29 @@ beside Spartan.exe sets `gamma_render_target_as_unorm16 = true` (the installed S
 source default). Rollback: delete that file and restore
 `C:\Programming\GitHub\OpenH3M\.local\port-fix\rollback\rexgpu-xenos.installed-20261127.dll`.
 
+### Lost dark shades with the 16-bit form (2026-12-22)
+
+Symptom: dark surfaces broke up into blotchy, near-black patches ("16-bit walls"), worse a few seconds after the view
+stopped. Found on Turf's shadowed walls; same pattern measured in one stock Guardian view. Only with
+`gamma_render_target_as_unorm16=true`.
+
+Cause: converting the 16-bit linear target back to 8-bit gamma truncates (as the console does), but UNORM16 can hold a
+shade slightly below its exact value, so the raw -> linear -> raw round trip lost one gamma step for half the dark
+codes. The target is transferred again and again, so shades sank until they piled up on every 16th step.
+`patches/rexglue-sdk-gamma-shade-loss.patch` (apply after the gamma-transfer-direction patch) adds one UNORM16 step
+before the truncation, in the six conversions in `src/graphics/d3d12/render_target_cache.cpp`. The Vulkan path was not
+changed.
+
+Checked, PC only: Turf's spawn bulkhead, near-black share 33 % unrepaired, 0 % repaired, same whole-picture brightness
+(one run each, evidence `.local/port-fix/shade-loss`). Reflection, rifle at the wall from three spawns: normal marks, no
+squares; those walls show none with the option off either, so this does not prove the squares stay away. Rifle and grenade
+on Reflection's floors: not run (user tests it). Installed game started once in place: menus, map list and Turf load, wall clean, 29.8 FPS at that spot. Uncapped speed not compared. Not used on the Xbox 360.
+
+Installed 2026-12-22 on the user's go-ahead: only `C:\X360\OpenH3M\rexgpu-xenos.dll` was replaced (sha256 1a22ec64f717...;
+it also carries the opt-in draw-skip diagnostic, off by default). Rollback:
+`C:\Programming\GitHub\OpenH3M\.local\port-fix\rollback\rexgpu-xenos.installed-20261210.dll`. The 20261127 rollback file named
+above no longer exists.
+
 ## Screenshots without HUD or weapon (`--nohud`, developer build)
 
 `--nohud=true` together with the spawn benchmark (`--halo3mp_benchmark_map`, `--halo3mp_benchmark_points`; e.g.
