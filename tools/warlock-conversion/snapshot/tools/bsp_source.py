@@ -76,7 +76,22 @@ def convert_bsp_geometry(cache, bsp_index=0):
                 data = boost_vertices(data, quarter_stops)
             return data, target_stride
 
+    from vertex_light_gain import for_cache, scale
+    gains = for_cache(cache)
+    if gains:
+        from render_buffers import convert_vertices
+        gained = []
+
+        def vertex_converter(payload, count, fmt, stride):
+            data, target_stride = convert_vertices(payload, count, fmt, stride)
+            if fmt == 6 and count in gains:
+                gained.append(count)
+                data = scale(data, gains[count])
+            return data, target_stride
+
     converted = convert_render_resource(source, water_buffers=water, vertex_converter=vertex_converter)
+    if gains and sorted(gained) != sorted(gains):
+        raise ValueError('Vertex light gain matched %s, expected %s' % (gained, list(gains)))
     from powerhouse_room_lighting import apply as apply_room_fill
     room_fill = apply_room_fill(cache, bsp, offset, source, converted,
                                getattr(cache, 'powerhouse_room_fill', 0.))

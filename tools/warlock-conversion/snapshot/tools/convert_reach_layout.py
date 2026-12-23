@@ -18,7 +18,7 @@ from pathlib import Path
 from cache_reader import Cache
 from reach_forge_palette import ReachCache
 from reach_forge_variant import read_variant
-from forge_variant_pose import reach_axes
+from forge_variant_pose import man_cannon_axes, reach_axes
 from h3_saved_layout import write,native_quotas
 
 ENGINE = {'ctf':1,'ctf_flag_return':1,'ctf_res_zone':1,'ctf_res_zone_away':1,
@@ -34,6 +34,7 @@ WEAPONS = {'dmr':'battle_rifle','needle_rifle':'covenant_carbine',
     'grenade_launcher':'brute_shot','plasma_launcher':'flak_cannon',
     'energy_sword':'energy_blade'}
 VEHICLES = {'falcon':'hornet','revenant':'mauler','machinegun':'machinegun_turret'}
+TELEPORTER_OUT = 0.  # --teleporter-out
 UTILITIES = {'ff_grav_lift':'gravlift_permanent','ff_man_cannon_forge':'man_cannon_forge',
     'ff_man_cannon_forge_light':'man_cannon_forge','ff_man_cannon_forge_heavy':'man_cannon_forge',
     'ff_teleporter_sender':'teleporter_sender','ff_teleporter_receiver':'teleporter_reciever',
@@ -208,7 +209,11 @@ def convert(args):
             if obj['label'] not in (None,'team_only','ffa_only') and obj['label'] not in ENGINE:
                 raise ValueError('Unreviewed mode label '+obj['label'])
             forward,up=reach_axes(obj)
+            if UTILITIES.get(tag['name'].split('\\')[-1])=='man_cannon_forge': forward,up=man_cannon_axes(forward,up)
             obj=dict(obj,position=[a+b for a,b in zip(obj['position'],offset)])
+            if TELEPORTER_OUT and UTILITIES.get(tag['name'].split('\\')[-1],'') in ('teleporter_2way','teleporter_reciever'):
+                # Halo 3 calls a pad blocked when its arrival space touches a wall: out along its exit facing
+                obj['position']=[a+TELEPORTER_OUT*b for a,b in zip(obj['position'],forward)]
             if tag['name'].split('\\')[-1] in SUBSTITUTE:
                 position,forward,up=substitute(tag['name'].split('\\')[-1],obj['position'],forward,up)
                 obj['position']=position
@@ -280,7 +285,8 @@ if __name__=='__main__':
         p.add_argument('--'+key,type=Path,required=True)
     p.add_argument('--sandbox',type=Path)
     p.add_argument('--name',required=True);p.add_argument('--home',required=True)
-    p.add_argument('--omit-missing-pieces',action='store_true');p.add_argument('--substitute',type=Path);    p.add_argument('--offset');p.add_argument('--bounds');p.add_argument('--signature-hash')
+    p.add_argument('--omit-missing-pieces',action='store_true');p.add_argument('--substitute',type=Path);    p.add_argument('--offset');p.add_argument('--bounds');p.add_argument('--signature-hash');p.add_argument('--teleporter-out',type=float,default=0.)
     args=p.parse_args(); OMIT_MISSING_PIECES=args.omit_missing_pieces
+    TELEPORTER_OUT=args.teleporter_out
     if args.substitute: SUBSTITUTE={k:v for k,v in json.loads(args.substitute.read_text()).items()}
     convert(args)

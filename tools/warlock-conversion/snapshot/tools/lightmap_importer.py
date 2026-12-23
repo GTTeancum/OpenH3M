@@ -135,6 +135,9 @@ def _import(i, geometry_resource):
         converter = MetadataConverter(s, b, i.source_strings, i.target_strings,
                                       reference, data_reference=data, resource_reference=resource)
         bsp = converter.convert(lighting, converted_schema, target_bsp, 'Lbsp:source')
+        scale = getattr(s, 'h2_lightmap_scale', {}).get(lighting)
+        if scale is not None and struct.unpack_from('>f', bsp, 8)[0] != scale:   # an unlit section's own scale is too small
+            bsp = bytearray(bsp); struct.pack_into('>f', bsp, 8, scale)
         from powerhouse_lighting import boost_atlas
         bsp = boost_atlas(bsp, getattr(s, 'powerhouse_ambient_quarter_stops', 0))
         converted_bsps.append(bsp)

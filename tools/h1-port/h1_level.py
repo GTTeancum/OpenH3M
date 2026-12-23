@@ -23,7 +23,7 @@ BAKE_LIGHTS, BAKE_LIGHT = 16, (300.0, 40.0)   # bake-only omni lights per level:
 # under that scale: at 300 Prisoner's scale was 15,851, which put Halo 1's lighting at the bottom of the storage
 # precision (median 2e-5 of a 0..1 range in steps of 1.5e-5), drawn as blocky dark patches ("texture glyphs" on
 # Prisoner's walls, user 2026-12-18). These aim each section's scale at about 10 (scale follows strength).
-BAKE_POWER = {'prisoner': 0.19, 'boardingaction': 1.56, 'chiron': 0.79}
+BAKE_POWER = {'prisoner': 0.19, 'boardingaction': 1.56, 'chiron': 0.79, 'chiron34': 0.79}
 LM = '"BM_LMRES 1.0000000000 1 0.0000000000 0.0000000000 0.0000000000 0 0.0000000000 0.0000000000 0.0000000000 0 0"'
 # Halo 3 lightmap resolution scale per section (BM_LMRES first value); none changed. Raising Prisoner's to 3 did not
 # change its lightmap (728,282 texels either way, already about 20 per unit against Halo 1's 3.8).
@@ -53,6 +53,7 @@ def clean(path, perm=0):
 BOUNDS = {'boardingaction': ((-8.0, 225.0, -12.0), (28.0, 275.0, 20.0))}
 
 OMIT = {r'levels\test\carousel\shaders\car_greenlight',
+        r'chiron_connected\shaders\chironinvis',              # TL-35: invisible in Halo 1 too
         r'levels\test\boardingaction\shaders\greenlight'}   # Boarding Action's own copy, same strip behind each shield
 
 
@@ -100,6 +101,23 @@ def overlay_triangles(rt):
     fk = {keyof(i) for i in front}
     front |= {i for i in range(len(T)) if keyof(i) in fk}   # two-sided surfaces: the back copy too
     return {owner[i] for i in front}
+
+
+def behind_ladders(P, N, ladder):
+    """Light triangles for the surfaces right behind ladders: (index of the ladder triangle, its corners moved onto the surface).
+    Halo 1 baked those surfaces nearly black (the ladder's whole sheet shadowed them; Chiron's are 0,0,0), so the gaps between
+    the rungs looked solid (user 2026-12-22, "the ever present ladder alpha issue"). They take the ladder's own light instead."""
+    Q = P[~ladder]; QN = N[~ladder].mean(1); A = Q[:, 0]; e1, e2 = Q[:, 1] - A, Q[:, 2] - A; at, pos = [], []
+    for i in np.flatnonzero(ladder):
+        n = N[i].mean(0); n = n / np.linalg.norm(n); near = QN @ n > .95; planes = {}
+        for w in [(a / 8, b / 8) for a in range(1, 8) for b in range(1, 8 - a)]:
+            o = P[i, 0] * (1 - sum(w)) + P[i, 1] * w[0] + P[i, 2] * w[1]
+            pv = np.cross(-n, e2); det = (e1 * pv).sum(1); ok = near & (np.abs(det) > 1e-12); inv = 1 / np.where(ok, det, 1)
+            tv = o - A; u = (tv * pv).sum(1) * inv; qv = np.cross(tv, e1); v = (qv @ -n) * inv; t = (qv * e2).sum(1) * inv
+            for k in np.flatnonzero(ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > .003) & (t < .12)):
+                m = np.cross(e1[k], e2[k]); m /= np.linalg.norm(m); planes[tuple((m * np.sign(m @ n)).round(2)) + (round(float(t[k]), 2),)] = (m, A[k])
+        for m, a in planes.values(): at.append(i); pos.append(P[i] - n * (((P[i] - a) @ m) / (n @ m))[:, None])
+    return np.array(at, int), np.array(pos).reshape(-1, 3, 3)
 
 
 def collision_polygons(d):
@@ -207,14 +225,17 @@ def main(tag, name, dx, dy, dz, out):
     N = np.concatenate([m['nrm'][m['tri']] for m in lt])   # surface normals (Halo 1's second normal is the incident light direction)
     UV = np.concatenate([m['luv'][m['tri']] for m in lt])
     PG = np.concatenate([np.full(len(m['tri']), m['page']) for m in lt])
+    ladder = np.concatenate([np.full(len(m['tri']), 'ladder' in m['shader']) for m in lt])
+    at, low = behind_ladders(P, N, ladder); over = np.r_[ladder, np.ones(len(at), bool)]   # the ladders too: their points could miss their own triangle and take the dark wall's
+    P, N, UV, PG = np.concatenate([P, low]), np.concatenate([N, N[at]]), np.concatenate([UV, UV[at]]), np.concatenate([PG, PG[at]])
     lmtag = d['lightmaps bitmap']['path'] + '.bitmap'; bt = h1tags.read(lmtag)['Data']
     pages = {f'pages_{k}': h1bitmap.page(lmtag, k, bt)[..., :3] for k in sorted(set(PG.tolist()))}
-    np.savez_compressed(os.path.join(out, name + '_light.npz'), pos=P, nrm=N, uv=UV, page=PG, col=np.zeros_like(P), **pages)
+    np.savez_compressed(os.path.join(out, name + '_light.npz'), pos=P, nrm=N, uv=UV, page=PG, col=np.zeros_like(P), over=over, **pages)
     json.dump(dict(tag=tag, offset=off.tolist(), bounds=[d['world bounds x'], d['world bounds y'], d['world bounds z']],
                    render_triangles=int(sum(len(m['tri']) for m in rt)), collision_surfaces=len(cp), materials=info),
               open(os.path.join(out, name + '_materials.json'), 'w'), indent=1)
     print(name, 'render tris', sum(len(m['tri']) for m in rt), 'collision polys', len(cp), 'materials', len(mats),
-          'lit tris', len(P), 'pages', len(pages))
+          'lit tris', len(P), 'behind ladders', len(at), 'pages', len(pages))
 
 
 if __name__ == '__main__':

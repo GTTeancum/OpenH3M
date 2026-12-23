@@ -163,6 +163,7 @@ class H2Lighting:
         d = np.load(path)
         self.P, self.UV, self.PG, self.COL = d['pos'], d['uv'], d['page'], d['col']
         self.DIR = d['dir'] if 'dir' in d.files else None
+        self.OVER = d['over'] if 'over' in d.files else None   # triangles that win on their own plane (h1_level.py behind_ladders)
         self.last_dir = None   # Halo 2 light direction at the points of the last sample() (None without `dir`)
         self.pages = {int(k[6:]): d[k] for k in d.files if k.startswith('pages_')}
         fn = np.cross(self.P[:, 1]-self.P[:, 0], self.P[:, 2]-self.P[:, 0])
@@ -183,6 +184,20 @@ class H2Lighting:
             ids.append(np.full(k, i))
         self.ids = np.concatenate(ids)
         self.tree = cKDTree(np.concatenate(pts))
+
+    def _override(self, p, n, min_dot, tri, found):
+        """Points lying on an OVER triangle take it, tested exactly (the random sample points missed some, 2026-12-22)."""
+        if self.OVER is None or not self.OVER.any() or not len(p): return
+        from scipy.spatial import cKDTree
+        tree = cKDTree(p); best = np.full(len(p), .01)
+        for i in np.flatnonzero(self.OVER):
+            T = self.P[i]; c = T.mean(0); k = np.array(tree.query_ball_point(c, np.linalg.norm(T-c, axis=1).max()+.02), int)
+            if not len(k): continue
+            v0, v1, v2 = T[1]-T[0], T[2]-T[0], p[k]-T[0]; d00, d01, d11 = v0 @ v0, v0 @ v1, v1 @ v1; den = d00*d11-d01*d01
+            if den < 1e-18: continue
+            d20, d21 = v2 @ v0, v2 @ v1; bv = (d11*d20-d01*d21)/den; bw = (d00*d21-d01*d20)/den; plane = np.abs(v2 @ self.FN[i])
+            k = k[(n[k] @ self.FN[i] > min_dot) & (bv >= -.02) & (bw >= -.02) & (bv+bw <= 1.02) & (plane < best[k])]
+            best[k] = np.abs((p[k]-T[0]) @ self.FN[i]); tri[k] = i; found[k] = True
 
     def sample(self, p, n, min_dot=.9):
         """Halo 2 page colour (0..1, as stored) at world points p with normals n; found = a facing triangle was near."""
@@ -212,6 +227,7 @@ class H2Lighting:
         di = np.where(inside, plane, np.inf)
         best = np.where(inside.any(1), di.argmin(1), dd.argmin(1)); found = np.isfinite(dd.min(1)) & (dd.min(1) < .5)
         tri = cand[np.arange(len(cand)), best]
+        self._override(p, n, min_dot, tri, found)
         A, B, C = self.P[tri, 0], self.P[tri, 1], self.P[tri, 2]
         v0, v1, v2 = B-A, C-A, p-A
         d00 = (v0*v0).sum(1); d01 = (v0*v1).sum(1); d11 = (v1*v1).sum(1); d20 = (v2*v0).sum(1); d21 = (v2*v1).sum(1)
@@ -461,8 +477,13 @@ def atlas_textures(cache, lighting, bitmaps):
         raise ValueError('SH and intensity arrays differ in size')
     scale = cache.unpack('f', lighting+8)[0]
     atlas = cache.h2_lightmap_geometry[lighting]
+    if not hasattr(cache, 'h2_lightmap_scale'): cache.h2_lightmap_scale = {}
+    if scale < 1e-2:
+        # A section baked with no light at all: the kit writes scale 1e-4, every carried value clipped and the room came out
+        # black (h1bundle's starting box, 2026-12-22). 2 x gain holds full page brightness; lightmap_importer writes it.
+        scale = 2*cache.h2_lightmap_gain
     nsh, nit, report = port_atlas(sh, it, w, h, atlas, cache.h2_lightmap, cache.h2_lightmap_gain/scale, getattr(cache, 'h2_lightmap_flat', False))
-    report['sh_scale'] = scale
+    report['sh_scale'] = cache.h2_lightmap_scale[lighting] = scale
     result = ({sh_tag: encode_lightmap_pixels(nsh, w, h, 8, curve), in_tag: encode_lightmap_pixels(nit, w, h, 2, curve2)}, report)
     done[lighting] = result
     cache.h2_lightmap_textures = done
@@ -474,6 +495,19 @@ def apply_bsp(cache, bsp, lighting, source, converted):
     if getattr(cache, 'h2_lightmap', None) is None:
         return None
     atlas, vertex = gather(cache, bsp, lighting, source)
+    import os
+    if os.environ.get('H2_DENSITY_OUT'):  # diagnostic: atlas texels per metre per mesh (uv units, x atlas size later)
+        rows = []
+        for xyz, uv, tris, owner in atlas:
+            p, q = xyz[tris], uv[tris]
+            wa = np.linalg.norm(np.cross(p[:, 1]-p[:, 0], p[:, 2]-p[:, 0]), axis=1)/2
+            ua = np.abs(np.cross(q[:, 1]-q[:, 0], q[:, 2]-q[:, 0]))/2
+            ok = wa > 1e-6
+            rows.append(dict(owner=owner, area=float(wa.sum()), uv_area=float(ua.sum()), centre=xyz.mean(0).tolist(),
+                             tri_density=np.sqrt(ua[ok]/wa[ok]).tolist() if ok.any() else [],
+                             tri_centre=p[ok].mean(1).round(2).tolist()))
+        import json
+        json.dump(rows, open(os.environ['H2_DENSITY_OUT'], 'w'))
     if not hasattr(cache, 'h2_lightmap_geometry'):
         cache.h2_lightmap_geometry = {}
     cache.h2_lightmap_geometry[lighting] = atlas

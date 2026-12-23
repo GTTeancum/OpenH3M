@@ -25,7 +25,7 @@ import io
 from PIL import Image
 sys.path.insert(0, r'C:\Programming\GitHub\OpenH3M\.local\tombstone\tagedit')
 import te
-import h2a_tex
+import h2a_tex, slate
 B = chr(92); wp = lambda *p: B.join(p)
 R = Path(r'C:\Programming\GitHub\OpenH3M'); K = R / '.local/h3ek-source'
 # source kit (AWASH_KIT, see export_object.py) and its exported textures
@@ -102,8 +102,10 @@ for m in mats:
 todo = [b for s, (b, _) in need.items() if not (TEX / (s + '_00_00.tga')).exists()]
 for b in todo:
     subprocess.run([str(H2 / 'tool.exe'), 'export-bitmap-tga', b, str(TEX) + B], cwd=H2, capture_output=True, timeout=600)
+# AWASH_KEEP_TEXTURES=1: the shared textures are already built (more pieces of a finished set): leave them alone
+KEEP_TEX = os.environ.get('AWASH_KEEP_TEXTURES') == '1'
 made = 0
-for s, (b, role) in need.items():
+for s, (b, role) in ({} if KEEP_TEX else need).items():
     out = DSHB / (s + ('_zbump' if role == 'n' else '') + '.tif')
     src = TEX / (s + '_00_00.tga')
     if not src.exists(): print('texture missing in the kit:', b); continue
@@ -166,6 +168,10 @@ for m in mats:
     rgba = base.convert('RGBA'); rgba.putalpha(alpha)
     rgba.save(DSHB / (stem(INV[m]['maps']['macro_comap']['bitmap']) + '_mix.tif')); made += 1
     print(m, 'blend layers', a, b, 'kept share %.0f%%' % (100 * (w[..., a] + w[..., b]).mean() / w.sum(-1).mean()))
+# UNSC building panels in Impact's slate gray (slate.py); decals keep their own colours
+for s, (b, role) in ({} if KEEP_TEX else need).items():
+    out = DSHB / (s + '.tif')
+    if role in 'ca' and slate.applies(s) and 'decals' not in s and out.exists(): im = Image.open(out); im.load(); slate.slate(im, s).save(out)
 if made: print('bitmaps', made, tool('bitmaps', SHB, log='bitmaps'))
 P = 'Struct:render_method[0]/Block:parameters[%d]/'
 def tile(tag, i, scale):
@@ -213,6 +219,19 @@ def shader_ops(m, folder):
         ops.append({'op': 'copy', 'from': wp('levels', 'multi', 'riverworld', 'shaders', 'riverworld_tree_leafa.shader_foliage'), 'to': t, 'overwrite': True})
         v = bm('color_map', m)
         if v: ops += [{'op': 'set', 'tag': t, 'field': P % 0 + 'bitmap', 'value': v}, {'op': 'set', 'tag': t, 'field': P % 2 + 'bitmap', 'value': v}]
+    elif 'glass_frosted' in m and 'window' in stem(folder):
+        # windows are seen through (user 2026-12-22: the Coliseum window was "not transparent"; plain clear glass was "invisible"):
+        # Forge World's own pane (window_glass.py) on Sandtrap's Elephant glass, alpha blended so its blue shows on white walls too
+        # (additive glass, as the Warthog's, disappears there). One picture spans 4 units on every window: the pieces' own UV
+        # densities differ (units per repeat measured from the JMS files)
+        t = wp(folder, 'shaders', m + '.shader'); n = stem(folder)
+        span = {'fi_arena_window': 1.193, 'fi_arena_window_fw': 1.193, 'fi_wall_2x2_window': 1.510, 'fi_wall_2x1_window': .558}[n]
+        ops += [{'op': 'copy', 'from': wp('objects', 'levels', 'multi', 'shrine', 'shaders', 'beh_glass.shader'), 'to': t, 'overwrite': True},
+                {'op': 'set', 'tag': t, 'field': P % 1 + 'parameter name', 'value': 'base_map'},   # fails loudly if the stock order differs
+                {'op': 'set', 'tag': t, 'field': P % 1 + 'bitmap', 'value': wp(OBJ, 'window_glass', 'bitmaps', 'reach_forge_window_glass.bitmap')},
+                {'op': 'set', 'tag': t, 'field': P % 15 + 'parameter name', 'value': 'albedo_color'},
+                {'op': 'set', 'tag': t, 'field': P % 15 + 'Block:animated parameters[0]/Struct:function[0]/data',
+                 'value': '012400000000803f0000803f00000000000000006f12833a6f12033b00000000'}] + tile(t, 1, span / 4)
     else:
         t = wp(folder, 'shaders', m + '.shader')
         ops.append({'op': 'copy', 'from': wp('levels', 'multi', 'zanzibar', 'shaders', 'beach_rock_rough.shader'), 'to': t, 'overwrite': True})
@@ -221,6 +240,8 @@ def shader_ops(m, folder):
         if H2.name != 'kit':   # Halo 4 pieces (Forge Island's srf_fi_*, Impact's srf_*): flat bump detail (the stock rock's tiled
             # rock_cliff_smooth_bump stamped a stone pattern onto every panel, v22-v23)
             ops.append({'op': 'set', 'tag': t, 'field': P % 2 + 'bitmap', 'value': wp('shaders', 'default_bitmaps', 'bitmaps', 'default_vector.bitmap')})
+        if 'glass_frosted' in m:   # its normal map is not in the kit: flat, not the stock rock's surface
+            ops.append({'op': 'set', 'tag': t, 'field': P % 1 + 'bitmap', 'value': wp('shaders', 'default_bitmaps', 'bitmaps', 'default_vector.bitmap')})
         for i, prm in ((0, 'color_map'), (1, 'normal_map')):
             v = bm(prm, m)
             if v:
@@ -238,6 +259,7 @@ report = {}
 for n, p in pieces.items():
     folder = wp(OBJ, n)
     te.edit([op for m in p['materials'] if not m.endswith('_unshaded') for op in shader_ops(m, folder)])
+    if os.environ.get('AWASH_SHADERS_ONLY') == '1': print(n, 'shaders only'); continue   # the finished piece keeps its models
     res = {s: tool(s, folder, *(['draft' if n in NO_PRT else 'final'] if s == 'render' else []), log=f'{n}-{s}') for s in ['render'] + [s for s in ('collision', 'physics') if s in p['written']]}
     # Halo 3's tool refuses some H2A physics sets ("couldn't add N planes for polyhedron", cliffs and flats): those pieces
     # keep collision only (players and shots collide; vehicles may not)

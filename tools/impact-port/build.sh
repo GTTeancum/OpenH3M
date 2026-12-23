@@ -9,7 +9,14 @@ R=/c/Programming/GitHub/OpenH3M; P=/c/Users/smmel/AppData/Local/Programs/Python/
 T=tools/warlock-conversion/snapshot/tools; O=.local/impact-kit
 MW='D:/SteamLibrary/steamapps/common/Halo The Master Chief Collection/halo3'   # read only
 cd $R
+# the building pieces are Awash's own tags: Impacted's gray (slate.py LEVELS) is swapped in for the kit build and back after
+# it; pieces.lock keeps an Awash kit build out meanwhile
+until mkdir .local/awash/pieces.lock 2>/dev/null; do sleep 3; done
+restore() { trap - EXIT; $P tools/awash-port/regray.py awash > /dev/null || echo "AWASH GRAY NOT RESTORED: run regray.py awash"; rmdir .local/awash/pieces.lock; }
+trap restore EXIT
+$P tools/awash-port/regray.py awash --mix impact | tail -1 | cut -c1-40; $P tools/awash-port/regray.py impact | tail -1 | cut -c1-40
 (cd .local/h3ek-source && TEMP='C:\Programming\GitHub\OpenH3M\.local\h3ek-source\temp' TMP='C:\Programming\GitHub\OpenH3M\.local\h3ek-source\temp' ./tool.exe build-cache-file 'levels\test\impact\impact' pc > ../impact/kit-build.log 2>&1) || { echo kit failed; tail -5 .local/impact/kit-build.log; exit 1; }
+restore
 rm -rf $O/work; mkdir -p $O/work
 export TEMP='C:\Programming\GitHub\OpenH3M\.local\build-temp' TMP='C:\Programming\GitHub\OpenH3M\.local\build-temp'
 $P -B $T/build_scenario_checkpoint.py --project C:/Programming/GitHub/OpenH3M --disc-maps C:/X360/ISOs/H3M/maps --slot zanzibar --stock-materials \

@@ -14,6 +14,7 @@ cache formats for OpenH3M/RGH; those adaptation changes are documented separatel
 | Forge Gulch | Forge World, Halo: Reach; Gulch/shoreline partition made here | [Forge World – Halo 3](https://steamcommunity.com/sharedfiles/filedetails/?id=3597611181) | Ryno |
 | Forge Cove | Forge World, Halo: Reach; complementary partition made here | [Forge World – Halo 3](https://steamcommunity.com/sharedfiles/filedetails/?id=3597611181) | Ryno |
 | Chiron TL-34 | Chiron TL-34, Halo: Combat Evolved | [Halo Generational Combat](https://steamcommunity.com/sharedfiles/filedetails/?id=2962955878) | Drksteel (source package creator) |
+| Chiron TL-35 (Halo CE bundle) | Chiron TL-34's rooms joined by hallways, Halo: Combat Evolved | [Chiron TL-35, Halo CE in MCC](https://steamcommunity.com/sharedfiles/filedetails/?id=3052974050) | Ludus (map), commissioned by Caleb, thanks to Navarone; original Chiron TL-34 by Bungie; use approved (user, 2026-12-22) |
 | Battle Canyon (historical installation, replaced 2026-11-03) | Battle Canyon, Halo: Reach Anniversary map pack (Battle Creek/Beaver Creek lineage) | [Remember Reach – Halo 3 Multiplayer Pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3575686579) | Ryno |
 | Rodentia | Halo 2 custom Rat Race remake; Rat Race originates in Halo CE | [Halo 2 Map Pack for Halo 3 – WIP](https://steamcommunity.com/sharedfiles/filedetails/?id=3500400217) | Blackandfan (H3 port); original Rodentia remake author not yet verified |
 | Lockout | Lockout, Halo 2 | [Lockout](https://steamcommunity.com/sharedfiles/filedetails/?id=2898979693) | Neckzilla |
@@ -245,5 +246,5 @@ stock Halo 3 gameplay items (convert_reach_layout.py); the pieces are the Reach 
 |---|---|---|---|
 | Chateau | Forge Gulch | `chateau.mvar` (title "Beta: Chateau", "The public beta version of Chateau. ReachingPerfection.com") | GodlyPerfection |
 | Think Twice | Installation 08 | `thinktwice.mvar` ("A blank canvas recommended for Forge editing only.") | A 3 Legged Goat (created); GodlyPerfection (last modified) |
-| Cyanic | Installation 08 | `cyanic.mvar` | Blackout8SIX |
+| Cyanic | Awash (moved from Installation 08, installed 2026-12-22) | `cyanic.mvar` | Blackout8SIX |
 | Relay | Impacted | Halo 4 `ca_forge_bonanza_relay.mvar` (stock MCC Halo 4 Forge variant on Impact; converted by convert_h4_layout.py) | 343 Industries (stock content header) |

@@ -1,5 +1,5 @@
 """Halo 1 bundle scenario (TagEdit, official ManagedBlam; adapted from tools\\quadcube\\scenario.py): multiplayer, one zone
-set that holds all four sections, Last Resort's own Forge menus (the converter adds the DMR and CE Magnum rows), and spawns
+set that holds all five sections, Last Resort's own Forge menus (the converter adds the DMR and CE Magnum rows), and spawns
 in the base box (section 0; each Halo 1 map's Forge layout brings its own spawns and gameplay, make_layouts.py).
 Skies: Halo 1's own (h1_sky.py): Boarding Action's space, Prisoner's for its windows; Chiron TL-34 shows none. Camera exposure: Last Resort's, fixed (no auto exposure). No atmosphere fog (Halo 1's interiors have none).
 Usage: scenario.py"""
@@ -25,14 +25,14 @@ for f, v in (('camera effects', wp('levels', 'test', 'h1bundle', 'h1bundle.camer
              ('chocalate mountain', wp('levels', 'multi', 'zanzibar', 'zanzibar.chocolate_mountain_new')),
              ('performance throttles', wp('levels', 'multi', 'zanzibar', 'zanzibar.performance_throttles'))):
     ops.append({'op': 'set', 'tag': T, 'field': f, 'value': v})
-# sections: 0 base, 1 Boarding Action, 2 Prisoner, 3 Chiron TL-34 (Chiron and the base box show no sky)
+# sections: 0 base, 1 Boarding Action, 2 Prisoner, 3 Chiron TL-35, 4 Chiron TL-34 (Chiron and the base box show no sky)
 # Prisoner on sky 0 too for now: with Prisoner on sky 1 the kit's cache file held none of sky 1's texture data (2026-12-18)
-for i, sky in enumerate((0, 0, 0, 0)):
+for i, sky in enumerate((0, 0, 0, 0, 0)):
     ops.append({'op': 'set', 'tag': T, 'field': 'Block:structure bsps[%d]/default sky' % i, 'value': str(sky)})
-# one zone set with all four sections loaded together
+# one zone set with all five sections loaded together
 ops += [{'op': 'clear', 'tag': T, 'block': 'Block:zone sets'}, {'op': 'add', 'tag': T, 'block': 'Block:zone sets', 'count': 1},
         {'op': 'set', 'tag': T, 'field': 'Block:zone sets[0]/name', 'value': 'h1bundle'},
-        {'op': 'set', 'tag': T, 'field': 'Block:zone sets[0]/bsp zone flags', 'value': '15'}]
+        {'op': 'set', 'tag': T, 'field': 'Block:zone sets[0]/bsp zone flags', 'value': '31'}]
 # spawns in the base box (8 x 8 units): 4 starting points and 4 respawn points round its centre
 ops.append({'op': 'clear', 'tag': T, 'block': 'Block:player starting locations'})
 for i in range(4):

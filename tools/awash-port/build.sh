@@ -8,7 +8,10 @@ R=/c/Programming/GitHub/OpenH3M; P=/c/Users/smmel/AppData/Local/Programs/Python/
 T=tools/warlock-conversion/snapshot/tools; O=.local/awash-kit
 MW='D:/SteamLibrary/steamapps/common/Halo The Master Chief Collection/halo3'   # read only
 cd $R
+# the two maps share the building pieces' textures: Impacted's build swaps its own gray in (tools/impact-port/build.sh)
+until mkdir .local/awash/pieces.lock 2>/dev/null; do sleep 3; done; trap 'rmdir .local/awash/pieces.lock' EXIT
 (cd .local/h3ek-source && TEMP='C:\Programming\GitHub\OpenH3M\.local\h3ek-source\temp' TMP='C:\Programming\GitHub\OpenH3M\.local\h3ek-source\temp' ./tool.exe build-cache-file 'levels\test\awash\awash' pc > ../awash/kit-build.log 2>&1) || { echo kit failed; tail -5 .local/awash/kit-build.log; exit 1; }
+rmdir .local/awash/pieces.lock; trap - EXIT
 rm -rf $O/work; mkdir -p $O/work
 export TEMP='C:\Programming\GitHub\OpenH3M\.local\build-temp' TMP='C:\Programming\GitHub\OpenH3M\.local\build-temp'
 $P -B $T/build_scenario_checkpoint.py --project C:/Programming/GitHub/OpenH3M --disc-maps C:/X360/ISOs/H3M/maps --slot zanzibar --stock-materials \

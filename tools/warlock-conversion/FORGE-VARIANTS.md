@@ -453,3 +453,26 @@ pieces the five Reach layouts still lacked, and reconvert the layouts with every
   (tools\void-halo\README.md). Think Twice (7,100) and Cyanic (7,468) reconverted and installed
   (usermapABBA41EA679A53120, usermap3D8CF695688176520).
 
+## Man cannons a quarter turn off; Cyanic and Relay restaged — 2026-12-22
+- User, checking Relay in MCC: "wrong rotation (they should point to the center)". Reach's ff_man_cannon_forge (normal, _light,
+  _heavy) and Halo 4's fw_cannon_man launch along their own -x (render model marker `up`); Halo 3's man_cannon_forge launches along its
+  +y (marker `lift_up`). Both converters copied the axes, a quarter turn off. Fixed in forge_variant_pose.man_cannon_axes,
+  used by convert_h4_layout.py and convert_reach_layout.py. Launch angle differs too: Halo 3 about 45 degrees, Halo 4 30.
+- User: "Let's try the current man cannon, but fix the rotation" (the stock Halo 3 cannon stays). Relay rebuilt (only its two
+  cannons changed) and installed (sha256 9ecda493...). In game they face the center; the throw itself is the user's test.
+- Think Twice, Paradiso, Pinnacle and The Cage reconverted and installed the same day: their seven cannons turned, plus one Paradiso
+  Mongoose (the 2026-12-18 tie rule, forge_variant_pose.reach_axes); nothing else moved. Not run in game (user: "Fix. Deploy").
+- Cyanic moved to Awash_20261222_v1 over its sunken island (tools\awash-port\README.md), 354 placements, installed
+  (usermap3D8CF695688176520, sha256 8c851e6a...).
+
+## Cyanic on Awash corrected — 2026-12-22
+- Blocked teleporters: the pads had 0.25-0.28 units behind them. `convert_reach_layout.py --teleporter-out 0.2` moves two-way and
+  receiver pads out along their exit facing. A test that warps the player onto a pad right after another teleport can show a
+  false "Teleporter is blocked"; walk in and out instead.
+- Dish antennas (4) leaned (user: they should be upright). Reach's ff_dish_antenna render model has a second node turned 90 degrees
+  about z; matching raw collision points, which are in node space, missed it. The substitution is the identity, not a
+  quarter turn. Of the Reach pieces Cyanic uses, only this one has a turned node: check node default rotations before
+  measuring any new substitute.
+- Installed with Awash_20261222_v3 (usermap3D8CF695688176520, sha256 b4ddb587...), 354 placements. Substitution table:
+  `.local\forge-layouts\awash-cyanic\new\substitute3.json`; conversion: `layout.sh` beside it.
+- A test user-data folder must hold one Awash package only: with v2 and v3 both present the game loaded v2.

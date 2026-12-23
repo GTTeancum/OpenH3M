@@ -33,7 +33,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from cache_reader import Cache
 from h4_forge_variant import read_variant
-from forge_variant_pose import reach_axes
+from forge_variant_pose import man_cannon_axes, reach_axes
 from h3_saved_layout import write, native_quotas
 from convert_reach_layout import ENGINE, thin_spawns
 
@@ -255,6 +255,7 @@ def convert(args):
             labels = [l for l in obj['labels'] if l]
             mode = [l for l in labels if l in ENGINE]
             forward, up = reach_axes(dict(global_up=obj['up'] is None, up_quantized=obj['up'], angle_quantized=obj['angle']))
+            if chosen == ['man_cannon_forge']: forward, up = man_cannon_axes(forward, up)
             # Halo 4 boundaries are 16-bit, 256 per world unit (storm_mp_circle's default cylinder: radius 1, top 0.5)
             dims = [q / 256 for q in obj['boundary']]
             boundary = ([0., 0., 0., 0.] if obj['shape'] == 0 else [dims[0], 0., 0., 0.] if obj['shape'] == 1 else

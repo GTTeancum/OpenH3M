@@ -63,6 +63,7 @@ def main():
         kind = obj.data.nwo.mesh_type; kinds[kind] += 1
         if obj.name in STRUCTURE:
             # Halo 3 builds water only in the structure, and the lightmapper needs structure faces: the ocean surface and
+            # (the ocean's material name also needs a leading apostrophe to become water: sandbar.py level(), 2026-12-22)
             # the floor under it are structure (the floor collision-only, as in H2A it is hidden under the water)
             obj.ass_jms.name_override = obj.name
             if STRUCTURE[obj.name] == 'render':   # the water surface casts no shadow on the floor just under it

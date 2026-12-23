@@ -1,4 +1,4 @@
-"""One Forge layout per Halo 1 map of the bundle (Boarding Action, Prisoner, Chiron TL-34), from the Halo 1 scenario's own
+"""One Forge layout per Halo 1 map of the bundle (Boarding Action, Prisoner, Chiron TL-35 and TL-34), from the Halo 1 scenario's own
 gameplay placements, moved with its section (make_bundle.MAPS offsets). Each layout removes the base map's spawn markers
 and places, in its own map only:
   respawn_point                Halo 1 player starting locations (Halo 1 respawns at any of them); team red/blue where the
@@ -30,7 +30,8 @@ POWERUP_LIFT = 0.35
 
 LAYOUTS = [('boardingaction', 'Boarding Action', 'levels\\test\\boardingaction\\boardingaction'),
            ('prisoner', 'Prisoner', 'levels\\test\\prisoner\\prisoner'),
-           ('chiron', 'Chiron TL-34', 'levels\\test\\putput\\putput')]
+           ('chiron', 'Chiron TL-35', 'chiron_connected'),
+           ('chiron34', 'Chiron TL-34', 'levels\\test\\putput\\putput')]
 ITEMS = {'assault rifle': 'assault_rifle', 'pistol': 'ce_magnum', 'sniper rifle': 'sniper_rifle',
          'rocket launcher': 'rocket_launcher', 'shotgun': 'shotgun', 'plasma rifle': 'plasma_rifle',
          'plasma pistol': 'plasma_pistol', 'needler': 'needler', 'flame thrower': 'reach_dmr',
@@ -131,8 +132,9 @@ for key, name, tag in LAYOUTS:
     if len(pairs) * 2 != len(shields): raise SystemExit(f'{name}: teleporter shields do not pair up: {ends}')
     # each box reaches both walls of its own alcove (alcove_widths.py; user 2026-12-18: a player walking along an alcove's
     # side must still be teleported)
-    reach = alcove_widths.widths(key, [(*(np.asarray(q['position'], float) + off), math.radians(q['rotation'][0])) for q in shields]) if shields else []
-    facing = alcove_widths.outward(key, [(*(np.asarray(q['position'], float) + off), math.radians(q['rotation'][0])) for q in shields]) if shields else []
+    ends_at = [(*(np.asarray(q['position'], float) + off), math.radians(q['rotation'][0])) for q in shields]
+    reach = alcove_widths.widths(key, ends_at) if shields else []
+    facing = alcove_widths.outward(key, ends_at) if shields else []
     for q, e, (left, right), yaw in zip(shields, ends, reach, facing):
         if os.environ.get('H1_TELE_DEBUG'): print(name, 'channel', pairs.index(frozenset(e)), [round(float(x), 2) for x in np.asarray(q['position']) + off], round(q['rotation'][0], 1), '->', round(math.degrees(yaw), 1))
         place('hce_tele_2_way_flat_wide', q['position'], yaw, shared=pairs.index(frozenset(e)), shape=3,
@@ -160,7 +162,7 @@ for key, name, tag in LAYOUTS:
     if over: raise SystemExit(f'{name}: over the Forge maximum: {over}')
     spent = sum(q['count'] * q['price'] for q in quotas)
     uid = int.from_bytes(hashlib.sha256(('OpenH3M:h1bundle:' + name).encode()).digest()[:8], 'big')
-    layout = dict(name=name, description='Halo 1 %s (literal port), its own spawns and items.' % name, unique_id=uid, date=1797552000,
+    layout = dict(name=name, description='%s, its own spawns and items.' % {'Chiron TL-34': 'Halo 1 Chiron TL-34', 'Chiron TL-35': 'Chiron TL-35 by Ludus: the rooms joined, no teleporters'}.get(name, 'Halo 1 ' + name + ' (literal port)'), unique_id=uid, date=1797552000,
                   map_id=map_id, signature_hash=signature, scenario_count=scenario_count, type_starts=starts, bounds=BOUNDS,
                   maximum_budget=maximum, spent_budget=spent, objects=objects, quotas=quotas)
     layout['quotas'], layout['objects'] = native_quotas(target, root, layout['quotas'], layout['objects'])

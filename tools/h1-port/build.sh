@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Halo 1 bundle prototype: H3EK kit build -> 360 conversion on the Last Resort slot with all four sections loaded together
+# Halo 1 bundle prototype: H3EK kit build -> 360 conversion on the Last Resort slot with all five sections loaded together
 # (--always-loaded-bsps, as tools/quadcube), Halo 1's own baked lighting carried into the lightmap (--h2-lightmap, the
 # Turf route: the npz from h1_level.py/merge_light.py), DMR and CE Magnum as Forge-only weapons on Headlong's privately
 # ported basis (Inject360), with the installed conversions' CE wall teleporter, menu limit 32 for Chiron TL-34's 30 shields -> DLC payload (map ID 1766,
@@ -39,6 +39,7 @@ $P -B $T/build_scenario_checkpoint.py --project C:/Programming/GitHub/OpenH3M --
   --basis $BASIS --xex C:/Programming/GitHub/OpenH3M/.local/xenia-canary/game-local/default.xex \
   --sound-bank "$MW/fmod/pc/sfx.fsb" --decoder C:/X360/ISOs/H3M/.local/tools/vgmstream-r2117/vgmstream-cli.exe \
   --output $O/build/zanzibar-h1bundle.map --report $O/build/build.json > $O/build/build.log 2>&1 || { echo convert failed; grep -E "Error|error" $O/build/build.log | tail -3; exit 1; }
+$P -B tools/h1-port/sky_link.py $O/build/zanzibar-h1bundle.map C:/Programming/GitHub/OpenH3M/.local/xenia-canary/game-local/default.xex || { echo sky link failed; exit 1; }   # object light in Chiron TL-34
 [ -n "${DROP_KIT_MAP:-}" ] && rm -f .local/h3ek-source/maps/h1bundle.map   # kept by default so SKIP_KIT=1 can re-run the conversion alone (one copy, replaced by each kit build)
 $P -B $T/build_dlc_payload.py --converted $O/build --stock .local/xenia-canary/game-local/maps --output $O/build/payload --report $O/build/payload.json --map h1bundle --source-map $O/build/zanzibar-h1bundle.map > $O/build/payload.log 2>&1 || { echo payload failed; tail -3 $O/build/payload.log; exit 1; }
 $P -B $T/build_dlc_previews.py --workshop D:/SteamLibrary/steamapps/workshop/content/976730 --payload $O/build/payload --report $O/build/previews.json --map h1bundle --image h1bundle=$IMG > $O/build/previews.log 2>&1 || { echo previews failed; tail -3 $O/build/previews.log; exit 1; }

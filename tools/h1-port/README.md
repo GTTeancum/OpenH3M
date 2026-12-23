@@ -1,11 +1,13 @@
 # Halo CE bundle prototype (h1bundle)
 
-Three Halo 1 multiplayer maps (Boarding Action, Prisoner, Chiron TL-34) as literal ports in one Halo 3 map, each its own
+Three Halo 1 multiplayer maps (Boarding Action, Prisoner, Chiron; Chiron as TL-35 and TL-34 since 2026-12-22) as literal ports in one Halo 3 map, each its own
 sealed level section, selected as saved Forge layouts. The base map (the map itself, no layout) is a 12-triangle box to
 spawn in. User request 2026-12-18; package `HaloCEBundleTest_<date>_v<N>`.
-Staged 2026-12-19: `HaloCEBundleTest_20261219_v3`, content ID 3FB96EED3325C9908ECBBE90CF36A23392F8EEA1, in the
-game's DLC folder; its three layouts (usermap790B03EE8330FE0B0, usermap7B919561F59FB3FD0, usermapFA052A02418746E10) in
-`C:\X360\OpenH3M\content\B13EBABEBABEBABE\4D5307E6\00000001\`. Installed copy loads in place (run_pc_port --installed --skip-install).
+Staged 2026-12-22 at the user's request ("Install now"): `HaloCEBundleTest_20261222_v8`, content ID
+149BD6177022645872231AB90C5BC906089EE565, in the game's DLC folder; its four layouts (Chiron TL-34 usermap790B03EE8330FE0B0, Chiron
+TL-35 usermap4F2CF835E855B2750, Boarding Action usermap7B919561F59FB3FD0, Prisoner usermapFA052A02418746E10) in
+`C:\X360\OpenH3M\content\B13EBABEBABEBABE\4D5307E6\00000001\`. Testing stopped at the user's word: both Chirons and the starting box
+seen in game; the teleporter runs, Boarding Action and Prisoner were not finished on v7.
 
 Source: Bungie's compiled Halo 1 tags from the Halo CE Editing Kit (Steam HCEEK, read-only), unpacked to
 `.local\h1ek-source`. Tags are read in plain Python through the General-101 toolset's tag reader (`h1tags.py`).
@@ -17,12 +19,12 @@ Source: Bungie's compiled Halo 1 tags from the Halo CE Editing Kit (Steam HCEEK,
 | 1 | `h1_shader_plan.py` + `.local\h1port\tools\MaterialSwap.exe build-shader` | Halo 1 textures (artist colour plates) and Halo 3 shaders on disc option sets |
 | 2 | `h1_sky.py`, then `sky_probe.py` | Halo 1 sky model -> JMS -> `tool render`; Boarding Action's space sky is the bundle's one sky; `sky_probe.py` replaces the placeholder default lightprobe `tool render` writes (re-run after every `tool render`) |
 | 3 | `make_bundle.py` | base box + `h1_level.py` per map (render-only Halo 1 triangles, collision-only Halo 1 collision, bake lights) -> `tool structure` per section; refuses overlapping sections |
-| 4 | `merge_light.py` | the three `*_light.npz` (Halo 1 lightmap triangles and pages) -> `.local\h1port\work\h1-lighting.npz` |
+| 4 | `merge_light.py` | the five `*_light.npz` (Halo 1 lightmap triangles and pages) -> `.local\h1port\work\h1-lighting.npz` |
 | 5 | `cfx.py 1.5`, `scenario.py` | scenario: sections, sky, base-box spawns, palettes |
 | 6 | `bake_all.sh` | Halo 3 draft bake per section, base box last |
 | 7 | `build.sh <package>` | kit cache (skip with `SKIP_KIT=1`), converter with Halo 1 lighting (`H1_GAIN`, default 3.0), Forge rows for CE Magnum and DMR, payload, previews, LIVE package |
-| 8 | `make_layouts.py <packaged map> <out>` | the three layouts from Halo 1's own spawns, items, flags and teleporters |
-| 9 | `test.sh <package> <run> <downs>` | PC port, hidden desktop, Forge; downs 0 base, 1 Boarding Action, 2 Chiron TL-34, 3 Prisoner |
+| 8 | `make_layouts.py <packaged map> <out>` | the four layouts from Halo 1's own spawns, items, flags and teleporters |
+| 9 | `test.sh <package> <run> <downs>` | PC port, hidden desktop, Forge; downs 0 base, 1 Boarding Action, 2 Chiron TL-34, 3 Chiron TL-35, 4 Prisoner |
 | - | `thumbnail.py` | three shots in thirds split by 15 degree lines -> `.local\h1port\preview.png` |
 
 ## Findings (2026-12-18)
@@ -118,3 +120,31 @@ Source: Bungie's compiled Halo 1 tags from the Halo CE Editing Kit (Steam HCEEK,
   within 0.998, every corner within the gap of the other's plane; h1_level.py picks the front one by the other's plane
   (an exact tie goes to the smaller triangle). Prisoner: all 128 light-panel triangles now lifted (blue 16 and pin 10
   added). Boarding Action and Chiron gain a few more front strips and trim. Not yet seen in game for each light.
+
+## Fix 2026-12-21: Chiron TL-34 weapons black (HaloCEBundleTest_20261219_v3)
+Objects take their light from the default lightprobe of the sky their cluster sees. The kit marks clusters of a section
+without sky faces "visible sky -1" (scenario, zone set PVS): Chiron's nine and the base box, so objects there were unlit.
+Stock maps mark every cluster of the main BSP visible sky 0. `sky_link.py` (run by build.sh on the converted map) does the
+same; "attached sky" stays -1. Checked in game at three Chiron spots: the held rifle went from black to lit. The sky's
+"active on BSPs" flags (0b110, without Chiron) were not changed and are not needed for this.
+
+## 2026-12-22: Chiron TL-35 beside TL-34
+User: TL-35 as the open version, "then we put in walls and teleporters to make it TL-34", walls not in the Forge menu; both
+layouts published in the bundle. Source of TL-35: Halo 1 (MCC) map by Ludus, commissioned by Caleb, thanks to Navarone,
+https://steamcommunity.com/sharedfiles/filedetails/?id=3052974050 (`chiron_connected.map`, read only; use approved, user
+2026-12-22). No tags are published, so `h1cache.py` reads the compiled map in the shape `h1tags.py` gives.
+- Each has its own section (user: "separate"): 3 `chiron` = TL-35 at (120,20,0), 4 `chiron34` = Bungie's TL-34 at (120,60,0), about
+  10 MB more lightmap. v1-v6 of the day first made TL-34 from wall pieces on TL-35's level; dropped, because TL-35's hallways run
+  through TL-34's teleporter alcoves (16 of 30 partly behind them) and the user found the result ugly.
+- "Teleporter is blocked": the arriving player needs clear room; 0.21 between shield and wall worked, 0.12 did not. CLEAR 0.24.
+- `PARALLEL=1` lets `test.sh` run beside other game copies, with its own save folder; no spawn-N.png then (shared names).
+- `tele_test.py`: every shield as entrance and exit, 3 doors a run. A player must stand clear of all teleporters before the
+  next one works, and a small TRACK_BOX keeps the log from overflowing.
+- Light: TL-35's hallways are near black beside its rooms; `merge_light.py` LEVEL_POWER 0.55 lifts shadows, full light unchanged.
+- Starting box: no bake light, so its lightmap is 4 x 4 pixels (about 10 MB of kit texture before); its even light comes from
+  `base_light.npz`.
+  The kit writes brightness scale 1e-4 for a section baked without light, which turned the box black; `h2_lightmap_port.py` and
+  `lightmap_importer.py` now write a usable scale for such a section.
+- `test.sh` picks the layout 1.8 s after the list opens (0.5 s was too soon and loaded the bare map).
+- Black gaps between ladder rungs (user mark, TL-35): the cut-out works, but Halo 1 baked the panel behind each ladder black. `h1_level.py`
+  behind_ladders() gives those surfaces the ladder's own light; `h2_lightmap_port.py` _override() applies it by exact test, all four maps. v8.

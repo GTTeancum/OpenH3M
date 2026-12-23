@@ -14,6 +14,42 @@ Awash_20261205_v1, content ID 1C82EA1B0F241AA7A518C2FE1C7B14521AD53635, map ID 1
 .local\awash\thumb\points-edge.txt). Seen in the map list and lobby from the installed copy
 (.local\void-halo\evidence\thumbnails-installed.png). The v5 notes below describe the map itself, which is unchanged.
 Not tested on the Xbox 360.
+**Rebuild of 2026-12-22** (user, from a Forge World screenshot of Cyanic over the Coastline channel):
+- *Sunken island* (`sandbar.py`, `sandbar_terrain.py`): Forge World's underwater land bridge as fixed level geometry (instance
+  `awash_sandbar`, 9,222 triangles, not forgeable), three times as large as Reach's (user), texture scale unchanged. Heights
+  are Reach's own terrain (forge_halo collision), water planes matched (Reach 2.1955 = Awash -45.438), top 0.15 units deep;
+  it slopes to the sea floor all round. Offset from Reach (0, -163, -47.6335), also Cyanic's `--offset`. Light: draft bake.
+  Lit per vertex (per pixel it got about three pixels of the ocean-sized light map). Awash's bake is about eight times dimmer
+  than the light Forge pieces take from the sky (haze hides it on the far islands), so the sand came out near black with
+  either shader; `vertex_light_gain.py` (converter) raises the light on this one mesh.
+- *Ocean* (`sandbar.py` level(), ocean()): Awash never had real water before this build. H3EK builds a water surface only when
+  the material's name starts with an apostrophe (as Beaver Creek's does); without it the ocean was an ordinary see-through
+  surface that covered nothing (dry sand, far mountains' undersides drawn over the sea; `reconstructed_water_buffers` 0,
+  now 2). The rest is tuning of Last Resort's shader for shallow water under Awash's dim bake: plain white shore mask, no
+  wave height (ripples stay), clearer water, brighter teal, more sky reflection (sunspot_cut).
+- *Gray pieces* (`slate.py`, `regray.py`): user "near-white gray", as Halo 4's Impact. Halo 4 stores the UNSC panel maps
+  tan and grays them outside the texture (material tint, light); the Halo 3 material has neither, so the color maps
+  themselves are desaturated and brightened. Hazard yellow, the pipes' red paint, dark seams and decals keep theirs.
+  If make_pieces.py stops halfway its color maps are left tan: run `regray.py awash`. AWASH_KEEP_TEXTURES=1 builds pieces without touching them.
+- *Reach-sized pieces* (`fit_pieces.py`, pieces-fw.txt): Halo 4's two tunnels, teleporter frame and arena window differ in
+  size from Reach's and stuck out through Cyanic's roofs and walls; `*_fw` copies have Reach's dimensions.
+- *More Reach sizes* (user: Cyanic's pieces "still wonky"): `fi_arena_wall_fw` (Halo 4's is 0.2 short of Reach's 12: two of them
+  left a slit open to the sea) and `fi_plat_y_cross_fw` (pointed end 0.5 too long). New pieces need forge_names.py plus
+  `tool strings levels\test\awash\strings`, or the build stops on missing names. Installed Spartan.exe has no snap points for `*_fw`.
+- *Window glass* (`window_glass.py`, make_pieces.py): the panes had been built as solid rock material. Now Forge World's own
+  Coliseum glass (forge_halo_forerunner_glass: its opacity picture with the Forerunner lines, its reflection tint
+  131,185,255) painted into one bitmap on Sandtrap's Elephant glass (alpha blended, template _0_1_0_0_5_2_0_3_0_0). A lookalike:
+  Reach's shader itself does not run in Halo 3. Used for all four window pieces (user), incl. the wall windows, whose Reach glass
+  is another one (for_forge_glass, horizontal lines). Tried and dropped: the Warthog's additive glass (its sheet drew
+  machinery on the pane; with a black base it was invisible).
+- *Teleporters*: the two-way row is the headless `teleporter_2way_headless` (user).
+- Staged: Awash_20261222_v3, content ID C905CEC0B0BA102C8179B85E0AD0D687BEB61BC2, replacing v1 and v2 (deleted), with Cyanic
+  reconverted (usermap3D8CF695688176520, sha256 b4ddb587...; FORGE-VARIANTS.md). Seen in game before staging: slit closed, glass,
+  antennas upright, and 12 of 12 walked teleporter trips over all four pads. `.local\awash\window-glass-v3.png`. Not run on an Xbox 360.
+- *Menu* (`forge_palette.py`): Impacted's: 99 building pieces, the six `_fw` copies (the Halo 4-sized teleporter frame and arena window left out to make room), Impact's structures, Awash's natural
+  pieces; stock scenery cut to fusion coil, propane tank, gravity lift, man cannon, traffic cone. 256 rows, the most a map holds: Impact's 24
+  small props and two door jambs are left out. Budget 10,000, up to 64 of each building piece.
+
 **Restaged 2026-12-11** for the fade-out fix: Awash_20261211_v1, content ID 85FAE716A2EAA0803E58BA1AE9FE330D7E41F1ED, replacing Awash_20261205_v1 (deleted). Every piece model had sand_block_flat's radius 0.752, so the tool made every piece disappear 60 units away (begin fade 45.13); tools\awash-port\fix_model_radius.py set each of the 137 models' radius from its render model (the grid now disappears at 1,986 units, large rocks at 206). Otherwise identical: 3,063 bytes of the map differ. Loads into Forge from the installed copy (.local\awash\v1211-installed).
 
 User 2026-12-01: "See about converting one of the base H2A forge maps as a H3 360 forge map. Just see what you can get

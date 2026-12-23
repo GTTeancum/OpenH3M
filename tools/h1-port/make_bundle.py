@@ -1,12 +1,13 @@
 """Halo 1 bundle prototype (user 2026-12-18: "bundle Boarding Action, Prisoner, and Chiron TL-34 as variants. Each
 retains the original Halo 1 aesthetics and lighting ... Base map selection is a 12 poly box with the minimum necessary").
-One Halo 3 scenario, levels\\test\\h1bundle\\h1bundle, with four level sections (BSPs), each imported from its own ASS
+One Halo 3 scenario, levels\\test\\h1bundle\\h1bundle, with five level sections (BSPs), each imported from its own ASS
 file with the official `tool structure`, in this order (section index):
   0 base            the base map: a sealed 12-triangle box centred at BASE, 8 x 8 units inside and 4 tall, stock Halo 3 white metal
-                    (Lockout's metal_wall_white_flat, copied as base_wall), one omni light; only somewhere to spawn
+                    (Lockout's metal_wall_white_flat, copied as base_wall), evenly lit; only somewhere to spawn
   1 boardingaction  Halo 1 Boarding Action      (levels\\test\\boardingaction in the Halo CE Editing Kit)
   2 prisoner        Halo 1 Prisoner             (levels\\test\\prisoner)
-  3 chiron          Halo 1 Chiron TL-34         (levels\\test\\putput)
+  3 chiron          Chiron TL-35                (Ludus's open Chiron, h1cache.py; user 2026-12-22)
+  4 chiron34        Halo 1 Chiron TL-34         (levels\\test\\putput), its own space (user 2026-12-22: "separate")
 Each Halo 1 level is moved by its OFFSET so no two sections overlap (h1_level.py: Halo 1's own render triangles,
 collision and lighting coordinates). Halo 1 levels are closed by Halo 1's own rules (the Halo 1 tool refuses an unsealed
 level), so each section is sealed: Boarding Action's space is a closed sky box around both ships.
@@ -17,7 +18,8 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, r'C:\Programming\GitHub\OpenH3M\tools\map-review\speed-review')
 sys.path.insert(0, r'C:\Programming\GitHub\OpenH3M\.local\h1port\tagedit')
-import ass_io, h1_level, te
+import ass_io, h1_level, h1cache, h1tags, te
+h1cache.install(h1tags)
 B = chr(92); wp = lambda *p: B.join(p)
 R = Path(r'C:\Programming\GitHub\OpenH3M'); K = R / '.local' / 'h3ek-source'
 LVL = 'h1bundle'
@@ -25,8 +27,10 @@ U = 100.0
 # section -> (Halo 1 BSP tag, offset in world units)
 MAPS = {'boardingaction': ('levels\\test\\boardingaction\\boardingaction', (0.0, 250.0, 0.0)),
         'prisoner': ('levels\\test\\prisoner\\prisoner', (60.0, -80.0, 0.0)),   # clear of Boarding Action's sky shell (y -37..520)
-        'chiron': ('levels\\test\\putput\\putput', (120.0, 20.0, 0.0))}
-BOX, BOX_H, LIGHT = 8.0, 4.0, (300.0, 25.0)   # base box inside size, height; light strength and reach (as quadcube)
+        'chiron': ('chiron_connected', (120.0, 20.0, 0.0)),   # TL-35 (h1cache.py)
+        'chiron34': ('levels\\test\\putput\\putput', (120.0, 60.0, 0.0))}   # TL-34
+BASE_COLOUR = .5   # carried light of the base box, as a Halo 1 lightmap value (0..1)
+BOX, BOX_H = 8.0, 4.0   # base box inside size, height
 # base box centre: clear of every map's extent on every axis (2026-12-18: at the origin, inside Boarding Action's x range,
 # Boarding Action's bake also lit the base box's spawn markers and the converter refused the lighting)
 BASE = (-150.0, -150.0)
@@ -58,11 +62,13 @@ def base_box():
             if np.dot(np.cross(bb - a, cc - a), n) < 0: tri = (tri[0], tri[2], tri[1])
             tris.append((0, base + tri[0], base + tri[1], base + tri[2]))
     o.pos, o.nrm = np.array(pos), np.array(nrm); o.col = np.zeros((len(pos), 3)); o.infl = [[] for _ in pos]; o.uvs = uvs; o.tris = tris
-    lt = ass_io.Mesh(); lt.cls, lt.xref_path, lt.xref_name = '"GENERIC_LIGHT"', '""', '""'; f = ass_io.f
-    lt.raw = ['"OMNI_LGT"', '\t'.join(f(c) for c in (1, 1, 1)), f(LIGHT[0]), f(-1), f(-1), '1', f(0), f(0), '1', f(0), f(LIGHT[1] * U), '1', f(-1)]
+    # Lightmap (user 2026-12-22: a super cheap one for the starting box): with no light the bake makes a 4 x 4 pixel one;
+    # the box's even light is carried in like the Halo 1 maps' (base_light.npz)
+    tp = np.array(pos)[np.array(tris)[:, 1:]] / U; n = len(tp)
+    np.savez_compressed(D / 'base_light.npz', pos=tp, nrm=np.array(nrm)[np.array(tris)[:, 1:]], uv=np.zeros((n, 3, 2)), page=np.full(n, -1), col=np.full((n, 3, 3), BASE_COLOUR))
     mats = [['"base_wall"', '""', [h1_level.flags(), h1_level.LM]]]
-    a = dict(header=['"BLENDER"', '"5.2"', '"base"', '"OPENH3M"'], mats=mats, objs=[o, lt],
-             insts=[inst(-1, 'Scene Root', -1, -1), inst(0, 'base_box', 1, 0), inst(1, 'base_light', 2, 0, (BASE[0], BASE[1], BOX_H * .75))])
+    a = dict(header=['"BLENDER"', '"5.2"', '"base"', '"OPENH3M"'], mats=mats, objs=[o],
+             insts=[inst(-1, 'Scene Root', -1, -1), inst(0, 'base_box', 1, 0)])
     ass_io.write(str(D / 'base.ass'), a)
     print('base', len(tris), 'triangles')
 

@@ -50,8 +50,10 @@ assert 'MaximumChangeIsRelative' not in str(c.values()), 'flag not mapped'
 S = 'Struct:%s[0]/'
 cfx = {S % 'exposure' + 'flags': flags(c['/Exposure/Flags']),
        S % 'exposure' + 'exposure': c['/Exposure/Strength'],
-       S % 'exposure' + 'maximum change': c['/Exposure/MaximumChange'],
-       S % 'exposure' + 'blend speed (0-1)': c['/Exposure/BlendSpeed'],
+       # not Void's .05 / .01: the camera crept up to its fixed exposure over the first seconds of a game
+       # (user 2026-12-22: "the weird brightening at the start"); this takes it there at once
+       S % 'exposure' + 'maximum change': '20',
+       S % 'exposure' + 'blend speed (0-1)': '1',
        S % 'exposure' + 'minimum': lo, S % 'exposure' + 'maximum': hi,
        S % 'exposure' + 'auto-exposure screen brightness': repr(2 ** float(c['/Exposure/AutoBrightness'])),
        S % 'exposure' + 'auto-exposure delay': c['/Exposure/AutoBrightnessDelay'],

@@ -227,3 +227,18 @@ implemented, also not forgable. Build in whatever way works."
 - Staged: Impacted_20261212_v1, content ID CD87DBB3B792502F9D191C103F366B35D725EE64, replacing Impacted_20261211_v4
   (deleted). Relay reconverted against it (382 placements, 1,091 of 10,000) and installed in the user's saves
   (usermapD48689C082BFB4170).
+
+
+## 2026-12-22: asteroid and base removed, slate gray pieces, start brightening
+
+- User: "Let's drop the asteroid with the base that's on Impacted." The main asteroid and the mining facility are gone, with
+  their collision (`scenario.py` FIXED, `make_level.py`). The second asteroid stays: Relay stands on it.
+- The building pieces are Impact's near-white slate gray (`tools/awash-port/slate.py`, `regray.py`). They are Awash's own tags;
+  Impacted's stronger, bluer light needs its own mix, so `build.sh` swaps that into the shared textures for the kit build and
+  restores Awash's afterwards, under the lock `.local/awash/pieces.lock`.
+- Start brightening: the camera's exposure was a fixed value it could only creep towards, so a match opened almost black and
+  climbed for over 8 seconds. `void_lighting.py` now lets it get there at once. Left: the game's own fade-in at spawn (about
+  1.6 s, HUD included), then object light easing up slightly for a few seconds.
+- Relay re-saved (`relay_build.sh`, `--keep-scenery asteroid_second`; 382 placements, 1,091 of 10,000).
+- Staged: Impacted_20261222_v1, content ID A306F8FCA1786CFCA7E964DD5F133C6D09CF3459, replacing Impacted_20261212_v1 (deleted).
+  Relay installed (usermapD48689C082BFB4170, sha256 9ecda493..., same day's man cannon fix: tools\warlock-conversion\FORGE-VARIANTS.md). PC port only; not run on an Xbox 360.

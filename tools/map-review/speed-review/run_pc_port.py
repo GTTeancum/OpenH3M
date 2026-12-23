@@ -21,6 +21,7 @@ p.add_argument('--seconds', type=int, default=170)
 p.add_argument('--captures', default=None)
 p.add_argument('--extra-args', default='', help='extra game options, space separated')
 p.add_argument('--extra-input', default='', help='extra steps, e.g. 120000:RSSLOWRIGHT+20000')
+p.add_argument('--layout-downs', type=int, default=0, help='pick the saved layout this many rows below the built-in entry')
 p.add_argument('--headless', action='store_true')
 p.add_argument('--benchmark-points', type=Path, help='text file of up to 3 lines: x y z yaw; uses the built-in spawn benchmark')
 p.add_argument('--benchmark-seconds', type=int, default=20)
@@ -74,7 +75,10 @@ inp = ['45000:DOWN+220', '46000:A+250', '55000:UP+220', '56000:A+250']
 if a.forge: inp.insert(1, '45500:DOWN+220')   # same route as run_stock_map.py --forge
 inp += [f'{58000 + n * 700}:{direction}+250' for n in range(steps)]
 confirm = max(70000, 58000 + steps * 700 + 500); delay = confirm - 70000
-inp += [f'{confirm}:A+250', f'{72000 + delay}:A+250', f'{74000 + delay}:DOWN+220', f'{95000 + delay}:A+250']
+# a saved layout: N rows below the map's own entry; the list needs up to 1.5 s to open (presses 0.5 s after it were lost, 2026-12-22)
+wait = 1000 + a.layout_downs * 400 if a.layout_downs else 0
+inp += [f'{confirm}:A+250'] + [f'{confirm + 1800 + k * 400}:DOWN+180' for k in range(a.layout_downs)]
+inp += [f'{72000 + delay + wait}:A+250', f'{74000 + delay + wait}:DOWN+220', f'{95000 + delay}:A+250']
 if a.fpsunlock:
     # With the frame cap off, long menu presses repeat; keep them short.
     inp = [step.rsplit('+', 1)[0] + '+50' for step in inp]

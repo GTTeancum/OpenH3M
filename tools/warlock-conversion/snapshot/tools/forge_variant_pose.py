@@ -52,6 +52,15 @@ def reach_axes(obj):
     return rotate(up, angle), up
 
 
+def man_cannon_axes(forward, up):
+    """Axes for Halo 3's man_cannon_forge that launch the way a Reach or Halo 4 man cannon does (2026-12-22, Relay).
+
+    Reach's ff_man_cannon_forge (and _light, _heavy) and Halo 4's fw_cannon_man launch along their own -x ('up' marker);
+    Halo 3's launches along its +y (left, 'lift_up' marker). Copying the axes left every cannon a quarter turn off.
+    """
+    return normalize(cross(up, forward)), up
+
+
 def h3_up(packed):
     face = packed & 7
     if face > 5:

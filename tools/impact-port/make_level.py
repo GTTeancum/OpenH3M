@@ -80,7 +80,7 @@ def read_jms(path):   # vertices and triangles of a version 8213 JMS with no mar
     return np.array(V), T
 
 
-for name in ('asteroid_main', 'asteroid_second', 'mining_facility'):
+for name in ('asteroid_second',):   # the main asteroid and its facility: out, user 2026-12-22
     info = json.loads((R / '.local' / 'impact' / 'objects' / (name + '.json')).read_text())
     V, T = read_jms(next((OBJ_DATA / name / 'collision').glob('*.[Jj][Mm][Ss]')))
     co = copy.deepcopy(fo)

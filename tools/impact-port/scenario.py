@@ -5,7 +5,8 @@ can go. Reuse void's skybox, give it the same starting treatment for spawns and 
              with Void's values) and the stock Valhalla object lighting and performance settings Void itself uses
   sky        Void's sky (build_sky.py)
   spawns     as Awash: 8 starting points and 16 respawn points in a ring on the grid, centred on the grid at GRID_XY
-  fixed      Impact's two large asteroids and its mining facility (asteroids.py) as scenery placed where Halo 4 has them,
+  fixed      Impact's second asteroid (asteroids.py), which Relay stands on, as scenery placed where Halo 4 has it; the main
+             asteroid and its mining facility were taken out on 2026-12-22 (user);
              not on the Forge menu (user 2026-12-12: "Impacted will have its two stock asteroids in their stock place, no
              Forging" / "The building on Impacted's asteroid will also be implemented, also not forgable")
   grid       Awash's Forge grid (its glowing Forge World grid, 35.1 x 35.1 units, top surface at its origin) at Z_GRID
@@ -70,7 +71,7 @@ for i in range(16):
 # Impact's asteroids and mining facility, fixed (see the header): each object's origin is the centre of its bounds in Halo 4's
 # world (asteroids.py writes it), so placed there with no rotation it stands where Halo 4 has it
 import json
-FIXED = ('asteroid_main', 'asteroid_second', 'mining_facility')
+FIXED = ('asteroid_second',)   # user 2026-12-22: "drop the asteroid with the base that's on Impacted" (asteroid_main, mining_facility)
 ops += [{'op': 'add', 'tag': T, 'block': 'Block:scenery palette', 'count': len(FIXED)}]
 for j, n in enumerate(FIXED):
     centre = json.load(open(W + B + 'impact' + B + 'objects' + B + n + '.json'))['centre_world_units']

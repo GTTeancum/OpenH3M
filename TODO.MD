@@ -20,6 +20,14 @@ delete the link before copying. Sword Base moved to the Isolation slot in the pr
   (spec in tools/h4-forge/spec), no Halo 4 code or data; saved layouts stay standard Halo 3 variants.
   Magnets are defined in code. Now: Forge Gulch, Forge Cove. Later: other maps incl. Void and Sandbox (stock Sandbox
   items have never had magnets; anchors to author).
+- Bring over Halo 4's "Base Shield, Small" as a Forge piece on all the new Forge maps (user 2026-12-22; not started).
+  Green, with its width adjusted to fit inside the teleporter frame ("Teleporter Frame (Reach Size)",
+  fi_teleporter_frame_fw, as around Cyanic's four teleporters). Two menu entries (user):
+  - "Base Shield, Small": lets everything through (players, shots, grenades).
+  - "Base Shield, Small (Solid)": the solid version.
+  Source: Halo 4's Forge strings (ui\strings\forge) have it as `dom_shield_sm`; its object files are not in the unpacked
+  kit copy (.local\forge-compare\H4EK) and still have to be located. Each map needs two free menu rows (a map holds
+  256; Awash is full, so two of its rows have to go). Maps with only the Halo 4-sized frame need the width checked.
 - Icebox (ho2h3, s3d_turf) DROPPED (user 2026-11-24). Last build: overlapping decals left out (see below); not play-tested.
 - Breakneck (ho2h3, cex_headlong) DROPPED: the visibility fix worked in play, but frame rate is below what is needed;
   dropped "in favor of headlong" (user wording; the exact replacement source is to be confirmed).

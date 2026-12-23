@@ -51,7 +51,7 @@ def widths(section, shields):
 
 if __name__ == '__main__':
     sys.path.insert(0, r'C:\Programming\GitHub\OpenH3M\tools\h1-port'); import h1tags
-    for section, tag, off in (('chiron', r'levels\test\putput\putput', (120, 20, 0)), ('boardingaction', r'levels\test\boardingaction\boardingaction', (0, 250, 0))):
+    for section, tag, off in (('chiron34', r'levels\test\putput\putput', (120, 60, 0)), ('boardingaction', r'levels\test\boardingaction\boardingaction', (0, 250, 0))):
         s = h1tags.read(tag + '.scenario')['Data']; pal = [q['name']['path'] for q in s['scenery palette']]
         sh = [(q['position'][0] + off[0], q['position'][1] + off[1], q['position'][2] + off[2], math.radians(q['rotation'][0]))
               for q in s['scenery'] if 0 <= q['type'] < len(pal) and pal[q['type']].endswith('teleporter')]

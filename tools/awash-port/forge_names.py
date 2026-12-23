@@ -71,9 +71,15 @@ for name, (key, obj) in pieces.items():
     sid, text = names[key].get(obj, (None, None))
     if text: out[name] = {'source': key, 'object': obj, 'string_id': sid, 'english': text}
     else: missing.append(f'{name} ({obj})')
+# Forge World-sized copies (fit_pieces.py): the source piece's name plus the size
+for n in (W / 'pieces-fw.txt').read_text().split():
+    s = out[n[:-3]]; out[n] = {**s, 'english': s['english'] + ' (Reach Size)'}
 report['pieces'] = out; report['missing'] = missing
 (W / 'forge-names.json').write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding='utf-8')
 d = K / 'data' / 'levels' / 'test' / 'awash' / 'strings'; d.mkdir(parents=True, exist_ok=True)
+# Impact's own structures on Awash's menu (2026-12-22, forge_palette.py): their names from Impacted's string list
+imp = (K / 'data/levels/test/impact/strings/impact_forge.txt').read_text(encoding='utf-16')
+for n, e in re.findall(r'^(bonanza_\w+) = "(.*)"', imp, re.M): out[n] = {'source': 'impact', 'english': e}
 body = '[Strings]\r\n' + ''.join(f'{n} = "{v["english"]}"\r\n' for n, v in out.items())
 (d / 'awash_forge.txt').write_bytes(b'\xff\xfe' + body.encode('utf-16-le'))
 print(len(out), 'named;', len(missing), 'without a source name:', missing[:20], {k: v for k, v in report.items() if k in KITS})
