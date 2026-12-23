@@ -192,6 +192,22 @@ Pose Compose(const Pose& a, const Pose& b) {
 }
 
 // ------------------------------------------------------------------ markers
+const MagnetTable* FitMagnets(std::string_view piece, const std::array<float, 6>& bounds) {
+  const auto* table = FindMagnets(piece);
+  if (table)
+    for (size_t i = 0; i < 6; ++i)
+      if (!(std::fabs(table->bounds[i] - bounds[i]) <= 0.02f)) return nullptr;
+  return table;
+}
+bool GameMarkerPiece(std::string_view piece) {
+  for (const std::string_view prefix : {"teleporter_sender", "teleporter_rec", "teleporter_2way", "ctf_", "assault_", "juggernaut_",
+                                        "koth_", "oddball_", "territory_", "vip_", "infection_", "respawn", "spawn"})
+    if (piece.starts_with(prefix)) return true;
+  return false;
+}
+PhysicsMode StartingPhysics(bool allBodiesFixed, bool gameMarker) {
+  return allBodiesFixed && !gameMarker ? PhysicsMode::Fixed : PhysicsMode::Normal;
+}
 std::vector<Marker> BuildMarkers(const MagnetTable& table, const Pose& node) {
   std::vector<Marker> result;
   const uint32_t count = std::min<uint32_t>(table.count, tuning::kMaxMarkers);
@@ -460,6 +476,115 @@ void AlignMagnet(const Editor& e, const Marker& h, const Marker& c, Quat& rotati
   position = Sub(c.worldPosition, QuatRotate(rotation, h.localPosition));
 }
 
+namespace {
+// How deep two pieces' model boxes run into each other (separating axes), 0 when they are apart or a size is unknown.
+float BoxOverlap(const std::array<float, 6>& a, const Quat& qa, const Vec3& pa,
+                 const std::array<float, 6>& b, const Quat& qb, const Vec3& pb) {
+  const auto known = [](const std::array<float, 6>& v) { return v[1] > v[0] && v[3] > v[2] && v[5] > v[4]; };
+  if (!known(a) || !known(b)) return 0;
+  const auto middle = [](const std::array<float, 6>& v, const Quat& q, const Vec3& p) {
+    return Add(p, QuatRotate(q, {(v[0] + v[1]) * 0.5f, (v[2] + v[3]) * 0.5f, (v[4] + v[5]) * 0.5f}));
+  };
+  const Vec3 between = Sub(middle(b, qb, pb), middle(a, qa, pa));
+  std::array<Vec3, 3> x, y;
+  for (unsigned i = 0; i < 3; ++i) {
+    Vec3 unit{}; unit[i] = 1;
+    x[i] = QuatRotate(qa, unit); y[i] = QuatRotate(qb, unit);
+  }
+  float depth = kFltMax;
+  const auto test = [&](Vec3 n) {
+    if (Normalize(n) < 1e-3f) return;
+    float reach = 0;
+    for (unsigned i = 0; i < 3; ++i)
+      reach += (a[2 * i + 1] - a[2 * i]) * 0.5f * std::abs(Dot(x[i], n)) + (b[2 * i + 1] - b[2 * i]) * 0.5f * std::abs(Dot(y[i], n));
+    depth = std::min(depth, reach - std::abs(Dot(between, n)));
+  };
+  for (const auto& n : x) test(n);
+  for (const auto& n : y) test(n);
+  for (const auto& n : x) for (const auto& m : y) test(Cross(n, m));
+  return std::max(depth, 0.f);
+}
+struct Join { Quat rotation; Vec3 position; const Marker *held, *target; };
+}  // namespace
+
+float AutoTurnLimit(const Editor& e) {
+  // With Rotation Snap in use the player's step decides the angle; only a turn smaller than half a step is ours.
+  if (e.rotationSnapMode != 0 && e.rotated)
+    return std::min(tuning::kAutoTurnDegrees, float(tuning::kRotationSnapDegrees[e.rotationSnapMode]) * 0.5f);
+  return tuning::kAutoTurnDegrees;
+}
+
+// The flush join for a held piece asked to have orientation `asked`: every pair of magnets in reach, in every
+// orientation that lines the two pieces up, judged as a whole (which magnets meet, how far to go, no interpenetration).
+static std::optional<Join> FindJoin(const Editor& e, const MagnetObject& held, const MagnetObject& target, const Quat& asked) {
+  float reach, theta;
+  Thresholds(e, held.radius, reach, theta);
+  const float limit = AutoTurnLimit(e) * kDegToRad;
+  const auto unit = [](const Basis& b) { return QuatNormalize(QuatFromBasis(b)); };
+  if (held.markers.empty() || target.markers.empty()) return std::nullopt;
+  const Marker& any = target.markers.front();
+  const Quat targetRotation = QuatNormalize(QuatMul(unit(any.worldBasis), QuatConj(unit(any.localBasis))));
+  const Vec3 targetOrigin = Sub(any.worldPosition, QuatRotate(targetRotation, any.localPosition));
+  // The orientations in which the pieces' own axes line up: every square turn relative to the target.
+  std::vector<Quat> square;
+  static const std::array<Vec3, 6> axes{{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
+  for (const auto& f : axes)
+    for (const auto& u : axes) {
+      if (std::abs(Dot(f, u)) > 0.5f) continue;
+      const Vec3 l = Cross(u, f);
+      const Quat q = QuatNormalize(QuatMul(targetRotation, QuatFromBasis({f[0], f[1], f[2], l[0], l[1], l[2], u[0], u[1], u[2]})));
+      if (QuatAngle(asked, q) < limit) square.push_back(q);
+    }
+  struct Option { Join join; float turn, cost; bool meets; };
+  std::vector<Option> options;
+  const auto consider = [&](const Quat& q, const Marker& h, const Marker& c) {
+    const Vec3 position = Sub(c.worldPosition, QuatRotate(q, h.localPosition));
+    std::vector<Vec3> places; unsigned raw = 0; float moved = 0;
+    for (const auto& a : held.markers) {
+      const Vec3 at = Add(position, QuatRotate(q, a.localPosition));
+      moved += Length(Sub(at, a.worldPosition));
+      bool meets = false, counted = false;
+      for (const auto& b : target.markers) meets = meets || Length(Sub(at, b.worldPosition)) <= tuning::kAutoTurnMeet;
+      for (const auto& m : places) counted = counted || Length(Sub(at, m)) < tuning::kAutoTurnApart;
+      raw += meets;
+      if (meets && !counted) places.push_back(at);
+    }
+    // Flush: two separate places meet, or both sides of a thin edge, or the two magnets face each other.
+    const bool facing = Dot(QuatRotate(QuatMul(q, unit(h.localBasis)), {1, 0, 0}), QuatRotate(unit(c.worldBasis), {1, 0, 0})) < -0.999f;
+    const float inside = BoxOverlap(held.bounds, q, position, target.bounds, targetRotation, targetOrigin);
+    // The nearest to where the piece really is, which also keeps a joined piece there; fewer meeting places and
+    // running into the other piece count as extra distance.
+    const float cost = moved / float(held.markers.size()) + (places.size() > 1 ? 0.f : reach * tuning::kAutoTurnSingle) +
+                       std::max(0.f, inside - tuning::kAutoTurnInside) * tuning::kAutoTurnInsideWeight;
+    options.push_back({{q, position, &h, &c}, QuatAngle(asked, q), cost, raw >= 2 || facing});
+  };
+  // ... and the two magnets face to face in quarter turns, for faces that are not square to the piece (01 4.1).
+  std::array<Quat, 4> faces;
+  for (unsigned i = 0; i < 4; ++i)
+    faces[i] = QuatNormalize(QuatMul(EulerToQuat({3.14159265f, 0, 0}), EulerToQuat({0, 0, float(i) * 1.57079633f})));
+  for (const auto& h : held.markers)
+    for (const auto& c : target.markers) {
+      if (!(Distance2YZX(c.worldPosition, h.worldPosition) < reach * reach)) continue;
+      for (const auto& q : square) consider(q, h, c);
+      for (const auto& f : faces) {
+        const Quat q = QuatNormalize(QuatMul(QuatMul(unit(c.worldBasis), f), QuatConj(unit(h.localBasis))));
+        if (!(QuatAngle(asked, q) < limit)) continue;
+        bool known = false;
+        for (const auto& s : square) known = known || QuatAngle(s, q) < 2e-3f;
+        if (!known) consider(q, h, c);
+      }
+    }
+  // A join that meets goes before a piece merely lined up at one point; then the smallest turns, within a margin that
+  // stops a piece asked to stand halfway between two orientations from flipping; then the cheapest.
+  bool meets = false; float smallest = kFltMax;
+  for (const auto& o : options) meets = meets || o.meets;
+  for (const auto& o : options) if (o.meets == meets) smallest = std::min(smallest, o.turn);
+  const Option* best = nullptr;
+  for (const auto& o : options)
+    if (o.meets == meets && o.turn <= smallest + tuning::kAutoTurnMargin * kDegToRad && (!best || o.cost < best->cost - 1e-4f)) best = &o;
+  return best ? std::optional(best->join) : std::nullopt;
+}
+
 MagnetPair FindMagnetCandidate(const Editor& e, const MagnetWorld& w) {
   MagnetPair out;
   if (!w.held || w.held->markers.empty()) return out;
@@ -500,6 +625,7 @@ MagnetPair FindMagnetCandidate(const Editor& e, const MagnetWorld& w) {
     if (score > bestScore && d2 < R * R) {
       bestScore = score;
       out.heldMarker = *bestH; out.candidateMarker = *bestC;
+      out.target = candidate;
       out.candidate = candidate.datum;
       out.state = 2;
     } else if (out.state != 2) {
@@ -512,7 +638,7 @@ MagnetPair FindMagnetCandidate(const Editor& e, const MagnetWorld& w) {
 
 MagnetPair MagnetStep(const Editor& e, const MagnetWorld& w, Pose& S, bool& snapped) {
   snapped = false;
-  const MagnetPair pair = FindMagnetCandidate(e, w);
+  MagnetPair pair = FindMagnetCandidate(e, w);
   if (pair.state != 2) return pair;
   const Vec3& v = w.processedMovement;
   // |v| accumulated y first, then x and z (01 5.2 step 4).
@@ -520,6 +646,13 @@ MagnetPair MagnetStep(const Editor& e, const MagnetWorld& w, Pose& S, bool& snap
   if (length > tuning::kMagnetMovementThreshold) return pair;
   Quat rotation; Vec3 position;
   AlignMagnet(e, pair.heldMarker, pair.candidateMarker, rotation, position);
+  if (const auto join = FindJoin(e, *w.held, pair.target, rotation)) {
+    rotation = join->rotation; position = join->position;
+    const Marker h = *join->held, c = *join->target;
+    pair.heldMarker = h; pair.candidateMarker = c;
+  } else if (e.rotationSnapMode == 0 || !e.rotated) {
+    return pair;  // nothing lines up within reach: the piece stays where the player holds it, never joined crooked
+  }
   S.SetBasis(BasisFromQuat(rotation));
   S.position = position;
   snapped = true;

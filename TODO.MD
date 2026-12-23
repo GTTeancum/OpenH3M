@@ -20,6 +20,15 @@ delete the link before copying. Sword Base moved to the Isolation slot in the pr
   (spec in tools/h4-forge/spec), no Halo 4 code or data; saved layouts stay standard Halo 3 variants.
   Magnets are defined in code. Now: Forge Gulch, Forge Cove. Later: other maps incl. Void and Sandbox (stock Sandbox
   items have never had magnets; anchors to author).
+- Forge Cove Scenery menu crash - PARKED (user 2026-12-21: noted, not being worked on now; Spartan is only for testing).
+  Picking a piece low in Forge's Scenery menu on Forge Cove closes the game (seen with block_2x2, row 68 counting from 0;
+  row 61 works). Happens with and without the 2026-12-21 magnet fix.
+  Cause (from Halo 3's code): the Forge menu list has room for 64 pieces per category and never checks the count
+  (sub_824BFA80 fills it, 12-byte rows from +268, count at +1036, so row 64 overwrites the count). Forge Cove's Scenery
+  has 118 pieces and Forge Gulch's 77, so Gulch is exposed too (not seen crashing). Installation 08 has 56 and is fine.
+  The Xbox 360 game should have the same limit (not tested).
+  Options: move pieces to other Forge categories so none exceeds 64 (as Installation 08 does; fixes both platforms), or
+  give Spartan a larger list (PC only).
 - Bring over Halo 4's "Base Shield, Small" as a Forge piece on all the new Forge maps (user 2026-12-22; not started).
   Green, with its width adjusted to fit inside the teleporter frame ("Teleporter Frame (Reach Size)",
   fi_teleporter_frame_fw, as around Cyanic's four teleporters). Two menu entries (user):

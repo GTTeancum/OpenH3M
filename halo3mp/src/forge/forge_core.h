@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace forge {
@@ -70,6 +71,14 @@ inline constexpr float kMagnetMovementThreshold = 0.5f;             // 01 6
 inline constexpr std::array<float, 5> kSnapRadiusFactor{0.10f, 0.25f, 0.50f, 0.75f, 1.00f};
 inline constexpr float kMagnetAngleDegrees = 45.0f;                 // 01 6
 inline constexpr float kMagnetOffsetWeight = 0.75f;                 // 01 3.2
+// Auto-turn: ours, not Halo 4's (user 2026-12-22; Halo 4 never turns a held piece, 01 4.2).
+inline constexpr float kAutoTurnDegrees = 44.0f;       // largest turn: to the nearest square, under kMagnetAngleDegrees
+inline constexpr float kAutoTurnMeet = 0.05f;          // magnets this close count as joined
+inline constexpr float kAutoTurnApart = 0.25f;         // joined magnets closer together than this count once
+inline constexpr float kAutoTurnMargin = 8.0f;         // orientations this close to the smallest turn compete on distance
+inline constexpr float kAutoTurnSingle = 0.5f;         // a single meeting place counts as this much of the reach farther
+inline constexpr float kAutoTurnInside = 0.1f;         // model boxes may run into each other this far for free
+inline constexpr float kAutoTurnInsideWeight = 2.0f;
 inline constexpr unsigned kDefaultSensitivity = 2;
 inline constexpr unsigned kMaxMarkers = 32, kMaxNearby = 64;
 inline constexpr std::array<int, 6> kRotationSnapDegrees{0, 90, 45, 30, 15, 5};
@@ -116,16 +125,17 @@ struct MagnetDef {
   Vec3 forward, up;       // frame (no behavioural effect, kept for exactness)
 };
 struct MagnetTable {
-  uint32_t map;           // map id
-  uint32_t tag;           // object definition datum
+  const char* piece;      // Forge palette name in the maps
   const char* name;
   const MagnetDef* magnets;
   uint32_t count;
+  float bounds[6];        // render model bounds x0 x1 y0 y1 z0 z1 of the piece the set was made for
 };
-// Look up the code-defined magnet set for a piece, or null (06 7).
-const MagnetTable* FindMagnets(uint32_t map, uint32_t tag);
-// Maps with Advanced Forge enabled (user decision; overview "Scope").
-bool AdvancedForgeMap(uint32_t map);
+// Look up the code-defined magnet set for a piece by its Forge palette name, or null (06 7).
+const MagnetTable* FindMagnets(std::string_view piece);
+// The same, but only when the piece's render model has the size the set was made for: some maps use one name for
+// different shapes (Foundation's sand_block_flat is not Sandbox's).
+const MagnetTable* FitMagnets(std::string_view piece, const std::array<float, 6>& bounds);
 
 // Runtime marker: local (node-relative) and world frames (01 1.2).
 struct Marker {
@@ -239,6 +249,7 @@ struct MagnetObject {
   float radius = 0;       // runtime bounding radius
   bool hasGroup = false;  // the object itself carries magnets
   std::vector<Marker> markers;  // its root's markers
+  std::array<float, 6> bounds{};  // the root's model bounds (auto-turn), all 0 when unknown
 };
 struct MagnetWorld {
   const MagnetObject* held = nullptr;
@@ -250,6 +261,7 @@ struct MagnetPair {
   uint32_t candidate = kNone;
   int state = 0;
   Marker heldMarker{}, candidateMarker{};
+  MagnetObject target;                   // the state 2 candidate (auto-turn)
 };
 Vec3 MagnetReferencePoint(const Editor& e, const Vec3& physicsPoint);
 MagnetPair FindMagnetCandidate(const Editor& e, const MagnetWorld& world);
@@ -259,6 +271,9 @@ MagnetPair FindMagnetCandidate(const Editor& e, const MagnetWorld& world);
 MagnetPair MagnetStep(const Editor& e, const MagnetWorld& world, Pose& submission, bool& snapped);
 // Alignment output (01 4).
 void AlignMagnet(const Editor& e, const Marker& h, const Marker& c, Quat& rotation, Vec3& position);
+// Auto-turn (ours, user 2026-12-22): MagnetStep also turns the held piece to the nearest orientation that is flush with
+// the target. The largest turn allowed, in degrees.
+float AutoTurnLimit(const Editor& e);
 
 // ---------------------------------------------------------------- contacts
 struct ContactSample {
@@ -377,6 +392,11 @@ Vec3 LeashCorrection(const Editor& e, const CameraInput& anchor, const Vec3& mon
 
 // ---------------------------------------------------------------- physics
 enum class PhysicsMode : uint16_t { Normal = 0x00, Fixed = 0x40, Phased = 0xc0 };
+// Physics mode a Forge piece starts with (user 2026-12-22, replaces Halo 4's Normal): Fixed for a piece whose
+// bodies are all authored fixed (building pieces), Normal for loose props and for game markers (teleporters,
+// flags, hills, spawns), which must still drop to the ground.
+bool GameMarkerPiece(std::string_view piece);
+PhysicsMode StartingPhysics(bool allBodiesFixed, bool gameMarker);
 // 04 4.2. States 0..3.
 unsigned SelectPhysicsState(PhysicsMode mode, bool variantObject, bool held,
                             bool hasKeyframedBody, bool settling);

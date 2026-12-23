@@ -74,7 +74,8 @@ if(OPENH3M_ADVANCED_FORGE)
         src/forge/forge_core.cpp
         src/forge/forge_magnets.cpp
         src/forge/forge_marker_material.cpp
-        src/forge/forge_native_tick.cpp)
+        src/forge/forge_native_tick.cpp
+        src/forge/forge_piece_names.cpp)
     target_compile_definitions(halo3mp PRIVATE OPENH3M_ADVANCED_FORGE=1)
     if(WIN32)
         target_link_libraries(halo3mp PRIVATE d3dcompiler)

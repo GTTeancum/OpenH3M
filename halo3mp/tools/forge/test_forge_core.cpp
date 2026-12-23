@@ -105,7 +105,7 @@ int main() {
   }
   // Magnets: a held 2x2 block beside another, within the snap radius, snaps flush.
   {
-    const MagnetTable* block = FindMagnets(1731, 0x900029C2);  // Wall, 2x2 (bound from the palette)
+    const MagnetTable* block = FindMagnets("ff_wall_2x2");
     Check(block && block->count == 8, "wall 2x2 magnet table");
     if (block) {
       Editor e; e.held = 1; e.magnetsEnabled = true;
@@ -166,7 +166,7 @@ int main() {
     Check(Near(ProcessSticks(r, 1, true).lookB, -1.f, 1e-4f), "swapped sticks with inverted look");
   }
   // Magnet step: snap, pull-away, out of range, orientation gap (01 5.2-5.4).
-  if (const MagnetTable* wall = FindMagnets(1731, 0x900029C2)) {
+  if (const MagnetTable* wall = FindMagnets("ff_wall_2x2")) {
     auto setup = [&](float x, Vec3 movement, float heldYawDeg, Pose& S, bool& snapped) {
       Editor e; e.held = 1; e.magnetsEnabled = true;
       Pose requested; requested.position = {x, 0, 0};
@@ -196,6 +196,109 @@ int main() {
     Check(!snapped && p.state == 1 && p.candidate == 2, "beyond snap radius: candidate shown, no snap");
     p = setup(2.3f, {0, 0, 0}, 50.f, S, snapped);
     Check(!snapped, "piece more than 45 degrees behind its requested turn: no snap");
+  }
+  // Auto-turn (ours): two round-base halves, cut faces together, closed and stable from any small error.
+  if (const MagnetTable* half = FindMagnets("ff_base_round")) {
+    auto run = [&](float yawDeg, float pitchDeg, float rollDeg, unsigned mode, unsigned ticks, Vec3 at, bool& snapped) {
+      Editor e; e.held = 1; e.magnetsEnabled = true; e.rotationSnapMode = mode; e.rotated = mode != 0;
+      Pose placed; Vec3 f, u; BasisFromEuler({0.7f, 0.1f, 0.05f}, f, u);
+      placed.forward = f; placed.up = u; placed.left = Cross(u, f); placed.position = {3, 4, 5};
+      Pose turned; BasisFromEuler({(180 + yawDeg) * 0.017453292f, pitchDeg * 0.017453292f, rollDeg * 0.017453292f}, f, u);
+      turned.forward = f; turned.up = u; turned.left = Cross(u, f); turned.position = at;
+      e.target = Compose(placed, turned); e.snappedBasis = e.target.GetBasis();
+      Pose actual = e.target;
+      for (unsigned i = 0; i < ticks; ++i) {
+        MagnetObject held; held.datum = 1; held.center = actual.position; held.radius = 5.7f; held.hasGroup = true;
+        held.markers = BuildMarkers(*half, actual);
+        MagnetObject other; other.datum = 2; other.center = placed.position; other.radius = 5.7f; other.hasGroup = true;
+        other.markers = BuildMarkers(*half, placed);
+        MagnetWorld w; w.held = &held; w.heldPhysicsPoint = actual.position;
+        w.nearby = [&](const Vec3&, float) { return std::vector<MagnetObject>{held, other}; };
+        actual = e.target; MagnetStep(e, w, actual, snapped);
+      }
+      const Quat relative = QuatMul(QuatConj(QuatFromBasis(placed.GetBasis())), QuatFromBasis(actual.GetBasis()));
+      const float turn = QuatAngle(relative, EulerToQuat({3.14159265f, 0, 0}));
+      return std::pair{turn / 0.017453292f, Length(Sub(actual.position, placed.position))};
+    };
+    bool snapped;
+    for (float yaw : {-19.f, -8.f, 0.f, 3.f, 12.f, 19.f}) {
+      const auto one = run(yaw, 0, 0, 0, 1, {0.1f, 0.1f, 0}, snapped), many = run(yaw, 0, 0, 0, 50, {0.1f, 0.1f, 0}, snapped);
+      Check(snapped && one.first < 0.1f && one.second < 1e-3f, "round base halves close in one step");
+      Check(snapped && many.first < 0.1f && many.second < 1e-3f, "and stay closed");
+    }
+    const auto tilted = run(5, 6, -7, 0, 50, {0.1f, 0.1f, 0.1f}, snapped);
+    Check(snapped && tilted.first < 0.1f && tilted.second < 1e-3f, "tilt is taken out as well");
+    Check(run(30, 0, 0, 0, 50, {0.1f, 0.1f, 0}, snapped).first < 0.1f && snapped, "30 degrees off closes too");
+    Check(run(40, 5, 0, 0, 50, {0.1f, 0.1f, 0}, snapped).first < 0.1f && snapped, "40 degrees off closes too");
+    Check(Near(run(10, 0, 0, 4, 50, {0.1f, 0.1f, 0}, snapped).first, 10.f, 0.1f), "15 degree Rotation Snap: 10 degrees kept");
+    Check(run(6, 0, 0, 4, 50, {0.1f, 0.1f, 0}, snapped).first < 0.1f, "15 degree Rotation Snap: 6 degrees closed");
+  }
+  // Pieces with one joining place: a bridge end and a thin wall's side are squared up too, and stay put.
+  for (const auto& [name, at] : {std::pair<const char*, Vec3>{"fi_bridge_2x1", {1.12f, 0.05f, 0}}, {"rustwall", {0.02f, 1.85f, 0.03f}}, {"ff_bridge_2x3", {0, 0, 0}}}) {
+    const MagnetTable* t = FindMagnets(name); Check(t, name); if (!t) continue;
+    Vec3 step = at;
+    if (step[0] == 0 && step[1] == 0) step = {t->magnets[0].position[0] * 2.f, t->magnets[0].position[1] * 2.f, 0.05f};
+    Editor e; e.held = 1; e.magnetsEnabled = true; Vec3 f, u; BasisFromEuler({10 * 0.017453292f, 0, 0}, f, u);
+    e.target.forward = f; e.target.up = u; e.target.left = Cross(u, f); e.target.position = step;
+    Pose actual = e.target; bool snapped = false;
+    for (int i = 0; i < 50; ++i) {
+      MagnetObject held; held.datum = 1; held.center = actual.position; held.radius = 1.5f; held.hasGroup = true; held.markers = BuildMarkers(*t, actual);
+      MagnetObject other; other.datum = 2; other.radius = 1.5f; other.hasGroup = true; other.markers = BuildMarkers(*t, Pose{});
+      MagnetWorld w; w.held = &held; w.heldPhysicsPoint = actual.position; w.nearby = [&](const Vec3&, float) { return std::vector<MagnetObject>{held, other}; };
+      actual = e.target; MagnetStep(e, w, actual, snapped);
+    }
+    std::printf("%s: snapped %d angle %.3f at %.3f %.3f %.3f\n", name, snapped, std::atan2(actual.forward[1], actual.forward[0]) * 57.29578f, actual.position[0], actual.position[1], actual.position[2]);
+    Check(snapped && std::fabs(actual.forward[1]) < 1e-3f, "single joining place squared up");
+  }
+  // Every piece against a copy of itself standing at an angle, held crooked at every pair of magnets: a join is always
+  // lined up with the target, never left crooked, and holds still.
+  {
+    unsigned pieces = 0, joins = 0, flush = 0;
+    for (const char* name : {"ff_wall_2x2", "ff_base_round", "ff_bridge_2x2", "ff_bridge_2x3", "ff_cylinder_big", "ff_cylinder_small",
+                             "ff_bunker_covered", "ff_bunker_full", "ff_bunker_low", "ff_bunker_stair", "ff_arena_window",
+                             "sand_wall_halfdoor", "sand_large_halfcube", "sand_cylinder", "fi_base_round", "fi_wall_2x2",
+                             "fi_bridge_2x1", "bonanza_corridor", "bonanza_corridor_t", "rustwall", "container_large"}) {
+      const MagnetTable* t = FindMagnets(name);
+      Check(t, name); if (!t) continue; ++pieces;
+      Vec3 f, u; BasisFromEuler({0.3f, 0.12f, -0.09f}, f, u);
+      Pose placed; placed.forward = f; placed.up = u; placed.left = Cross(u, f); placed.position = {3, 4, 5};
+      const auto markers = BuildMarkers(*t, placed);
+      float radius = 0;
+      for (int i = 0; i < 3; ++i) radius += (t->bounds[2 * i + 1] - t->bounds[2 * i]) * (t->bounds[2 * i + 1] - t->bounds[2 * i]) / 4;
+      radius = std::sqrt(radius);
+      const auto object = [&](uint32_t datum, const Pose& p) {
+        MagnetObject o; o.datum = datum; o.center = p.position; o.radius = radius; o.hasGroup = true; o.markers = BuildMarkers(*t, p);
+        for (int i = 0; i < 6; ++i) o.bounds[i] = t->bounds[i];
+        return o;
+      };
+      for (const float yaw : {-38.f, -12.f, 7.f, 30.f})
+        for (const auto& h : t->count ? BuildMarkers(*t, Pose{}) : std::vector<Marker>{})
+          for (const auto& c : markers) {
+            Editor e; e.held = 1; e.magnetsEnabled = true;
+            Pose turned; BasisFromEuler({yaw * 0.017453292f, 0.05f, 0.03f}, f, u);
+            turned.forward = f; turned.up = u; turned.left = Cross(u, f);
+            e.target = Compose(placed, turned);
+            e.target.position = Sub(c.worldPosition, QuatRotate(QuatNormalize(QuatFromBasis(e.target.GetBasis())), h.localPosition));
+            Pose actual = e.target, before; bool snapped = false;
+            for (int i = 0; i < 12; ++i) {
+              const MagnetObject held = object(1, actual), other = object(2, placed);
+              MagnetWorld w; w.held = &held; w.heldPhysicsPoint = actual.position;
+              w.nearby = [&](const Vec3&, float) { return std::vector<MagnetObject>{held, other}; };
+              before = actual; actual = e.target; MagnetStep(e, w, actual, snapped);
+            }
+            ++joins;
+            Check(snapped && Length(Sub(before.position, actual.position)) < 1e-3f, "an angled join snaps and holds still");
+            const float turn = QuatAngle(QuatFromBasis(e.target.GetBasis()), QuatFromBasis(actual.GetBasis())) * 57.29578f;
+            Check(turn <= 44.1f, "turn within the limit");
+            // Lined up: one of the piece's own axes runs along each of the target's.
+            float worst = 1;
+            for (const auto& a : {placed.forward, placed.left, placed.up})
+              worst = std::min(worst, std::max({std::fabs(Dot(a, actual.forward)), std::fabs(Dot(a, actual.left)), std::fabs(Dot(a, actual.up))}));
+            flush += worst > 0.99999f;
+          }
+    }
+    std::printf("auto-turn: %u pieces, %u angled joins, %u square to the target\n", pieces, joins, flush);
+    Check(flush == joins, "every angled join of these square pieces ends flush");
   }
   // Held update: snap applies only after a turn, jumping at the half step (04 3.2).
   {
@@ -294,8 +397,17 @@ int main() {
     auto back = CommitCoordinates(panel, 1.f, {});
     Check(Near(EulerFromBasis(back.forward, back.up)[0], 29.f * 0.017453292f, 1e-4f), "commit rebuilds orientation");
   }
-  Check(!FindMagnets(1730, 0x90002A87), "Cove-only block is not on Gulch");
-  Check(!AdvancedForgeMap(1000), "other maps disabled");
+  Check(!FindMagnets("ff_rock_arch"), "rocks have no magnets");
+  Check(FindMagnets("ff_bridge_2x3") == FindMagnets("ff_bridge_2x3") && FindMagnets("ff_bridge_2x3") != FindMagnets("ff_bridge_2x2"), "pieces are told apart by name");
+  {
+    const MagnetTable* flat = FindMagnets("sand_block_flat");
+    std::array<float, 6> size{}; for (int i = 0; i < 6; ++i) size[i] = flat->bounds[i];
+    Check(FitMagnets("sand_block_flat", size) == flat, "a piece of the right size gets its magnets");
+    size[1] += 0.5f; Check(!FitMagnets("sand_block_flat", size), "same name, other size: no magnets");
+    Check(StartingPhysics(true, false) == PhysicsMode::Fixed, "building pieces start fixed");
+    Check(StartingPhysics(false, false) == PhysicsMode::Normal, "loose props start normal");
+    Check(GameMarkerPiece("ctf_flag_spawn_point") && !GameMarkerPiece("fi_teleporter_frame") && StartingPhysics(true, true) == PhysicsMode::Normal, "game markers start normal");
+  }
   std::printf("%s (%d failures)\n", failures ? "FAILED" : "all checks passed", failures);
   return failures ? 1 : 0;
 }

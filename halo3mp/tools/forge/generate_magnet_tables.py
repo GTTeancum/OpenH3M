@@ -6,25 +6,26 @@ Output: halo3mp/src/forge/forge_magnets.cpp (code tables; no data file).
 Rows the parser cannot place unambiguously are reported and must be authored
 by hand in OVERRIDES below.
 
-Usage: python generate_magnet_tables.py <06-magnet-placement-rules.md> <forge_magnets.cpp> [palettes.json]
+Usage: python generate_magnet_tables.py <06-magnet-placement-rules.md> <forge_magnets.cpp> <palettes.json>
 
-Tables are bound to the pieces in the installed maps by name: palettes.json
-(from extract_palettes.py) lists each map's Forge palette, piece name ->
-object definition. Spec pieces absent from a map stay in the source unbound.
+Tables are bound to Forge palette names; Spartan matches them at run time against
+the names in the map file it loaded, so a rebuilt map keeps its magnets.
+palettes.json (from extract_palettes.py) lists the names in the installed maps with
+each piece's model bounds: every piece bound to a spec table must have the spec's
+"Our bounds" (within 0.011), or nothing is written.
 """
 import json
 import math
 import re
 import sys
 
-SPEC, OUT = sys.argv[1], sys.argv[2]
-PALETTES = sys.argv[3] if len(sys.argv) > 3 else None
-MAPS = {'Gulch': 1730, 'Cove': 1731}
+from derived_magnets import DERIVED
+
+SPEC, OUT, PALETTES = sys.argv[1:4]
 # Void (1755): its pieces are Reach Forge World objects under their own object names. A spec table is bound to a
 # Void piece when the names match (pieces shared with Gulch/Cove) or through VOID_NAMES below (Void object name ->
 # spec name; user 2026-11-28 "write magnets for the remaining pieces"). Every bound piece's model bounds were
 # checked against the spec's "Our bounds" (all within 0.01).
-VOID = 1755
 VOID_NAMES = {
     'ff_large_brace': 'Brace, Large', 'ff_plat_1x1_flat': 'Block, 1x1, Flat', 'ff_plat_1x1_short': 'Block, 1x1, Short',
     'ff_plat_1x1_tall': 'Block, 1x1 Tall', 'ff_plat_1x1_tall_thin': 'Block, 1x1, Tall and Thin',
@@ -44,6 +45,14 @@ VOID_NAMES = {
     'ff_ramp_circle_small': 'Ramp, Circular, Small', 'ff_ramp_plat': 'Platform, Ramped', 'ff_stair_case': 'Staircase',
     'ff_tunnel_3x3': 'Tunnel, Long', 'ff_walkway_small': 'Walkway, Large', 'ff_wall_2x2_window': 'Window, Double',
     'ff_wall_2x4': 'Wall, Double',
+}
+
+# Forge Gulch and Forge Cove names (packages of 2026-12-12) whose words differ from the spec's.
+BASE_NAMES = {
+    'brace_large': 'Brace, Large', 'corner_45': 'Corner, 45 Degrees', 'plat_2x2_corner': 'Corner, 2x2',
+    'plat_4x4_corner': 'Corner, 4x4', 'plat_landing_pad': 'Landing Pad', 'plat_ramped': 'Platform, Ramped',
+    'plat_y': 'Platform, Y', 'plat_y_large': 'Platform, Y, Large', 'block_5x1_flat': 'Block, 5x1, Short',
+    'block_1x1_tall_thin': 'Block, 1x1, Tall and Thin', 'railing_short': 'Railing, Small', 'ramp_4x2': 'Ramp, XL', 'stair_case': 'Staircase', 'walkway': 'Walkway, Large',
 }
 
 # Void pieces with no spec table, derived from Void's own collision geometry by the spec 06 rules (user decision
@@ -132,7 +141,6 @@ AUTHORED = [
 # outward face normal (U5), up +Z; top-centre magnets face +Z. Man Cannon uses its spec table (same stock object as
 # Forge Gulch's). No magnets (U10): barricade, antenna mast, fusion coil, pallet, grav lift, shield door, sword
 # holder, lights, screen effects, golf items, damage sphere.
-SANDBOX = 730
 TOP = [0., 0., 1.]
 
 
@@ -331,7 +339,7 @@ SANDBOX_AUTHORED = [
 AUTHORED += [(n, k, ('sandbox', o), r, b) for n, k, o, r, b in SANDBOX_AUTHORED]
 AUTHORED_OBJECTS = {}
 for _n, _k, _o, _r, _b in AUTHORED:
-    AUTHORED_OBJECTS[(SANDBOX, _o[1]) if isinstance(_o, tuple) else (VOID, _o)] = _n
+    AUTHORED_OBJECTS[_o[1] if isinstance(_o, tuple) else _o] = _n
 AX = {'X': 0, 'Y': 1, 'Z': 2}
 NUM = r'(-?\d+(?:\.\d+)?)'
 
@@ -457,19 +465,19 @@ def tokens(name):
 
 
 def main():
-    palettes = json.load(open(PALETTES)) if PALETTES else {}
+    palettes = json.load(open(PALETTES))
     text = open(SPEC, encoding='utf8').read()
     body = text.split('## 7. Exact per-piece magnet sets', 1)[1]
     body = body.split('## User decision, 2026-11-26', 1)[0]
     pieces = re.split(r'\n#### ', body)[1:]
-    out_pieces, problems, total, unbound = [], [], 0, []
+    out_pieces, problems, total, unbound, spec_bounds = [], [], 0, [], {}
     for chunk in pieces:
         head = chunk.split('\n', 1)[0]
         m = re.match(r'(.*) \((.*), (\d+) magnets?\)$', head)
         name, kind, count = m.group(1), m.group(2), int(m.group(3))
         em = re.search(r'^Entries: (.*?)\. Our bounds X ' + NUM + r'\.\.' + NUM + ', Y ' + NUM + r'\.\.' + NUM +
                        ', Z ' + NUM + r'\.\.' + NUM, chunk, re.M)
-        entries = [(MAPS[k], int(v, 16)) for k, v in re.findall(r'(Gulch|Cove) (0x[0-9A-F]+)', em.group(1))]
+        spec_bounds[name] = [float(em.group(k)) for k in range(2, 8)]
         bounds = {'X': (float(em.group(2)), float(em.group(3))), 'Y': (float(em.group(4)), float(em.group(5))),
                   'Z': (float(em.group(6)), float(em.group(7)))}
         rows = []
@@ -488,14 +496,17 @@ def main():
         if len(rows) != count:
             problems.append('%s: %d rows, header says %d' % (name, len(rows), count))
         total += len(rows)
-        out_pieces.append((name, kind, entries, rows))
+        out_pieces.append((name, kind, rows))
     for name, kind, obj, rows, basis in AUTHORED:
         where = 'stock Sandbox' if isinstance(obj, tuple) else 'Void'
-        out_pieces.append((name, kind + '; derived from ' + where + ' geometry: ' + basis, [],
+        out_pieces.append((name, kind + '; derived from ' + where + ' geometry: ' + basis,
                            [(k + 1, pos, f, UP if abs(f[2]) < 0.5 else PX)
                             for k, (pos, f) in enumerate(rows)]))
         total += len(rows)
-    for name, kind, entries, rows in out_pieces:
+    for pname, kind, bounds, basis, rows in DERIVED:
+        out_pieces.append((pname, kind + '; ' + basis, [(k + 1, p, f, u) for k, (p, f, u) in enumerate(rows)]))
+        total += len(rows)
+    for name, kind, rows in out_pieces:
         for n, pos, f, u in rows:
             if abs(f[0] * u[0] + f[1] * u[1] + f[2] * u[2]) > 0.001:
                 problems.append('%s #%d: forward and up are not perpendicular' % (name, n))
@@ -506,45 +517,51 @@ def main():
              '// tools/h4-forge/spec/06-magnet-placement-rules.md section 7. Do not edit by hand:',
              '// change the generator (or its OVERRIDES) and regenerate.',
              "// Positions are in each piece's own frame (Z up); order is the spec order.",
-             '// Bound by piece name to the Forge palettes of the installed maps (tools/forge/palettes.json).',
+             '// Bound by Forge palette name; the names come from the installed maps (tools/forge/palettes.json).',
              '#include "forge_core.h"', '', 'namespace forge {', 'namespace {']
     tables = []
-    for i, (name, kind, entries, rows) in enumerate(out_pieces):
+    all_names = {n for pal in palettes.values() for n in pal['pieces']}
+    taken = {}
+    derived_bounds = {row[0]: row[2] for row in DERIVED}
+
+    def owner(pname, name):
+        explicit = VOID_NAMES.get(pname) or BASE_NAMES.get(pname) or AUTHORED_OBJECTS.get(pname)
+        return explicit == name if explicit else tokens(pname) == tokens(name)
+
+    for i, (name, kind, rows) in enumerate(out_pieces):
         lines.append('// %s (%s, %d magnets)' % (name, kind, len(rows)))
         lines.append('constexpr MagnetDef kPiece%d[] = {' % i)
         for n, pos, f, u in rows:
             lines.append('    {%s, %s, %s},  // %d' % (vec(pos), vec(f), vec(u), n))
         lines.append('};')
-        bound = []
-        base_names = set()
-        for mp in MAPS.values():
-            base_names |= set(palettes.get(str(mp), {}).get('pieces', {}))
-        for mp, pal in sorted(palettes.items()):
-            for pname, tag in pal['pieces'].items():
-                if int(mp) == VOID:
-                    ok = (pname in base_names and tokens(pname) == tokens(name)) or VOID_NAMES.get(pname) == name \
-                        or AUTHORED_OBJECTS.get((VOID, pname)) == name
-                elif int(mp) == SANDBOX:
-                    ok = AUTHORED_OBJECTS.get((SANDBOX, pname)) == name or tokens(pname) == tokens(name)
-                else:
-                    ok = tokens(pname) == tokens(name)
-                if ok:
-                    bound.append((int(mp), tag, pname))
-        if not palettes:
-            bound = [(mp, tag, '') for mp, tag in entries]
-        for mp, tag, pname in bound:
-            tables.append('    {%d, 0x%08X, "%s", kPiece%d, %d},  // %s' % (mp, tag, name.replace('"', ''), i, len(rows), pname))
+        bound = [name] if name in derived_bounds else sorted(pname for pname in all_names if owner(pname, name))
+        for pname in bound:
+            if pname in taken:
+                problems.append('%s: bound to both %s and %s' % (pname, taken[pname], name))
+            taken[pname] = name
+            sizes = [derived_bounds[pname]] if pname in derived_bounds else []
+            sizes += [pal['pieces'][pname]['bounds'] for pal in palettes.values() if pname in pal['pieces']]
+            if None in sizes or max(abs(x - y) for size in sizes for x, y in zip(size, sizes[0])) > 0.011:
+                problems.append('%s: no single model size (%s)' % (pname, sizes))
+                continue
+            for mp, pal in palettes.items():
+                got = pal['pieces'].get(pname, {}).get('bounds')
+                if name not in spec_bounds or pname not in pal['pieces']:
+                    continue
+                if got is None or max(abs(x - y) for x, y in zip(got, spec_bounds[name])) > 0.011:
+                    problems.append('%s on map %s: bounds %s, spec %s has %s' % (pname, mp, got, name, spec_bounds[name]))
+            tables.append('    {"%s", "%s", kPiece%d, %d, {%s}},' % (
+                pname, name.replace('"', ''), i, len(rows), ', '.join(fl(x) for x in sizes[0])))
         if palettes and not bound:
             unbound.append(name)
+    if problems:
+        print('\n'.join(problems))
+        sys.exit(1)
     lines += ['}  // namespace', '', 'constexpr MagnetTable kTables[] = {'] + tables + ['};', '',
-              'const MagnetTable* FindMagnets(uint32_t map, uint32_t tag) {',
-              '  if (!AdvancedForgeMap(map)) return nullptr;',
+              'const MagnetTable* FindMagnets(std::string_view piece) {',
               '  for (const auto& t : kTables)',
-              '    if (t.map == map && t.tag == tag) return &t;',
+              '    if (piece == t.piece) return &t;',
               '  return nullptr;', '}', '',
-              '// User decisions: Forge Gulch (1730) and Forge Cove (1731), 2026-11-26; Void (1755), 2026-11-28;',
-              '// Sandbox (730), 2026-11-29.',
-              'bool AdvancedForgeMap(uint32_t map) { return map == 1730 || map == 1731 || map == 1755 || map == 730; }', '',
               '}  // namespace forge', '']
     open(OUT, 'w', encoding='utf8', newline='\n').write('\n'.join(lines))
     print('pieces %d, bound entries %d, magnets %d' % (len(out_pieces), len(tables), total))

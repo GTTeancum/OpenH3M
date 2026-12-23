@@ -2,7 +2,7 @@
 // tools/h4-forge/spec/06-magnet-placement-rules.md section 7. Do not edit by hand:
 // change the generator (or its OVERRIDES) and regenerate.
 // Positions are in each piece's own frame (Z up); order is the spec order.
-// Bound by piece name to the Forge palettes of the installed maps (tools/forge/palettes.json).
+// Bound by Forge palette name; the names come from the installed maps (tools/forge/palettes.json).
 #include "forge_core.h"
 
 namespace forge {
@@ -1361,242 +1361,1734 @@ constexpr MagnetDef kPiece143[] = {
     {{1.582f, -0.824f, 0.231f}, {0.6866f, -0.727f, 0.f}, {0.f, 0.f, 1.f}},  // 5
     {{1.582f, -0.824f, 1.825f}, {0.6866f, -0.727f, 0.f}, {0.f, 0.f, 1.f}},  // 6
 };
+// fi_antenna (from ff_antenna; ff_antenna set turned 90 degrees, on this piece's own planes, 3 magnets)
+constexpr MagnetDef kPiece144[] = {
+    {{0.f, -0.692f, 0.595f}, {0.f, -1.f, 0.f}, {1.f, 0.f, 0.f}},  // 1
+    {{0.f, 0.504f, 0.595f}, {0.f, 1.f, 0.f}, {1.f, 0.f, 0.f}},  // 2
+    {{0.f, 0.f, 0.f}, {0.f, 0.f, -1.f}, {1.f, 0.f, 0.f}},  // 3
+};
+// fi_arch_brace (from ff_arch_brace; ff_arch_brace set turned 180 degrees, on this piece's own planes, 5 magnets)
+constexpr MagnetDef kPiece145[] = {
+    {{-2.7f, -0.046f, 4.075f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.7f, -0.046f, 1.875f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.113f, -1.294f, 0.225f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.113f, 1.202f, 0.225f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{2.1f, -0.046f, 1.875f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// fi_arena_wall (from ff_arena_wall; ff_arena_wall set turned 0 degrees, on this piece's own planes, 9 magnets)
+constexpr MagnetDef kPiece146[] = {
+    {{0.f, -0.3f, -5.9f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.3f, -5.9f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-5.f, 0.3f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 0.3f, 5.9f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.3f, 5.9f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{5.f, 0.3f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{5.f, -0.3f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{5.f, -0.3f, 0.f}, {0.f, -1.f, 0.f}, {1.f, 0.f, 0.f}},  // 8
+    {{-5.f, -0.3f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+};
+// fi_arena_window (from ff_arena_window; ff_arena_window set turned 180 degrees, on this piece's own planes, 16 magnets)
+constexpr MagnetDef kPiece147[] = {
+    {{-0.295f, -0.3f, -0.05f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-5.795f, 0.3f, -3.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{7.105f, 0.f, -0.05f}, {0.71f, 0.f, 0.71f}, {-0.71f, 0.f, 0.71f}},  // 3
+    {{-0.295f, -0.3f, 3.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{4.105f, -0.3f, 3.f}, {0.71f, 0.f, 0.71f}, {-0.71f, 0.f, 0.71f}},  // 5
+    {{9.31f, -0.3f, -3.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.295f, -0.3f, -3.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-8.795f, 0.f, -0.05f}, {-0.71f, 0.f, -0.71f}, {-0.71f, 0.f, 0.71f}},  // 8
+    {{-9.3f, 0.3f, 3.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-5.795f, -0.3f, -3.1f}, {-0.71f, 0.f, -0.71f}, {-0.71f, 0.f, 0.71f}},  // 10
+    {{4.105f, 0.3f, 3.f}, {0.71f, 0.f, 0.71f}, {-0.71f, 0.f, 0.71f}},  // 11
+    {{9.31f, 0.3f, -3.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+    {{-0.295f, 0.3f, -3.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 13
+    {{-9.3f, -0.3f, 3.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 14
+    {{-0.295f, 0.3f, -0.05f}, {0.f, 0.f, 1.f}, {0.f, 1.f, 0.f}},  // 15
+    {{-0.295f, 0.3f, 3.f}, {0.f, 0.f, 1.f}, {0.f, 1.f, 0.f}},  // 16
+};
+// fi_arena_window_fw (from ff_arena_window; ff_arena_window set turned 0 degrees, on this piece's own planes, 16 magnets)
+constexpr MagnetDef kPiece148[] = {
+    {{-0.03f, 0.3f, 0.03f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{5.47f, -0.3f, -3.02f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-7.43f, 0.f, 0.03f}, {-0.71f, 0.f, 0.71f}, {0.71f, 0.f, 0.71f}},  // 3
+    {{-0.03f, 0.3f, 3.08f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-4.43f, 0.3f, 3.08f}, {-0.71f, 0.f, 0.71f}, {0.71f, 0.f, 0.71f}},  // 5
+    {{-9.63f, 0.3f, -3.02f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.03f, 0.3f, -3.02f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{8.47f, 0.f, 0.03f}, {0.71f, 0.f, -0.71f}, {0.71f, 0.f, 0.71f}},  // 8
+    {{8.97f, -0.3f, 3.08f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{5.47f, 0.3f, -3.02f}, {0.71f, 0.f, -0.71f}, {0.71f, 0.f, 0.71f}},  // 10
+    {{-4.43f, -0.3f, 3.08f}, {-0.71f, 0.f, 0.71f}, {0.71f, 0.f, 0.71f}},  // 11
+    {{-9.63f, -0.3f, -3.02f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+    {{-0.03f, -0.3f, -3.02f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 13
+    {{8.97f, 0.3f, 3.08f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 14
+    {{-0.03f, -0.3f, 0.03f}, {0.f, 0.f, 1.f}, {0.f, -1.f, 0.f}},  // 15
+    {{-0.03f, -0.3f, 3.08f}, {0.f, 0.f, 1.f}, {0.f, -1.f, 0.f}},  // 16
+};
+// fi_bank_1x1 (from ff_bank_1x1; ff_bank_1x1 set turned 0 degrees, on this piece's own planes, 3 magnets)
+constexpr MagnetDef kPiece149[] = {
+    {{-0.491f, 0.491f, -0.502f}, {-0.7071f, 0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.491f, 0.001f, -0.502f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.001f, 0.491f, -0.502f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// fi_bank_1x2 (from ff_bank_1x2; ff_bank_1x2 set turned 0 degrees, on this piece's own planes, 3 magnets)
+constexpr MagnetDef kPiece150[] = {
+    {{-0.008f, 0.994f, -0.517f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.505f, 0.994f, -0.517f}, {-0.8988f, 0.4384f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.505f, -0.002f, -0.517f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// fi_bank_2x1 (from ff_bank_2x1; ff_bank_2x1 set turned 0 degrees, on this piece's own planes, 3 magnets)
+constexpr MagnetDef kPiece151[] = {
+    {{0.f, -0.988f, -0.488f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.003f, -0.494f, -0.488f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.982f, -0.494f, -0.488f}, {-0.4384f, 0.8988f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// fi_bank_2x2 (from ff_bank_2x2; ff_bank_2x2 set turned 180 degrees, on this piece's own planes, 3 magnets)
+constexpr MagnetDef kPiece152[] = {
+    {{0.f, 1.997f, -0.508f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.992f, 0.f, -0.508f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.995f, 0.997f, -0.508f}, {-0.7071f, 0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// fi_base_round (from ff_base_round; ff_base_round set turned 180 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece153[] = {
+    {{0.f, -3.25f, 0.05f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -1.724f, 1.7f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 2.75f, -0.15f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.375f, -3.25f, 0.05f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{1.375f, -3.25f, 0.05f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{2.333f, -2.508f, 1.65f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-2.333f, -2.508f, 1.65f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 2.253f, 1.65f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{6.f, -2.508f, -0.15f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-6.f, -2.508f, -0.15f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_base_strut (from ff_base_strut; ff_base_strut set turned 0 degrees, on this piece's own planes, 7 magnets)
+constexpr MagnetDef kPiece154[] = {
+    {{0.005f, -0.035f, -1.91f}, {0.f, 0.f, -1.f}, {0.f, -1.f, 0.f}},  // 1
+    {{0.005f, 0.99f, -0.404f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.005f, 0.99f, 1.359f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.005f, 0.59f, -1.77f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.005f, -0.54f, -1.769f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.519f, -0.033f, -1.769f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.509f, -0.033f, -1.769f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+};
+// fi_brace (from ff_brace; ff_brace set turned 0 degrees, on this piece's own planes, 6 magnets)
+constexpr MagnetDef kPiece155[] = {
+    {{0.1f, 0.f, 1.794f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.097f, 0.9f, -1.206f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.097f, -0.9f, -1.206f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.397f, -0.9f, -1.206f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.397f, 0.9f, -1.206f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.2f, 0.f, 1.794f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
+// fi_bridge_2x1 (from ff_bridge_2x1; ff_bridge_2x1 set turned 0 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece156[] = {
+    {{0.501f, 0.f, -0.002f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.497f, 0.f, -0.002f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.497f, 0.f, -0.152f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.501f, 0.f, -0.152f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_bridge_2x2 (from ff_bridge_2x2; ff_bridge_2x2 set turned 90 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece157[] = {
+    {{-0.003f, -1.2f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.003f, 1.2f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.003f, -1.2f, -0.15f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.003f, 1.2f, -0.15f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_bridge_2x3 (from ff_bridge_2x3; ff_bridge_2x3 set turned 0 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece158[] = {
+    {{-1.5f, 0.f, -0.001f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.5f, 0.f, -0.001f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.5f, 0.f, -0.15f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.5f, 0.f, -0.15f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_bridge_2x5 (from ff_bridge_2x5; ff_bridge_2x5 set turned 0 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece159[] = {
+    {{-2.496f, 0.f, -0.15f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.506f, 0.f, -0.15f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{2.506f, 0.f, -0.001f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.496f, 0.f, -0.001f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_bridge_diag (from ff_bridge_diag; ff_bridge_diag set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece160[] = {
+    {{2.598f, -1.5f, -0.001f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.5f, 2.6f, -0.001f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_bridge_diag_short (from ff_bridge_diag_short; ff_bridge_diag_short set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece161[] = {
+    {{2.102f, -1.f, -0.001f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.f, 2.1f, -0.001f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_bunker_covered (from ff_bunker_covered; ff_bunker_covered set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece162[] = {
+    {{-0.003f, -1.175f, -0.027f}, {0.f, -1.f, 0.f}, {-1.f, 0.f, 0.f}},  // 1
+    {{-0.003f, 1.25f, 0.473f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_bunker_full (from ff_bunker_full; ff_bunker_full set turned 270 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece163[] = {
+    {{0.511f, -0.619f, -0.864f}, {0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.407f, 1.299f, 1.129f}, {0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.407f, 1.299f, -0.864f}, {0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.511f, -1.366f, 1.129f}, {0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_bunker_low (from ff_bunker_low; ff_bunker_low set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece164[] = {
+    {{0.f, -1.175f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 1.25f, 0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_bunker_stair (from ff_bunker_stair; ff_bunker_stair set turned 0 degrees, on this piece's own planes, 11 magnets)
+constexpr MagnetDef kPiece165[] = {
+    {{-2.259f, 1.433f, 0.015f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-2.259f, 1.433f, -0.48f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.331f, -2.55f, -0.48f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.259f, 1.433f, 2.515f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.331f, 2.633f, -0.48f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.331f, 2.633f, 2.515f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{2.43f, 1.071f, 2.515f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{2.445f, 1.071f, -0.455f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{2.445f, -1.351f, -0.455f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{2.43f, -1.534f, 2.515f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+    {{0.331f, -2.55f, 2.81f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 11
+};
+// fi_column (from ff_column; ff_column set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece166[] = {
+    {{0.2f, -0.052f, 1.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.1f, -0.052f, 1.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.05f, -0.203f, 1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.05f, 0.1f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.1f, -0.052f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.2f, -0.052f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.05f, 0.1f, 1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.05f, -0.203f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_cover_2 (from ff_cover_2; ff_cover_2 set turned 0 degrees, on this piece's own planes, 5 magnets)
+constexpr MagnetDef kPiece167[] = {
+    {{1.4f, 0.f, 0.993f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.235f, 2.f, 0.893f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.235f, -2.f, 0.893f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.4f, 1.85f, -0.907f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.4f, -1.85f, -0.907f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// fi_crenel_full (from ff_crenel_full; ff_crenel_full set turned 0 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece168[] = {
+    {{0.f, -0.03f, -0.9f}, {0.f, 0.f, -1.f}, {0.f, -1.f, 0.f}},  // 1
+    {{-1.2f, 0.099f, 0.05f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.2f, 0.099f, 0.05f}, {1.f, 0.f, 0.f}, {0.f, -1.f, 0.f}},  // 3
+    {{0.f, -0.03f, 0.7f}, {0.f, 0.f, 1.f}, {0.f, 1.f, 0.f}},  // 4
+};
+// fi_crenel_notch (from ff_crenel_notch; ff_crenel_notch set turned 0 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece169[] = {
+    {{0.035f, 1.199f, 0.f}, {0.f, 1.f, 0.f}, {-1.f, 0.f, 0.f}},  // 1
+    {{0.035f, -1.199f, 0.f}, {0.f, -1.f, 0.f}, {-1.f, 0.f, 0.f}},  // 2
+    {{0.035f, -0.775f, 1.f}, {0.f, -1.f, 0.f}, {-1.f, 0.f, 0.f}},  // 3
+    {{0.035f, 0.786f, 1.f}, {0.f, -1.f, 0.f}, {-1.f, 0.f, 0.f}},  // 4
+};
+// fi_cylinder_big (from ff_cylinder_big; ff_cylinder_big set turned 90 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece170[] = {
+    {{3.1f, 0.f, 1.81f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -3.1f, 2.11f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-3.1f, 0.f, 1.81f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 3.1f, 2.11f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_cylinder_small (from ff_cylinder_small; ff_cylinder_small set turned 0 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece171[] = {
+    {{0.f, -1.8f, 1.095f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 1.8f, 1.095f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.8f, 0.f, 1.095f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.8f, 0.f, 1.095f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_dish (from ff_dish; ff_dish set turned 90 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece172[] = {
+    {{-0.043f, 0.f, -1.284f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.043f, 0.f, 0.209f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{5.87f, 0.f, -0.468f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{5.87f, 0.f, 0.005f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_dish_antenna (from ff_dish_antenna; ff_dish_antenna set turned 0 degrees, on this piece's own planes, 12 magnets)
+constexpr MagnetDef kPiece173[] = {
+    {{-0.356f, 0.649f, 4.26f}, {-0.5f, 0.866f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.767f, 0.f, 4.26f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.356f, -0.649f, 4.26f}, {-0.5f, -0.866f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.943f, 1.664f, 3.031f}, {-0.5f, 0.866f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-2.382f, 4.198f, 0.065f}, {-0.5f, 0.866f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.335f, 2.343f, -0.312f}, {0.5f, -0.866f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{1.94f, 0.f, 3.031f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{4.855f, 0.f, 0.065f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{2.723f, 0.f, -0.312f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-0.943f, -1.664f, 3.031f}, {-0.5f, -0.866f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+    {{-2.382f, -4.198f, 0.065f}, {-0.5f, -0.866f, 0.f}, {0.f, 0.f, 1.f}},  // 11
+    {{-1.335f, -2.343f, -0.312f}, {0.5f, 0.866f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+};
+// fi_dish_door (from ff_dish_door; ff_dish_door set turned 90 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece174[] = {
+    {{-0.043f, 0.f, -0.07f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.043f, 0.f, 1.422f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_large_brace (from ff_large_brace; ff_large_brace set turned 0 degrees, on this piece's own planes, 5 magnets)
+constexpr MagnetDef kPiece175[] = {
+    {{-0.99f, 0.5f, -1.89f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.99f, 0.626f, -1.89f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -9.2f, 2.62f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.047f, 1.8f, -0.885f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.8f, 1.215f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// fi_plat_1x1 (from ff_plat_1x1; ff_plat_1x1 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece176[] = {
+    {{0.491f, 0.f, 1.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.491f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.491f, 0.f, 1.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.491f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.491f, 1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.491f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.491f, 1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.491f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_1x1_flat (from ff_plat_1x1_flat; ff_plat_1x1_flat set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece177[] = {
+    {{0.491f, 0.f, 0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -0.491f, 0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.491f, 0.f, 0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 0.491f, 0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.491f, -0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.491f, 0.f, -0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, 0.491f, -0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.491f, 0.f, -0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_1x1_short (from ff_plat_1x1_short; ff_plat_1x1_short set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece178[] = {
+    {{0.491f, 0.f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.491f, 0.f, 0.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -0.491f, 0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 0.491f, 0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.491f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.491f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.491f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 0.491f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_1x1_tall (from ff_plat_1x1_tall; ff_plat_1x1_tall set turned 0 degrees, on this piece's own planes, 9 magnets)
+constexpr MagnetDef kPiece179[] = {
+    {{0.f, 0.498f, -1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.498f, 0.f, -1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -0.498f, -1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.498f, 0.f, -1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.498f, 0.f, 1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -0.498f, 1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.498f, 0.f, 1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 0.498f, 1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{0.f, 0.f, 1.5f}, {0.f, 0.f, 1.f}, {1.f, 0.f, 0.f}},  // 9
+};
+// fi_plat_1x1_tall_thin (from ff_plat_1x1_tall_thin; ff_plat_1x1_tall_thin set turned 0 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece180[] = {
+    {{0.f, -0.05f, -1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.5f, -0.05f, -1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -0.3f, -1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 0.2f, -1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.5f, -0.05f, -1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.5f, -0.05f, 1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.3f, 1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 0.2f, 1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{0.5f, -0.05f, 1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.f, -0.05f, 1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_plat_1x2 (from ff_plat_1x2; ff_plat_1x2 set turned 90 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece181[] = {
+    {{0.f, -0.991f, -0.4f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.491f, 0.f, -0.4f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.491f, 0.f, -0.4f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 0.991f, -0.4f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.991f, 0.6f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.491f, 0.f, 0.6f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.491f, 0.f, 0.6f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 0.991f, 0.6f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_1x4 (from ff_plat_1x4; ff_plat_1x4 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece182[] = {
+    {{0.f, 0.491f, 0.491f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -0.491f, 0.491f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 0.491f, -0.491f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{2.f, 0.f, 0.491f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.491f, -0.491f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-2.f, 0.f, 0.491f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{2.f, 0.f, -0.491f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-2.f, 0.f, -0.491f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_2x1_flat (from ff_plat_2x1_flat; ff_plat_2x1_flat set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece183[] = {
+    {{0.f, 0.5f, -0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.f, 0.f, -0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -0.5f, -0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.f, 0.f, -0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.f, 0.f, 0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -0.5f, 0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{1.f, 0.f, 0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 0.5f, 0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_2x2 (from ff_plat_2x2; ff_plat_2x2 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece184[] = {
+    {{1.f, 0.f, -0.499f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -1.f, -0.499f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.f, 0.f, -0.499f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 1.f, -0.499f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{1.f, 0.f, 0.498f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -1.f, 0.498f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-1.f, 0.f, 0.498f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 1.f, 0.498f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_2x2_45 (from ff_plat_2x2_45; ff_plat_2x2_45 set turned 180 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece185[] = {
+    {{0.899f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.047f, -0.296f, 0.f}, {-0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.899f, 0.f, -0.15f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.047f, -0.296f, -0.15f}, {-0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_plat_2x2_corner (from ff_plat_2x2_corner; ff_plat_2x2_corner set turned 0 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece186[] = {
+    {{-1.f, 0.5f, -0.001f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 1.01f, -0.001f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.f, 0.f, -0.001f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.5f, -1.01f, -0.001f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.5f, -0.5f, -0.001f}, {-0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.5f, -0.5f, 0.187f}, {-0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.5f, -1.01f, 0.187f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{1.f, 0.f, 0.187f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{0.f, 1.01f, 0.187f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-1.f, 0.5f, 0.187f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_plat_2x2_flat (from ff_plat_2x2_flat; ff_plat_2x2_flat set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece187[] = {
+    {{0.f, -1.009f, -0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.f, 0.001f, -0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 1.01f, -0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.f, 0.001f, -0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.f, 0.001f, 0.107f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 1.01f, 0.107f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{1.f, 0.001f, 0.107f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -1.009f, 0.107f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_2x2_short (from ff_plat_2x2_short; ff_plat_2x2_short set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece188[] = {
+    {{0.f, 1.f, -0.2f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.f, 0.f, -0.2f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -1.f, 0.3f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.f, 0.f, 0.3f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.f, 0.3f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.f, 0.f, 0.3f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -1.f, -0.2f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.f, 0.f, -0.2f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_2x2_tall (from ff_plat_2x2_tall; ff_plat_2x2_tall set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece189[] = {
+    {{1.f, 0.f, -1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -0.999f, -1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.f, 0.f, -1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 0.999f, -1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.999f, 1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.f, 0.f, 1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.999f, 1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{1.f, 0.f, 1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_2x3 (from ff_plat_2x3; ff_plat_2x3 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece190[] = {
+    {{1.f, -0.001f, -0.493f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -1.498f, -0.493f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.f, -0.001f, -0.493f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 1.496f, -0.493f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.496f, 0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.f, -0.001f, 0.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -1.498f, 0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{1.f, -0.001f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_2x4 (from ff_plat_2x4; ff_plat_2x4 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece191[] = {
+    {{1.f, 0.f, -0.498f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -2.f, -0.498f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.f, 0.f, -0.498f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 2.f, -0.498f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{1.f, 0.f, 0.518f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -2.f, 0.518f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-1.f, 0.f, 0.518f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 2.f, 0.518f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_3x1_flat (from ff_plat_3x1_flat; ff_plat_3x1_flat set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece192[] = {
+    {{0.f, -0.515f, -0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.515f, -0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.5f, 0.f, -0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.5f, 0.f, -0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.5f, 0.f, 0.112f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.5f, 0.f, 0.112f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, 0.515f, 0.112f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.515f, 0.112f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_3x3 (from ff_plat_3x3; ff_plat_3x3 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece193[] = {
+    {{1.5f, 0.f, -0.499f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 1.5f, -0.499f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.5f, 0.f, -0.499f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, -1.5f, -0.499f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{1.5f, 0.f, 0.501f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 1.5f, 0.501f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-1.5f, 0.f, 0.501f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -1.5f, 0.501f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_3x3_flat (from ff_plat_3x3_flat; ff_plat_3x3_flat set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece194[] = {
+    {{1.497f, 0.f, -0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -1.512f, -0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.497f, 0.f, -0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 1.512f, -0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{1.497f, 0.f, 0.111f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -1.512f, 0.111f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-1.497f, 0.f, 0.111f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 1.512f, 0.111f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_3x3_short (from ff_plat_3x3_short; ff_plat_3x3_short set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece195[] = {
+    {{-1.5f, 0.f, -0.3f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 1.5f, -0.3f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.5f, 0.f, -0.3f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, -1.5f, -0.3f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -1.5f, 0.2f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.5f, 0.f, 0.2f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, 1.5f, 0.2f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.5f, 0.f, 0.2f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_3x3_tall (from ff_plat_3x3_tall; ff_plat_3x3_tall set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece196[] = {
+    {{1.5f, 0.f, 1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.5f, 0.f, -1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.5f, 0.f, 1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.5f, 0.f, -1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.5f, 1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 1.5f, -1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -1.5f, 1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -1.5f, -1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_3x4 (from ff_plat_3x4; ff_plat_3x4 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece197[] = {
+    {{2.f, 0.f, -0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -1.5f, -0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.999f, 0.f, -0.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 1.5f, -0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.5f, 0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.999f, 0.f, 0.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -1.5f, 0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{2.f, 0.f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_4x4 (from ff_plat_4x4; ff_plat_4x4 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece198[] = {
+    {{1.999f, 0.f, -0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -2.f, -0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.999f, 0.f, -0.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 2.f, -0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 2.f, 0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.999f, 0.f, 0.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -2.f, 0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{1.999f, 0.f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_4x4_corner (from ff_plat_4x4_corner; ff_plat_4x4_corner set turned 180 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece199[] = {
+    {{0.4f, -1.6f, 0.2f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.7f, -1.6f, 0.03f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.4f, -1.6f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.7f, 0.5f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.7f, 0.5f, 0.2f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{2.5f, -1.6f, 0.2f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-1.7f, 2.6f, 0.2f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.7f, -1.6f, 0.2f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-1.7f, -1.6f, 0.2f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-1.7f, -1.6f, 0.03f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_plat_4x4_flat (from ff_plat_4x4_flat; ff_plat_4x4_flat set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece200[] = {
+    {{2.f, 0.f, -0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -2.f, -0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.f, 0.f, -0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 2.f, -0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{2.f, 0.f, 0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -2.f, 0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-2.f, 0.f, 0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, 2.f, 0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_4x4_short (from ff_plat_4x4_short; ff_plat_4x4_short set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece201[] = {
+    {{2.f, 0.f, 0.3f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.f, 0.f, -0.2f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.f, 0.f, 0.3f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.f, 0.f, -0.2f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 2.f, 0.3f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 2.f, -0.2f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -2.f, 0.3f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -2.f, -0.2f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_4x4_tall (from ff_plat_4x4_tall; ff_plat_4x4_tall set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece202[] = {
+    {{1.999f, 0.f, -1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -2.f, -1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.999f, 0.f, -1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 2.f, -1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 2.f, 1.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.999f, 0.f, 1.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -2.f, 1.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{1.999f, 0.f, 1.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_4x4_tower (from ff_plat_tower_4x4; ff_plat_tower_4x4 set turned 0 degrees, on this piece's own planes, 12 magnets)
+constexpr MagnetDef kPiece203[] = {
+    {{2.f, 0.f, 1.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.f, 0.f, 0.1f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.f, 0.f, 1.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.f, 0.f, 0.1f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 2.f, 1.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 2.f, 0.1f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -2.f, 1.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -2.f, 0.1f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{1.2f, 0.f, -1.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-1.2f, 0.f, -1.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+    {{0.f, 1.2f, -1.9f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 11
+    {{0.f, -1.2f, -1.9f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+};
+// fi_plat_4x6 (from ff_plat_4x6; ff_plat_4x6 set turned 180 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece204[] = {
+    {{2.8f, -1.15f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.1f, -2.9f, 0.3f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{2.8f, -1.15f, 0.3f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.6f, -1.15f, 0.3f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.1f, 3.1f, 0.3f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.1f, 3.1f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-2.6f, -1.15f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.1f, -2.9f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_5x1_flat (from ff_plat_5x1_flat; ff_plat_5x1_flat set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece205[] = {
+    {{2.525f, 0.001f, -0.009f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.505f, -0.009f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.525f, 0.001f, 0.209f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, -0.504f, 0.209f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{2.525f, 0.001f, 0.209f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.505f, 0.209f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-2.525f, 0.001f, -0.009f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.504f, -0.009f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_5x5_flat (from ff_plat_5x5_flat; ff_plat_5x5_flat set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece206[] = {
+    {{2.526f, 0.f, 0.119f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.526f, 0.f, -0.121f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.525f, 0.f, 0.119f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.525f, 0.f, -0.121f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.001f, 2.526f, 0.119f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.001f, 2.526f, -0.121f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.001f, -2.525f, 0.119f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.001f, -2.525f, -0.121f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_plat_y_cross (from ff_plat_y_cross; ff_plat_y_cross set turned 180 degrees, on this piece's own planes, 6 magnets)
+constexpr MagnetDef kPiece207[] = {
+    {{1.7f, 0.f, 0.226f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.443f, -1.5f, 0.226f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.443f, 1.5f, 0.226f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.314f, 0.f, 0.226f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.307f, 0.75f, 0.226f}, {-0.7071f, 0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.307f, -0.75f, 0.226f}, {-0.7071f, -0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
+// fi_plat_y_cross_large (from ff_plat_y_cross_large; ff_plat_y_cross_large set turned 180 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece208[] = {
+    {{-2.457f, -0.1f, 0.72f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.543f, -0.1f, 0.22f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_pyramid (from ff_pyramid; ff_pyramid set turned 180 degrees, on this piece's own planes, 5 magnets)
+constexpr MagnetDef kPiece209[] = {
+    {{7.5f, -3.007f, 0.25f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 4.019f, 0.25f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-7.5f, -3.007f, 0.25f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, -4.033f, 1.729f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -4.033f, -1.55f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// fi_race_stunt_ramp (from ff_race_stunt_ramp; ff_race_stunt_ramp set turned 90 degrees, on this piece's own planes, 5 magnets)
+constexpr MagnetDef kPiece210[] = {
+    {{-1.2f, 0.f, 0.003f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -2.016f, 0.003f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.2f, 0.f, 0.003f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 1.997f, 0.003f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.997f, 1.484f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// fi_railing_1 (from ff_railing_1; ff_railing_1 set turned 180 degrees, on this piece's own planes, 6 magnets)
+constexpr MagnetDef kPiece211[] = {
+    {{-0.1f, 0.f, 0.37f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -0.5f, 0.25f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 0.5f, 0.25f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.1f, 0.f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.1f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.1f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
+// fi_railing_2 (from ff_railing_2; ff_railing_2 set turned 180 degrees, on this piece's own planes, 6 magnets)
+constexpr MagnetDef kPiece212[] = {
+    {{0.f, 1.f, 0.25f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.101f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.1f, 0.f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, -1.f, 0.25f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.101f, 0.f, 0.37f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.1f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
+// fi_railing_3 (from ff_railing_3; ff_railing_3 set turned 180 degrees, on this piece's own planes, 6 magnets)
+constexpr MagnetDef kPiece213[] = {
+    {{-0.101f, 0.f, 0.37f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.101f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 1.5f, 0.25f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, -1.5f, 0.25f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.1f, 0.f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.1f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
+// fi_ramp_1x2 (from ff_ramp_1x2; ff_ramp_1x2 set turned 0 degrees, on this piece's own planes, 3 magnets)
+constexpr MagnetDef kPiece214[] = {
+    {{0.898f, 0.f, 1.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.898f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.1f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// fi_ramp_1x2_shallow (from ff_ramp_1x2_shallow; ff_ramp_1x2_shallow set turned 0 degrees, on this piece's own planes, 3 magnets)
+constexpr MagnetDef kPiece215[] = {
+    {{-1.f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.998f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.998f, 0.f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// fi_ramp_2x2 (from ff_ramp_2x2; ff_ramp_2x2 set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece216[] = {
+    {{-1.1f, 0.f, -0.5f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.9f, 0.f, 0.5f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_ramp_2x2_steep (from ff_ramp_2x2_steep; ff_ramp_2x2_steep set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece217[] = {
+    {{-1.003f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.003f, 0.f, 2.008f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_ramp_3 (from ff_ramp_3; ff_ramp_3 set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece218[] = {
+    {{-1.5f, 0.001f, 1.701f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.5f, 0.001f, 0.201f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_ramp_4 (from ff_ramp_4; ff_ramp_4 set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece219[] = {
+    {{-1.992f, 0.001f, 2.2f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.f, 0.001f, 0.197f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_ramp_4x2 (from ff_ramp_4x2; ff_ramp_4x2 set turned 90 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece220[] = {
+    {{0.f, 1.696f, 1.997f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 1.696f, -1.204f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -2.3f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, -2.3f, -0.2f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_ramp_5 (from ff_ramp_5; ff_ramp_5 set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece221[] = {
+    {{-2.49f, -0.001f, 2.701f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.5f, -0.001f, 0.201f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_ramp_circle_large (from ff_ramp_circle_large; ff_ramp_circle_large set turned 0 degrees, on this piece's own planes, 5 magnets)
+constexpr MagnetDef kPiece222[] = {
+    {{-0.007f, 2.672f, 0.051f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.007f, -2.541f, 2.151f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{3.978f, 0.018f, 0.838f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.007f, 4.017f, 1.951f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.007f, -3.986f, 1.951f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// fi_ramp_circle_small (from ff_ramp_circle_small; ff_ramp_circle_small set turned 90 degrees, on this piece's own planes, 5 magnets)
+constexpr MagnetDef kPiece223[] = {
+    {{-1.571f, 1.142f, 0.202f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.571f, 1.142f, 1.202f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.571f, 1.142f, 0.002f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.571f, 1.142f, 1.002f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.142f, 0.658f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// fi_ramp_plat (from ff_ramp_plat; ff_ramp_plat set turned 180 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece224[] = {
+    {{2.716f, -1.951f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-2.283f, -1.743f, 1.7f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.283f, -0.702f, 1.7f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.283f, 0.341f, 1.7f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_room_double (from ff_room_double; ff_room_double set turned 0 degrees, on this piece's own planes, 2 magnets)
+constexpr MagnetDef kPiece225[] = {
+    {{-2.668f, 0.656f, 0.307f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.946f, 1.97f, 0.307f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// fi_room_triple (from ff_room_triple; ff_room_triple set turned 0 degrees, on this piece's own planes, 6 magnets)
+constexpr MagnetDef kPiece226[] = {
+    {{-0.004f, -2.099f, -0.688f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-4.883f, 1.099f, -0.789f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-3.5f, 2.301f, -0.788f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.004f, 2.301f, -0.688f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{3.492f, 2.301f, -0.788f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{4.874f, 1.099f, -0.789f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
+// fi_stair_case (from ff_stair_case; ff_stair_case set turned 180 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece227[] = {
+    {{-3.5f, 1.65f, 0.2f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-3.5f, -0.85f, 2.7f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.9f, -1.701f, 2.7f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.8f, 0.f, 2.7f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_teleporter_frame (from ff_teleport_frame; ff_teleport_frame set turned 0 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece228[] = {
+    {{0.001f, 0.7f, 0.003f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.999f, 0.f, 0.003f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.001f, -0.7f, 0.003f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.f, 0.f, 0.003f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_teleporter_frame_fw (from ff_teleport_frame; ff_teleport_frame set turned 270 degrees, on this piece's own planes, 4 magnets)
+constexpr MagnetDef kPiece229[] = {
+    {{0.7f, 0.f, -0.098f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.001f, 0.7f, -0.098f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.699f, 0.f, -0.098f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.001f, -0.7f, -0.098f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// fi_tower (from ff_tower; ff_tower set turned 0 degrees, on this piece's own planes, 5 magnets)
+constexpr MagnetDef kPiece230[] = {
+    {{2.076f, 1.871f, 0.42f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.21f, 1.871f, 0.416f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.506f, 0.371f, 0.42f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.01f, 0.378f, 2.419f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.21f, -2.029f, 0.416f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+};
+// fi_tower_3_story (from ff_tower_3_story; ff_tower_3_story set turned 0 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece231[] = {
+    {{-0.808f, -1.915f, -1.531f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.808f, -1.915f, 0.475f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.808f, 2.085f, -1.531f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.808f, 2.085f, 0.473f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-3.36f, 0.085f, -1.536f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-3.353f, 0.085f, 0.487f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-2.327f, 0.085f, 2.997f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{3.307f, 0.085f, 2.459f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{3.261f, 0.085f, 0.811f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{2.655f, 0.085f, -1.517f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_tower_tall (from ff_tower_tall; ff_tower_tall set turned 0 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece232[] = {
+    {{-1.271f, -1.24f, 0.002f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.271f, -1.364f, 1.53f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.099f, 2.509f, 3.289f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.848f, 1.28f, 0.002f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-2.676f, 0.048f, 0.002f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.384f, -0.183f, 0.002f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.368f, 1.628f, 4.521f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.652f, -2.821f, 4.491f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-1.633f, 0.055f, 4.462f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-0.068f, -1.421f, 6.181f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_tunnel_2x1 (from ff_tunnel_2x1; ff_tunnel_2x1 set turned 0 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece233[] = {
+    {{0.099f, -0.582f, 2.018f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.899f, -0.582f, 0.001f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.701f, 0.382f, 0.001f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.099f, 0.382f, 2.018f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.901f, -0.1f, 1.91f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{2.099f, -0.1f, 1.91f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-1.701f, -0.582f, 0.001f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.901f, -0.1f, 0.001f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{2.099f, -0.1f, 0.001f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{1.899f, 0.382f, 0.001f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_tunnel_2x1_fw (from ff_tunnel_2x1; ff_tunnel_2x1 set turned 0 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece234[] = {
+    {{-0.001f, -0.482f, 2.018f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.799f, -0.482f, 0.001f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.801f, 0.482f, 0.001f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.001f, 0.482f, 2.018f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.001f, 0.f, 1.91f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.999f, 0.f, 1.91f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.801f, -0.482f, 0.001f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.001f, 0.f, 0.001f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{0.999f, 0.f, 0.001f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.799f, 0.482f, 0.001f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_tunnel_3x3 (from ff_tunnel_3x3; ff_tunnel_3x3 set turned 0 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece235[] = {
+    {{0.f, -1.6f, 1.956f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.2f, -1.588f, 0.013f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.2f, 1.388f, 0.013f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 1.4f, 1.961f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-2.481f, -0.1f, 1.892f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{2.481f, -0.1f, 1.892f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-2.2f, -1.588f, 0.013f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-2.481f, -0.1f, 0.01f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{2.481f, -0.1f, 0.01f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{2.2f, 1.388f, 0.013f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_tunnel_3x3_fw (from ff_tunnel_3x3; ff_tunnel_3x3 set turned 0 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece236[] = {
+    {{0.f, -1.5f, 1.956f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.198f, -1.488f, 0.013f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.198f, 1.488f, 0.013f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 1.5f, 1.961f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.481f, 0.f, 1.892f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.481f, 0.f, 1.892f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-1.198f, -1.488f, 0.013f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.481f, 0.f, 0.01f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{1.481f, 0.f, 0.01f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{1.198f, 1.488f, 0.013f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_walkway_small (from ff_walkway_small; ff_walkway_small set turned 0 degrees, on this piece's own planes, 3 magnets)
+constexpr MagnetDef kPiece237[] = {
+    {{-1.2f, -0.1f, 5.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.2f, -0.1f, 5.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 6.9f, 5.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// fi_walkway_small_cover (from ff_walkway_small_cover; ff_walkway_small_cover set turned 0 degrees, on this piece's own planes, 9 magnets)
+constexpr MagnetDef kPiece238[] = {
+    {{0.005f, 4.558f, 1.325f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.21f, 0.752f, 1.405f}, {1.f, 0.f, 0.f}, {0.f, -1.f, 0.f}},  // 2
+    {{-1.2f, 0.752f, 1.405f}, {-1.f, 0.f, 0.f}, {0.f, 1.f, 0.f}},  // 3
+    {{-1.05f, 2.7f, -1.1f}, {0.f, 0.f, -1.f}, {0.f, -1.f, 0.f}},  // 4
+    {{1.06f, 2.7f, -1.1f}, {0.f, 0.f, -1.f}, {0.f, -1.f, 0.f}},  // 5
+    {{1.21f, 5.2f, -1.1f}, {0.f, 0.f, -1.f}, {0.f, -1.f, 0.f}},  // 6
+    {{-1.2f, 5.2f, -1.1f}, {0.f, 0.f, -1.f}, {0.f, -1.f, 0.f}},  // 7
+    {{0.005f, -5.1f, 1.61f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{0.7f, 7.f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+};
+// fi_wall_2x1_corner (from ff_wall_2x1_corner; ff_wall_2x1_corner set turned 180 degrees, on this piece's own planes, 12 magnets)
+constexpr MagnetDef kPiece239[] = {
+    {{-0.5f, 0.499f, 0.593f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-0.5f, 0.499f, -0.395f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.5f, 0.499f, 0.099f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.6f, 0.3f, 0.593f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.6f, 0.3f, -0.395f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.5f, 0.3f, 0.099f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.499f, -0.5f, 0.593f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.499f, -0.5f, -0.395f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{0.499f, -1.5f, 0.099f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.3f, -0.6f, 0.593f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+    {{0.3f, -0.6f, -0.395f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 11
+    {{0.3f, -1.5f, 0.099f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+};
+// fi_wall_2x1_door (from ff_wall_2x1_door; ff_wall_2x1_door set turned 0 degrees, on this piece's own planes, 10 magnets)
+constexpr MagnetDef kPiece240[] = {
+    {{0.05f, 0.1f, 0.994f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.125f, 0.1f, 0.001f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.05f, -0.099f, 0.994f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.025f, 0.1f, 0.001f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.025f, -0.099f, 0.001f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.125f, -0.099f, 0.001f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.975f, 0.1f, 0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.975f, -0.099f, 0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-0.875f, 0.1f, 0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{-0.875f, -0.099f, 0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+};
+// fi_wall_2x1_window (from ff_wall_2x1_window; ff_wall_2x1_window set turned 180 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece241[] = {
+    {{0.f, -0.1f, 0.53f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -0.1f, -0.5f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.f, -0.1f, 0.018f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{1.f, -0.1f, 0.018f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.098f, 0.53f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.098f, -0.5f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-1.f, 0.098f, 0.018f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{1.f, 0.098f, 0.018f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_wall_2x2 (from ff_wall_2x2; ff_wall_2x2 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece242[] = {
+    {{0.f, 0.084f, 1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.f, 0.084f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 0.084f, -1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.f, 0.084f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-1.f, -0.084f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.f, -0.084f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.084f, -1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.084f, 1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_wall_2x2_window (from ff_wall_2x2_window; ff_wall_2x2_window set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece243[] = {
+    {{0.f, 0.104f, -1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.104f, 1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.f, 0.104f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.f, 0.104f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.104f, 1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-1.f, -0.104f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.104f, -1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{1.f, -0.104f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_wall_2x4 (from ff_wall_2x4; ff_wall_2x4 set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece244[] = {
+    {{0.f, 0.084f, 1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.084f, -0.999f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{2.f, 0.084f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.f, 0.084f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.084f, 1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -0.084f, -0.999f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-2.f, -0.084f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{2.f, -0.084f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fi_wall_curve_short (from ff_wall_curve_short; ff_wall_curve_short set turned 0 degrees, on this piece's own planes, 8 magnets)
+constexpr MagnetDef kPiece245[] = {
+    {{-0.05f, -1.105f, -0.996f}, {0.1736f, -0.9848f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.092f, 1.076f, -0.996f}, {0.1736f, 0.9848f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.05f, -1.105f, 1.003f}, {0.1736f, -0.9848f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.092f, 1.076f, 1.003f}, {0.1736f, 0.9848f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.05f, 1.105f, -0.996f}, {0.1736f, 0.9848f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.05f, 1.105f, 1.003f}, {0.1736f, 0.9848f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.092f, -1.076f, 1.003f}, {0.1736f, -0.9848f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.092f, -1.076f, -0.996f}, {0.1736f, -0.9848f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// bonanza_corridor (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 4 magnets)
+constexpr MagnetDef kPiece246[] = {
+    {{0.025f, 3.f, -1.467f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.025f, 3.f, 2.053f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.025f, -3.f, -1.467f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.025f, -3.f, 2.053f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// bonanza_corridor_ramp (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 4 magnets)
+constexpr MagnetDef kPiece247[] = {
+    {{0.01f, 3.f, -0.35f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.01f, 3.f, 3.17f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.01f, -3.01f, -3.165f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.01f, -3.01f, 0.355f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// bonanza_corridor_90 (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 4 magnets)
+constexpr MagnetDef kPiece248[] = {
+    {{-3.07f, 0.15f, -1.535f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-3.07f, 0.15f, 1.985f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.12f, 3.31f, -1.535f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.12f, 3.31f, 1.985f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// bonanza_corridor_45 (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 4 magnets)
+constexpr MagnetDef kPiece249[] = {
+    {{0.205f, -3.2f, -1.62f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.205f, -3.2f, 1.9f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.065f, 2.263f, -1.62f}, {-0.7071f, 0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.065f, 2.263f, 1.9f}, {-0.7071f, 0.7071f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// bonanza_corridor_4way_large (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 8 magnets)
+constexpr MagnetDef kPiece250[] = {
+    {{7.08f, -0.005f, -1.716f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{7.08f, -0.005f, 1.804f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-7.075f, -0.005f, -1.716f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-7.075f, -0.005f, 1.804f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 7.21f, -1.716f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 7.21f, 1.804f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -7.22f, -1.716f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -7.22f, 1.804f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// bonanza_corridor_4_way (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 8 magnets)
+constexpr MagnetDef kPiece251[] = {
+    {{3.f, 0.01f, -1.635f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{3.f, 0.01f, 1.885f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-3.015f, 0.01f, -1.635f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-3.015f, 0.01f, 1.885f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.01f, 3.04f, -1.635f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.01f, 3.04f, 1.885f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.01f, -3.f, -1.635f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.01f, -3.f, 1.885f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// bonanza_corridor_t (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 6 magnets)
+constexpr MagnetDef kPiece252[] = {
+    {{3.16f, 0.f, -1.53f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{3.16f, 0.f, 1.99f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, 3.145f, -1.53f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, 3.145f, 1.99f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -3.14f, -1.53f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -3.14f, 1.99f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+};
+// bonanza_corridor_ztrans (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 4 magnets)
+constexpr MagnetDef kPiece253[] = {
+    {{3.01f, -0.02f, -2.93f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{3.01f, -0.02f, 0.59f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-3.01f, -0.02f, -0.12f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-3.01f, -0.02f, 3.4f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// bonanza_corridor_doorjam (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 4 magnets)
+constexpr MagnetDef kPiece254[] = {
+    {{1.77f, -0.175f, -1.85f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.77f, -0.175f, 1.67f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.77f, -0.175f, -1.85f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.77f, -0.175f, 1.67f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// bonanza_corridor_doorjam_b (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 2 magnets)
+constexpr MagnetDef kPiece255[] = {
+    {{-1.77f, -0.175f, -1.85f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.77f, -0.175f, 1.67f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// bonanza_corridor_airlock_door (Structure; corridor mouth rule (3.8): floor and roof centre of each opening; all openings are 5.73 wide and 3.52 high, 4 magnets)
+constexpr MagnetDef kPiece256[] = {
+    {{0.f, -0.25f, -1.755f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -0.25f, 1.765f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -0.37f, -1.755f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.f, -0.37f, 1.765f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+};
+// dlc_wh_crate_large_closed (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece257[] = {
+    {{1.8f, -0.005f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.8f, -0.005f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.8f, -0.005f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.8f, -0.005f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.86f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.86f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.87f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.87f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// dlc_wh_crate_large_open (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece258[] = {
+    {{1.8f, -0.005f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.8f, -0.005f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.8f, -0.005f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.8f, -0.005f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.86f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.86f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.87f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.87f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// dlc_wh_crate_small_closed (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece259[] = {
+    {{0.9f, 0.003f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.9f, 0.003f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.9f, 0.003f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.9f, 0.003f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.86f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.86f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.855f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.855f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// dlc_wh_crate_small_open (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece260[] = {
+    {{0.9f, 0.003f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.9f, 0.003f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.9f, 0.003f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.9f, 0.003f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.86f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.86f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.855f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.855f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// container_double (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece261[] = {
+    {{2.f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.9f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.9f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.9f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.9f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// container_double_open (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece262[] = {
+    {{2.f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 0.9f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 0.9f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -0.9f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -0.9f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// crate_tech_semi_short_closed (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece263[] = {
+    {{0.99f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.99f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.92f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.92f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.035f, 0.9f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.035f, 0.9f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.035f, -0.9f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.035f, -0.9f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// crate_tech_semi_short (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece264[] = {
+    {{0.96f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.96f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-0.92f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.92f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.02f, 0.9f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.02f, 0.9f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.02f, -0.9f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.02f, -0.9f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fencebox (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece265[] = {
+    {{0.01f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.01f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.86f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.86f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.925f, 1.76f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.925f, 1.76f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.925f, -1.76f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.925f, -1.76f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// rustwall (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece266[] = {
+    {{0.06f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.06f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.06f, 0.9f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.06f, -0.9f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.06f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.06f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.06f, 0.9f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.06f, -0.9f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// rustwalldouble (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece267[] = {
+    {{0.06f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.06f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.06f, 1.8f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.06f, -1.8f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.06f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.06f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.06f, 1.8f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.06f, -1.8f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// fencewall (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece268[] = {
+    {{0.045f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.045f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.045f, 0.9f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.045f, -0.9f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.04f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.04f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.04f, 0.9f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.04f, -0.9f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// forerunner_wall (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece269[] = {
+    {{0.04f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.04f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.04f, 0.89f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.04f, -0.89f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.04f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.04f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.04f, 0.89f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.04f, -0.89f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// forerunner_window (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece270[] = {
+    {{0.04f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.04f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.04f, 0.89f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.04f, -0.89f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.04f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.04f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.04f, 0.89f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.04f, -0.89f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// cov_barrier (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece271[] = {
+    {{0.04f, 0.f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.04f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.04f, 0.89f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.04f, -0.89f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.04f, 0.f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.04f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.04f, 0.89f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.04f, -0.89f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// warehouse_window (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece272[] = {
+    {{0.02f, 0.f, 0.87f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.02f, 0.f, -0.63f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.02f, 0.5f, 0.12f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.02f, -0.5f, 0.12f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.02f, 0.f, 0.87f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.02f, 0.f, -0.63f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.02f, 0.5f, 0.12f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.02f, -0.5f, 0.12f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// warehouse_door (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece273[] = {
+    {{0.1f, 0.025f, 1.28f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.1f, 0.025f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.1f, 0.47f, 0.64f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.1f, -0.42f, 0.64f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{-0.1f, 0.025f, 1.28f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{-0.1f, 0.025f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.1f, 0.47f, 0.64f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.1f, -0.42f, 0.64f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// door_blocker_small (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece274[] = {
+    {{0.f, 0.13f, 1.47f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.13f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.82f, 0.13f, 0.735f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-0.82f, 0.13f, 0.735f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.01f, 1.47f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -0.01f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.82f, -0.01f, 0.735f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.82f, -0.01f, 0.735f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// door_blocker_medium (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece275[] = {
+    {{0.f, 0.07f, 2.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.07f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.f, 0.07f, 1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.f, 0.07f, 1.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.07f, 2.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -0.07f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{1.f, -0.07f, 1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.f, -0.07f, 1.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// door_blocker_large (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece276[] = {
+    {{0.f, 0.1f, 1.6f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, 0.1f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.2f, 0.1f, 0.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.2f, 0.1f, 0.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, -0.025f, 1.6f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, -0.025f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{1.2f, -0.025f, 0.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-1.2f, -0.025f, 0.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// rustcorner (Foundry; outside faces and ends of the stock Foundry-style piece, 12 magnets)
+constexpr MagnetDef kPiece277[] = {
+    {{0.843f, -0.06f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.843f, -0.06f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.745f, -0.06f, 0.9f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.903f, 0.06f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.903f, 0.06f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.745f, 0.06f, 0.9f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.06f, 0.84f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.06f, 0.84f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-0.06f, 1.74f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.06f, 0.9f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+    {{0.06f, 0.9f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 11
+    {{0.06f, 1.74f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+};
+// forerunner_wall_corner (Foundry; outside faces and ends of the stock Foundry-style piece, 12 magnets)
+constexpr MagnetDef kPiece278[] = {
+    {{0.825f, -0.04f, 1.8f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.825f, -0.04f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{1.69f, -0.04f, 0.9f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.865f, 0.04f, 1.8f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.865f, 0.04f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{1.69f, 0.04f, 0.9f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.04f, 0.82f, 1.8f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.04f, 0.82f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-0.04f, 1.68f, 0.9f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.04f, 0.86f, 1.8f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+    {{0.04f, 0.86f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 11
+    {{0.04f, 1.68f, 0.9f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+};
+// forerunner_wall_corner_short (Foundry; outside faces and ends of the stock Foundry-style piece, 12 magnets)
+constexpr MagnetDef kPiece279[] = {
+    {{0.29f, -0.034f, 0.48f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.29f, -0.034f, -0.04f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.615f, -0.034f, 0.22f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{0.312f, 0.01f, 0.48f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.312f, 0.01f, -0.04f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.615f, 0.01f, 0.22f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{-0.034f, 0.29f, 0.48f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{-0.034f, 0.29f, -0.04f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+    {{-0.034f, 0.615f, 0.22f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 9
+    {{0.01f, 0.312f, 0.48f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 10
+    {{0.01f, 0.312f, -0.04f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 11
+    {{0.01f, 0.615f, 0.22f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 12
+};
+// forerunner_ramp (Foundry; outside faces and ends of the stock Foundry-style piece, 3 magnets)
+constexpr MagnetDef kPiece280[] = {
+    {{0.f, 2.497f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -1.49f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -1.49f, 1.467f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// ramp (Foundry; outside faces and ends of the stock Foundry-style piece, 3 magnets)
+constexpr MagnetDef kPiece281[] = {
+    {{0.f, 2.497f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -1.49f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{0.f, -1.49f, 1.467f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// stairs (Foundry; outside faces and ends of the stock Foundry-style piece, 3 magnets)
+constexpr MagnetDef kPiece282[] = {
+    {{2.266f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{-1.51f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.51f, 0.f, 1.82f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+};
+// bridge (Foundry; outside faces and ends of the stock Foundry-style piece, 2 magnets)
+constexpr MagnetDef kPiece283[] = {
+    {{0.f, 2.365f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{0.f, -2.365f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+};
+// container_small (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece284[] = {
+    {{1.23f, 0.f, 2.18f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.23f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.23f, 0.f, 2.18f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.23f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.08f, 2.18f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 1.08f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -1.08f, 2.18f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -1.08f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// container_small_closed (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece285[] = {
+    {{1.23f, 0.f, 2.18f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.23f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.23f, 0.f, 2.18f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.23f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.08f, 2.18f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 1.08f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -1.08f, 2.18f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -1.08f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// container (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece286[] = {
+    {{1.08f, 0.f, 2.18f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{1.08f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-1.08f, 0.f, 2.18f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-1.08f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 2.02f, 2.18f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 2.02f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -2.02f, 2.18f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -2.02f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
+// container_large (Foundry; outside faces and ends of the stock Foundry-style piece, 8 magnets)
+constexpr MagnetDef kPiece287[] = {
+    {{2.02f, 0.f, 2.18f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 1
+    {{2.02f, 0.f, 0.f}, {1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 2
+    {{-2.02f, 0.f, 2.18f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 3
+    {{-2.02f, 0.f, 0.f}, {-1.f, 0.f, 0.f}, {0.f, 0.f, 1.f}},  // 4
+    {{0.f, 1.08f, 2.18f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 5
+    {{0.f, 1.08f, 0.f}, {0.f, 1.f, 0.f}, {0.f, 0.f, 1.f}},  // 6
+    {{0.f, -1.08f, 2.18f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 7
+    {{0.f, -1.08f, 0.f}, {0.f, -1.f, 0.f}, {0.f, 0.f, 1.f}},  // 8
+};
 }  // namespace
 
 constexpr MagnetTable kTables[] = {
-    {1755, 0x4153287D, "Block 2x2, Short", kPiece0, 8},  // ff_plat_2x2_short
-    {1755, 0x41532851, "Block, 1x1 Tall", kPiece1, 9},  // ff_plat_1x1_tall
-    {1755, 0x41532847, "Block, 1x1, Flat", kPiece2, 8},  // ff_plat_1x1_flat
-    {1755, 0x4153284C, "Block, 1x1, Short", kPiece3, 8},  // ff_plat_1x1_short
-    {1755, 0x41532857, "Block, 1x1, Tall and Thin", kPiece4, 10},  // ff_plat_1x1_tall_thin
-    {1755, 0x4153285E, "Block, 1x2", kPiece5, 8},  // ff_plat_1x2
-    {1755, 0x41532863, "Block, 1x4", kPiece6, 8},  // ff_plat_1x4
-    {1755, 0x41532868, "Block, 2x1, Flat", kPiece7, 8},  // ff_plat_2x1_flat
-    {1755, 0x4153286E, "Block, 2x2", kPiece8, 8},  // ff_plat_2x2
-    {1755, 0x41532877, "Block, 2x2, Flat", kPiece9, 8},  // ff_plat_2x2_flat
-    {1755, 0x41532882, "Block, 2x2, Tall", kPiece10, 8},  // ff_plat_2x2_tall
-    {1755, 0x41532887, "Block, 2x3", kPiece11, 8},  // ff_plat_2x3
-    {1755, 0x4153288C, "Block, 2x4", kPiece12, 8},  // ff_plat_2x4
-    {1755, 0x41532891, "Block, 3x1, Flat", kPiece13, 8},  // ff_plat_3x1_flat
-    {1755, 0x41532899, "Block, 3x3", kPiece14, 8},  // ff_plat_3x3
-    {1755, 0x415328A3, "Block, 3x3, Flat", kPiece15, 8},  // ff_plat_3x3_flat
-    {1755, 0x415328A9, "Block, 3x3, Short", kPiece16, 8},  // ff_plat_3x3_short
-    {1755, 0x415328B3, "Block, 3x4", kPiece17, 8},  // ff_plat_3x4
-    {1755, 0x415328B8, "Block, 4x4", kPiece18, 8},  // ff_plat_4x4
-    {1755, 0x415328BD, "Block, 4x4, Flat", kPiece19, 8},  // ff_plat_4x4_flat
-    {1755, 0x415328C7, "Block, 4x4, Tall", kPiece20, 8},  // ff_plat_4x4_tall
-    {1755, 0x415328CC, "Block, 5x1, Short", kPiece21, 8},  // ff_plat_5x1_flat
-    {1730, 0x9000298B, "Bridge Diag", kPiece22, 2},  // ff_bridge_diag
-    {1731, 0x9000298B, "Bridge Diag", kPiece22, 2},  // ff_bridge_diag
-    {1755, 0x415328F6, "Bridge Diag", kPiece22, 2},  // ff_bridge_diag
-    {1730, 0x9000296E, "Bridge, 2x1", kPiece23, 4},  // ff_bridge_2x1
-    {1731, 0x9000296E, "Bridge, 2x1", kPiece23, 4},  // ff_bridge_2x1
-    {1755, 0x415328DF, "Bridge, 2x1", kPiece23, 4},  // ff_bridge_2x1
-    {1730, 0x90002974, "Bridge, 2x2", kPiece24, 4},  // ff_bridge_2x2
-    {1731, 0x90002974, "Bridge, 2x2", kPiece24, 4},  // ff_bridge_2x2
-    {1755, 0x415328E4, "Bridge, 2x2", kPiece24, 4},  // ff_bridge_2x2
-    {1730, 0x90002979, "Bridge, 2x3", kPiece25, 4},  // ff_bridge_2x3
-    {1731, 0x90002979, "Bridge, 2x3", kPiece25, 4},  // ff_bridge_2x3
-    {1755, 0x415328E9, "Bridge, 2x3", kPiece25, 4},  // ff_bridge_2x3
-    {1730, 0x90002986, "Bridge, 2x5", kPiece26, 4},  // ff_bridge_2x5
-    {1731, 0x90002986, "Bridge, 2x5", kPiece26, 4},  // ff_bridge_2x5
-    {1755, 0x415328F1, "Bridge, 2x5", kPiece26, 4},  // ff_bridge_2x5
-    {1755, 0x41532A15, "Tunnel, Long", kPiece27, 10},  // ff_tunnel_3x3
-    {1730, 0x900029BD, "Walkway Small Cover", kPiece28, 9},  // ff_walkway_small_cover
-    {1731, 0x900029BD, "Walkway Small Cover", kPiece28, 9},  // ff_walkway_small_cover
-    {1755, 0x415329D8, "Walkway Small Cover", kPiece28, 9},  // ff_walkway_small_cover
-    {1755, 0x41532943, "Walkway, Large", kPiece29, 3},  // ff_walkway_small
-    {1755, 0x4153290A, "Corner, 2x2", kPiece30, 10},  // ff_plat_2x2_corner
-    {1755, 0x41532905, "Corner, 45 Degrees", kPiece31, 4},  // ff_plat_2x2_45
-    {1755, 0x4153290F, "Corner, 4x4", kPiece32, 10},  // ff_plat_4x4_corner
-    {1755, 0x41532914, "Landing Pad", kPiece33, 8},  // ff_plat_4x6
-    {1755, 0x4153292E, "Platform, Y", kPiece34, 6},  // ff_plat_y_cross
-    {1755, 0x41532933, "Platform, Y, Large", kPiece35, 2},  // ff_plat_y_cross_large
-    {1755, 0x415329C9, "Railing, Long", kPiece36, 6},  // ff_railing_3
-    {1755, 0x415329C4, "Railing, Medium", kPiece37, 6},  // ff_railing_2
-    {1755, 0x415329BE, "Railing, Small", kPiece38, 6},  // ff_railing_1
-    {1730, 0x90002941, "Bank, 1x1", kPiece39, 3},  // ff_bank_1x1
-    {1731, 0x90002941, "Bank, 1x1", kPiece39, 3},  // ff_bank_1x1
-    {1755, 0x41532A1A, "Bank, 1x1", kPiece39, 3},  // ff_bank_1x1
-    {1730, 0x90002948, "Bank, 1x2", kPiece40, 3},  // ff_bank_1x2
-    {1731, 0x90002948, "Bank, 1x2", kPiece40, 3},  // ff_bank_1x2
-    {1755, 0x41532A1F, "Bank, 1x2", kPiece40, 3},  // ff_bank_1x2
-    {1730, 0x9000294D, "Bank, 2x1", kPiece41, 3},  // ff_bank_2x1
-    {1731, 0x9000294D, "Bank, 2x1", kPiece41, 3},  // ff_bank_2x1
-    {1755, 0x41532A24, "Bank, 2x1", kPiece41, 3},  // ff_bank_2x1
-    {1730, 0x90002952, "Bank, 2x2", kPiece42, 3},  // ff_bank_2x2
-    {1731, 0x90002952, "Bank, 2x2", kPiece42, 3},  // ff_bank_2x2
-    {1755, 0x41532A29, "Bank, 2x2", kPiece42, 3},  // ff_bank_2x2
-    {1755, 0x4153291A, "Platform, Ramped", kPiece43, 4},  // ff_ramp_plat
-    {1755, 0x41532A2E, "Ramp, 1x2", kPiece44, 3},  // ff_ramp_1x2
-    {1755, 0x41532A33, "Ramp, 1x2, Shallow", kPiece45, 3},  // ff_ramp_1x2_shallow
-    {1755, 0x41532A38, "Ramp, 2x2", kPiece46, 2},  // ff_ramp_2x2
-    {1755, 0x41532A56, "Ramp, Bridge, Large", kPiece47, 2},  // ff_ramp_5
-    {1755, 0x41532A51, "Ramp, Bridge, Medium", kPiece48, 2},  // ff_ramp_4
-    {1755, 0x41532A4C, "Ramp, Bridge, Small", kPiece49, 2},  // ff_ramp_3
-    {1755, 0x41532A60, "Ramp, Stunt", kPiece50, 5},  // ff_race_stunt_ramp
-    {1755, 0x41532A5B, "Ramp, XL", kPiece51, 4},  // ff_ramp_4x2
-    {1755, 0x4153293E, "Staircase", kPiece52, 4},  // ff_stair_case
-    {1730, 0x90002957, "Base Round", kPiece53, 10},  // ff_base_round
-    {1731, 0x90002957, "Base Round", kPiece53, 10},  // ff_base_round
-    {1755, 0x41532958, "Base Round", kPiece53, 10},  // ff_base_round
-    {1730, 0x900029EA, "Cylinder Big", kPiece54, 4},  // ff_cylinder_big
-    {1731, 0x900029EA, "Cylinder Big", kPiece54, 4},  // ff_cylinder_big
-    {1755, 0x41532929, "Cylinder Big", kPiece54, 4},  // ff_cylinder_big
-    {1730, 0x900029EF, "Cylinder Small", kPiece55, 4},  // ff_cylinder_small
-    {1731, 0x900029EF, "Cylinder Small", kPiece55, 4},  // ff_cylinder_small
-    {1755, 0x41532924, "Cylinder Small", kPiece55, 4},  // ff_cylinder_small
-    {1730, 0x900029F4, "Dish", kPiece56, 4},  // ff_dish
-    {1731, 0x900029F4, "Dish", kPiece56, 4},  // ff_dish
-    {1755, 0x41532900, "Dish", kPiece56, 4},  // ff_dish
-    {1730, 0x9000299A, "Dish Antenna", kPiece57, 12},  // ff_dish_antenna
-    {1731, 0x9000299A, "Dish Antenna", kPiece57, 12},  // ff_dish_antenna
-    {1755, 0x41532A72, "Dish Antenna", kPiece57, 12},  // ff_dish_antenna
-    {1730, 0x900029F9, "Dish Door", kPiece58, 2},  // ff_dish_door
-    {1731, 0x900029F9, "Dish Door", kPiece58, 2},  // ff_dish_door
-    {1755, 0x41532A47, "Ramp, Circular, Large", kPiece59, 5},  // ff_ramp_circle_large
-    {1755, 0x41532A42, "Ramp, Circular, Small", kPiece60, 5},  // ff_ramp_circle_small
-    {1730, 0x900029CC, "Bunker Covered", kPiece61, 2},  // ff_bunker_covered
-    {1731, 0x900029CC, "Bunker Covered", kPiece61, 2},  // ff_bunker_covered
-    {1755, 0x4153294D, "Bunker Covered", kPiece61, 2},  // ff_bunker_covered
-    {1730, 0x900029D1, "Bunker Full", kPiece62, 4},  // ff_bunker_full
-    {1731, 0x900029D1, "Bunker Full", kPiece62, 4},  // ff_bunker_full
-    {1755, 0x41532952, "Bunker Full", kPiece62, 4},  // ff_bunker_full
-    {1730, 0x900029D6, "Bunker Low", kPiece63, 2},  // ff_bunker_low
-    {1731, 0x900029D6, "Bunker Low", kPiece63, 2},  // ff_bunker_low
-    {1755, 0x41532948, "Bunker Low", kPiece63, 2},  // ff_bunker_low
-    {1730, 0x900029DB, "Bunker Stair", kPiece64, 11},  // ff_bunker_stair
-    {1731, 0x900029DB, "Bunker Stair", kPiece64, 11},  // ff_bunker_stair
-    {1755, 0x4153295F, "Bunker Stair", kPiece64, 11},  // ff_bunker_stair
-    {1730, 0xFA981922, "Cannon, Man", kPiece65, 2},  // man_cannon_forge
-    {1731, 0xFA981922, "Cannon, Man", kPiece65, 2},  // man_cannon_forge
-    {730, 0xFA981922, "Cannon, Man", kPiece65, 2},  // man_cannon_forge
-    {1730, 0x90002990, "Cover, 2", kPiece66, 5},  // ff_cover_2
-    {1731, 0x90002990, "Cover, 2", kPiece66, 5},  // ff_cover_2
-    {1755, 0x415329B4, "Cover, 2", kPiece66, 5},  // ff_cover_2
-    {1755, 0x41532964, "Pyramid", kPiece67, 5},  // ff_pyramid
-    {1730, 0x9000299F, "Room Double", kPiece68, 2},  // ff_room_double
-    {1731, 0x9000299F, "Room Double", kPiece68, 2},  // ff_room_double
-    {1755, 0x4153297C, "Room Double", kPiece68, 2},  // ff_room_double
-    {1730, 0x900029A4, "Room Triple", kPiece69, 6},  // ff_room_triple
-    {1731, 0x900029A4, "Room Triple", kPiece69, 6},  // ff_room_triple
-    {1755, 0x41532981, "Room Triple", kPiece69, 6},  // ff_room_triple
-    {1730, 0x900029A9, "Teleport Frame", kPiece70, 4},  // ff_teleport_frame
-    {1731, 0x900029A9, "Teleport Frame", kPiece70, 4},  // ff_teleport_frame
-    {1755, 0x415329CE, "Teleport Frame", kPiece70, 4},  // ff_teleport_frame
-    {1730, 0x900029AE, "Tower", kPiece71, 5},  // ff_tower
-    {1731, 0x900029AE, "Tower", kPiece71, 5},  // ff_tower
-    {1755, 0x4153296C, "Tower", kPiece71, 5},  // ff_tower
-    {1730, 0x900029B3, "Tower 3 Story", kPiece72, 10},  // ff_tower_3_story
-    {1731, 0x900029B3, "Tower 3 Story", kPiece72, 10},  // ff_tower_3_story
-    {1755, 0x41532972, "Tower 3 Story", kPiece72, 10},  // ff_tower_3_story
-    {1730, 0x900029B8, "Tower Tall", kPiece73, 10},  // ff_tower_tall
-    {1731, 0x900029B8, "Tower Tall", kPiece73, 10},  // ff_tower_tall
-    {1755, 0x41532977, "Tower Tall", kPiece73, 10},  // ff_tower_tall
-    {1730, 0x90002926, "Antenna", kPiece74, 3},  // ff_antenna
-    {1731, 0x90002926, "Antenna", kPiece74, 3},  // ff_antenna
-    {1755, 0x41532987, "Antenna", kPiece74, 3},  // ff_antenna
-    {1730, 0x9000292C, "Arch Brace", kPiece75, 5},  // ff_arch_brace
-    {1731, 0x9000292C, "Arch Brace", kPiece75, 5},  // ff_arch_brace
-    {1755, 0x4153299B, "Arch Brace", kPiece75, 5},  // ff_arch_brace
-    {1730, 0x90002963, "Base Strut", kPiece76, 7},  // ff_base_strut
-    {1731, 0x90002963, "Base Strut", kPiece76, 7},  // ff_base_strut
-    {1755, 0x415329D3, "Base Strut", kPiece76, 7},  // ff_base_strut
-    {1730, 0x90002968, "Brace", kPiece77, 6},  // ff_brace
-    {1731, 0x90002968, "Brace", kPiece77, 6},  // ff_brace
-    {1755, 0x41532991, "Brace", kPiece77, 6},  // ff_brace
-    {1755, 0x41532996, "Brace, Large", kPiece78, 5},  // ff_large_brace
-    {1730, 0x900029E0, "Column", kPiece79, 8},  // ff_column
-    {1731, 0x900029E0, "Column", kPiece79, 8},  // ff_column
-    {1755, 0x415329A2, "Column", kPiece79, 8},  // ff_column
-    {1730, 0x90002921, "Arena Wall", kPiece80, 9},  // ff_arena_wall
-    {1731, 0x90002921, "Arena Wall", kPiece80, 9},  // ff_arena_wall
-    {1755, 0x41532A0B, "Arena Wall", kPiece80, 9},  // ff_arena_wall
-    {1730, 0x9000293B, "Arena Window", kPiece81, 16},  // ff_arena_window
-    {1731, 0x9000293B, "Arena Window", kPiece81, 16},  // ff_arena_window
-    {1755, 0x415329ED, "Arena Window", kPiece81, 16},  // ff_arena_window
-    {1730, 0x900029E5, "Crenel Full", kPiece82, 4},  // ff_crenel_full
-    {1731, 0x900029E5, "Crenel Full", kPiece82, 4},  // ff_crenel_full
-    {1755, 0x415329A7, "Crenel Full", kPiece82, 4},  // ff_crenel_full
-    {1730, 0x90002995, "Crenel Notch", kPiece83, 4},  // ff_crenel_notch
-    {1731, 0x90002995, "Crenel Notch", kPiece83, 4},  // ff_crenel_notch
-    {1755, 0x415329AF, "Crenel Notch", kPiece83, 4},  // ff_crenel_notch
-    {1730, 0x900029FE, "Door, 2", kPiece84, 10},  // ff_door_2
-    {1731, 0x900029FE, "Door, 2", kPiece84, 10},  // ff_door_2
-    {1730, 0x900029C7, "Wall Curve Short", kPiece85, 8},  // ff_wall_curve_short
-    {1731, 0x900029C7, "Wall Curve Short", kPiece85, 8},  // ff_wall_curve_short
-    {1755, 0x41532A06, "Wall Curve Short", kPiece85, 8},  // ff_wall_curve_short
-    {1730, 0x900029C2, "Wall, 2x2", kPiece86, 8},  // ff_wall_2x2
-    {1731, 0x900029C2, "Wall, 2x2", kPiece86, 8},  // ff_wall_2x2
-    {1755, 0x415329F6, "Wall, 2x2", kPiece86, 8},  // ff_wall_2x2
-    {1755, 0x415329FC, "Wall, Double", kPiece87, 8},  // ff_wall_2x4
-    {1755, 0x415329E8, "Window, Double", kPiece88, 8},  // ff_wall_2x2_window
-    {1755, 0x41532832, "Block 1x1", kPiece89, 8},  // ff_plat_1x1
-    {1755, 0x415328AE, "Block 3x3, Tall", kPiece90, 8},  // ff_plat_3x3_tall
-    {1755, 0x415328C2, "Block 4x4, Short", kPiece91, 8},  // ff_plat_4x4_short
-    {1755, 0x415328D3, "Block 5x5, Flat", kPiece92, 8},  // ff_plat_5x5_flat
-    {1755, 0x415329E3, "Window", kPiece93, 8},  // ff_wall_2x1_window
-    {1755, 0x415329DE, "Door, Double", kPiece94, 10},  // ff_wall_2x1_door
-    {1755, 0x41532A01, "Wall, Corner", kPiece95, 12},  // ff_wall_2x1_corner
-    {1755, 0x41532A3D, "Ramp, 2x2, Steep", kPiece96, 2},  // ff_ramp_2x2_steep
-    {1755, 0x415328FB, "Bridge, Diagonal, Small", kPiece97, 2},  // ff_bridge_diag_short
-    {1755, 0x41532A10, "Tunnel, Short", kPiece98, 10},  // ff_tunnel_2x1
-    {1755, 0x4153291F, "Platform, Large", kPiece99, 12},  // ff_plat_tower_4x4
-    {730, 0xF8CD1757, "Sandbox Wall", kPiece100, 8},  // sand_wall
-    {730, 0xF92017AA, "Sandbox Wall x2", kPiece101, 8},  // sand_wallx2
-    {730, 0xF91617A0, "Sandbox Wall, Slit", kPiece102, 8},  // sand_wall_slit
-    {730, 0xF905178F, "Sandbox Wall, Half Door", kPiece103, 10},  // sand_wall_halfdoor
-    {730, 0xF90C1796, "Sandbox Wall, Low Door", kPiece104, 10},  // sand_wall_lowdoor
-    {730, 0xF911179B, "Sandbox Wall, L", kPiece105, 12},  // sand_wall_lsection
-    {730, 0xF91B17A5, "Sandbox Wall, T", kPiece106, 12},  // sand_wall_tsection
-    {730, 0xF93917C3, "Sandbox Large Cube", kPiece107, 8},  // sand_large_cube
-    {730, 0xF94017CA, "Sandbox Large Cube x2", kPiece108, 8},  // sand_large_cubex2
-    {730, 0xF94F17D9, "Sandbox Large Half Cube", kPiece109, 8},  // sand_large_halfcube
-    {730, 0xF95417DE, "Sandbox Large Half Cube x2", kPiece110, 8},  // sand_large_halfcube2x
-    {730, 0xF9B71841, "Sandbox Block", kPiece111, 8},  // sand_block
-    {730, 0xF9BC1846, "Sandbox Block, Flat", kPiece112, 8},  // sand_block_flat
-    {730, 0xF9B2183C, "Sandbox Block, Wittle", kPiece113, 8},  // sand_block_wittle
-    {730, 0xF9C1184B, "Sandbox Block, Large", kPiece114, 10},  // sand_block_large
-    {730, 0xF9F2187C, "Sandbox Large Cube Pillar", kPiece115, 8},  // sand_large_cube_pillar
-    {730, 0xF99B1825, "Sandbox Column, Short", kPiece116, 8},  // sand_column_short
-    {730, 0xF9A2182C, "Sandbox Column, Short Red", kPiece117, 8},  // sand_column_short_red
-    {730, 0xF991181B, "Sandbox Stone Column, Short", kPiece118, 8},  // stone_column_short
-    {730, 0xF9961820, "Sandbox Column, Damaged", kPiece119, 4},  // sand_column_damaged
-    {730, 0xF9A81832, "Sandbox Column, Tall", kPiece120, 9},  // sand_column_tt
-    {730, 0xF9AD1837, "Sandbox Stone Column, Tall", kPiece121, 9},  // stone_column_tall
-    {730, 0xF9E81872, "Sandbox Ramp", kPiece122, 3},  // sand_ramp
-    {730, 0xF97017FA, "Sandbox Small Cube Ramp", kPiece123, 3},  // sand_small_cuberamp
-    {730, 0xF96117EB, "Sandbox Long Cube Ramp", kPiece124, 3},  // sand_long_cuberamp
-    {730, 0xF92517AF, "Sandbox Lil Ramp 1x1", kPiece125, 5},  // sand_1x1_lilramp
-    {730, 0xF93217BC, "Sandbox Lil Ramp 2x2", kPiece126, 5},  // sand_2x2_lilramp
-    {730, 0xF98C1816, "Sandbox Cylinder End", kPiece127, 3},  // sand_cylinder_end
-    {730, 0xF9E3186D, "Sandbox Pyramid Bridge", kPiece128, 3},  // sand_pyr_bridge
-    {730, 0xF9ED1877, "Sandbox Pyramid Corner Extender", kPiece129, 3},  // sand_pyr_corner_extender
-    {730, 0xF9C81852, "Sandbox Block Ramp", kPiece130, 6},  // sand_block_ramp
-    {730, 0xF95C17E6, "Sandbox Slant Cube", kPiece131, 7},  // sand_slant_cube
-    {730, 0xF97517FF, "Sandbox Slant Cube Corner", kPiece132, 6},  // sand_slant_cube_corner
-    {730, 0xF9CD1857, "Sandbox Pyramid Corner", kPiece133, 8},  // sand_pyr_corner
-    {730, 0xF9D3185D, "Sandbox Bridge", kPiece134, 4},  // sand_bridge
-    {730, 0xFA0C1896, "Sandbox Large Wood Bridge", kPiece135, 4},  // sand_large_wood_bridge
-    {730, 0xFA11189B, "Sandbox Small Wood Bridge", kPiece136, 4},  // sand_small_wood_bridge
-    {730, 0xF9F71881, "Sandbox Arch Top", kPiece137, 4},  // sand_archtop
-    {730, 0xF9FC1886, "Sandbox Scaffold", kPiece138, 8},  // sand_scaffold
-    {730, 0xF9D81862, "Sandbox Gatehouse", kPiece139, 5},  // sand_gatehouse
-    {730, 0xF9DD1867, "Sandbox Mast House", kPiece140, 5},  // sand_mast_house
-    {730, 0xF97D1807, "Sandbox Tunnel", kPiece141, 4},  // sand_cylinder
-    {730, 0xF9871811, "Sandbox Tunnel, L", kPiece142, 4},  // sand_cylinder_lturn
-    {730, 0xF982180C, "Sandbox Tunnel, Three Way", kPiece143, 6},  // sand_cylinder_threeway
+    {"block_2x2_short", "Block 2x2, Short", kPiece0, 8, {-1.f, 1.f, -1.f, 1.f, -0.1999f, 0.3f}},
+    {"ff_plat_2x2_short", "Block 2x2, Short", kPiece0, 8, {-1.f, 1.f, -1.f, 1.f, -0.1999f, 0.3f}},
+    {"block_1x1_tall", "Block, 1x1 Tall", kPiece1, 9, {-0.5092f, 0.5091f, -0.5092f, 0.5091f, -1.f, 1.5f}},
+    {"ff_plat_1x1_tall", "Block, 1x1 Tall", kPiece1, 9, {-0.5092f, 0.5091f, -0.5092f, 0.5091f, -1.f, 1.5f}},
+    {"block_1x1_flat", "Block, 1x1, Flat", kPiece2, 8, {-0.5089f, 0.5088f, -0.5088f, 0.5089f, -0.1f, 0.1f}},
+    {"ff_plat_1x1_flat", "Block, 1x1, Flat", kPiece2, 8, {-0.5089f, 0.5088f, -0.5088f, 0.5089f, -0.1f, 0.1f}},
+    {"block_1x1_short", "Block, 1x1, Short", kPiece3, 8, {-0.5088f, 0.5088f, -0.5088f, 0.5088f, 0.f, 0.5f}},
+    {"ff_plat_1x1_short", "Block, 1x1, Short", kPiece3, 8, {-0.5088f, 0.5088f, -0.5088f, 0.5088f, 0.f, 0.5f}},
+    {"block_1x1_tall_thin", "Block, 1x1, Tall and Thin", kPiece4, 10, {-0.5f, 0.5f, -0.3f, 0.2f, -1.5002f, 1.5002f}},
+    {"ff_plat_1x1_tall_thin", "Block, 1x1, Tall and Thin", kPiece4, 10, {-0.5f, 0.5f, -0.3f, 0.2f, -1.5002f, 1.5002f}},
+    {"block_1x2", "Block, 1x2", kPiece5, 8, {-1.0092f, 1.0092f, -0.5091f, 0.5092f, -0.5f, 0.5f}},
+    {"ff_plat_1x2", "Block, 1x2", kPiece5, 8, {-1.0092f, 1.0092f, -0.5091f, 0.5092f, -0.5f, 0.5f}},
+    {"block_1x4", "Block, 1x4", kPiece6, 8, {-2.0078f, 2.0078f, -0.509f, 0.5091f, -0.5091f, 0.5091f}},
+    {"ff_plat_1x4", "Block, 1x4", kPiece6, 8, {-2.0078f, 2.0078f, -0.509f, 0.5091f, -0.5091f, 0.5091f}},
+    {"block_2x1_flat", "Block, 2x1, Flat", kPiece7, 8, {-1.f, 1.f, -0.5f, 0.5294f, -0.145f, 0.11f}},
+    {"ff_plat_2x1_flat", "Block, 2x1, Flat", kPiece7, 8, {-1.f, 1.f, -0.5f, 0.5294f, -0.145f, 0.11f}},
+    {"block_2x2", "Block, 2x2", kPiece8, 8, {-1.f, 1.f, -1.f, 1.f, -0.5f, 0.4999f}},
+    {"ff_plat_2x2", "Block, 2x2", kPiece8, 8, {-1.f, 1.f, -1.f, 1.f, -0.5f, 0.4999f}},
+    {"block_2x2_flat", "Block, 2x2, Flat", kPiece9, 8, {-1.f, 1.f, -1.f, 1.f, -0.145f, 0.11f}},
+    {"ff_plat_2x2_flat", "Block, 2x2, Flat", kPiece9, 8, {-1.f, 1.f, -1.f, 1.f, -0.145f, 0.11f}},
+    {"block_2x2_tall", "Block, 2x2, Tall", kPiece10, 8, {-1.f, 1.f, -1.f, 1.f, -1.5f, 1.5f}},
+    {"ff_plat_2x2_tall", "Block, 2x2, Tall", kPiece10, 8, {-1.f, 1.f, -1.f, 1.f, -1.5f, 1.5f}},
+    {"block_2x3", "Block, 2x3", kPiece11, 8, {-1.f, 1.f, -1.5f, 1.5f, -0.5f, 0.5f}},
+    {"ff_plat_2x3", "Block, 2x3", kPiece11, 8, {-1.f, 1.f, -1.5f, 1.5f, -0.5f, 0.5f}},
+    {"block_2x4", "Block, 2x4", kPiece12, 8, {-1.f, 1.f, -2.f, 2.f, -0.5f, 0.5f}},
+    {"ff_plat_2x4", "Block, 2x4", kPiece12, 8, {-1.f, 1.f, -2.f, 2.f, -0.5f, 0.5f}},
+    {"block_3x1_flat", "Block, 3x1, Flat", kPiece13, 8, {-1.5f, 1.5f, -0.5f, 0.5f, -0.1f, 0.1f}},
+    {"ff_plat_3x1_flat", "Block, 3x1, Flat", kPiece13, 8, {-1.5f, 1.5f, -0.5f, 0.5f, -0.1f, 0.1f}},
+    {"block_3x3", "Block, 3x3", kPiece14, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -0.5f, 0.5f}},
+    {"ff_plat_3x3", "Block, 3x3", kPiece14, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -0.5f, 0.5f}},
+    {"block_3x3_flat", "Block, 3x3, Flat", kPiece15, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -0.1995f, 0.1f}},
+    {"ff_plat_3x3_flat", "Block, 3x3, Flat", kPiece15, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -0.1995f, 0.1f}},
+    {"block_3x3_short", "Block, 3x3, Short", kPiece16, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -0.2f, 0.2999f}},
+    {"ff_plat_3x3_short", "Block, 3x3, Short", kPiece16, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -0.2f, 0.2999f}},
+    {"block_3x4", "Block, 3x4", kPiece17, 8, {-1.9986f, 2.0001f, -1.5002f, 1.5002f, -0.4999f, 0.5f}},
+    {"ff_plat_3x4", "Block, 3x4", kPiece17, 8, {-1.9986f, 2.0001f, -1.5002f, 1.5002f, -0.4999f, 0.5f}},
+    {"block_4x4", "Block, 4x4", kPiece18, 8, {-2.0002f, 2.0002f, -2.0003f, 2.0003f, -0.4999f, 0.4999f}},
+    {"ff_plat_4x4", "Block, 4x4", kPiece18, 8, {-2.0002f, 2.0002f, -2.0003f, 2.0003f, -0.4999f, 0.4999f}},
+    {"block_4x4_flat", "Block, 4x4, Flat", kPiece19, 8, {-2.f, 2.f, -2.f, 2.f, -0.1f, 0.1f}},
+    {"ff_plat_4x4_flat", "Block, 4x4, Flat", kPiece19, 8, {-2.f, 2.f, -2.f, 2.f, -0.1f, 0.1f}},
+    {"block_4x4_tall", "Block, 4x4, Tall", kPiece20, 8, {-2.f, 2.f, -2.0003f, 2.0003f, -1.5f, 1.5f}},
+    {"ff_plat_4x4_tall", "Block, 4x4, Tall", kPiece20, 8, {-2.f, 2.f, -2.0003f, 2.0003f, -1.5f, 1.5f}},
+    {"block_5x1_flat", "Block, 5x1, Short", kPiece21, 8, {-2.5f, 2.5f, -0.5f, 0.5f, -0.1109f, 0.1109f}},
+    {"ff_plat_5x1_flat", "Block, 5x1, Short", kPiece21, 8, {-2.5f, 2.5f, -0.5f, 0.5f, -0.1109f, 0.1109f}},
+    {"ff_bridge_diag", "Bridge Diag", kPiece22, 2, {-2.5001f, 2.5f, -2.5001f, 2.5f, -0.2f, 0.4024f}},
+    {"ff_bridge_2x1", "Bridge, 2x1", kPiece23, 4, {-0.5f, 0.5f, -1.0001f, 0.9998f, -0.2024f, 0.4f}},
+    {"ff_bridge_2x2", "Bridge, 2x2", kPiece24, 4, {-1.f, 1.f, -0.9998f, 1.0001f, -0.2024f, 0.4f}},
+    {"ff_bridge_2x3", "Bridge, 2x3", kPiece25, 4, {-1.4995f, 1.4995f, -1.f, 1.f, -0.2f, 0.4024f}},
+    {"ff_bridge_2x5", "Bridge, 2x5", kPiece26, 4, {-2.5f, 2.5f, -1.f, 1.f, -0.2f, 0.4024f}},
+    {"ff_tunnel_3x3", "Tunnel, Long", kPiece27, 10, {-1.4978f, 1.4978f, -1.4992f, 1.4992f, 0.f, 2.f}},
+    {"tunnel_long", "Tunnel, Long", kPiece27, 10, {-1.4978f, 1.4978f, -1.4992f, 1.4992f, 0.f, 2.f}},
+    {"ff_walkway_small_cover", "Walkway Small Cover", kPiece28, 9, {-1.f, 1.f, -6.f, 6.0004f, -1.7f, 1.f}},
+    {"ff_walkway_small", "Walkway, Large", kPiece29, 3, {-1.0003f, 1.0003f, -7.f, 7.0001f, 0.f, 6.3f}},
+    {"walkway", "Walkway, Large", kPiece29, 3, {-1.0003f, 1.0003f, -7.f, 7.0001f, 0.f, 6.3f}},
+    {"ff_plat_2x2_corner", "Corner, 2x2", kPiece30, 10, {-1.f, 1.f, -1.f, 1.f, 0.f, 0.2244f}},
+    {"plat_2x2_corner", "Corner, 2x2", kPiece30, 10, {-1.f, 1.f, -1.f, 1.f, 0.f, 0.2244f}},
+    {"corner_45", "Corner, 45 Degrees", kPiece31, 4, {-0.4f, 1.0071f, -1.f, 0.9943f, 0.f, 0.6f}},
+    {"ff_plat_2x2_45", "Corner, 45 Degrees", kPiece31, 4, {-0.4f, 1.0071f, -1.f, 0.9943f, 0.f, 0.6f}},
+    {"ff_plat_4x4_corner", "Corner, 4x4", kPiece32, 10, {-2.f, 2.f, -2.f, 2.f, -0.3f, 0.3f}},
+    {"plat_4x4_corner", "Corner, 4x4", kPiece32, 10, {-2.f, 2.f, -2.f, 2.f, -0.3f, 0.3f}},
+    {"ff_plat_4x6", "Landing Pad", kPiece33, 8, {-2.f, 2.f, -4.f, 2.f, -0.3f, 1.f}},
+    {"plat_landing_pad", "Landing Pad", kPiece33, 8, {-2.f, 2.f, -4.f, 2.f, -0.3f, 1.f}},
+    {"ff_plat_y_cross", "Platform, Y", kPiece34, 6, {-1.5071f, 1.9787f, -1.5f, 1.5f, -0.1f, 0.1f}},
+    {"plat_y", "Platform, Y", kPiece34, 6, {-1.5071f, 1.9787f, -1.5f, 1.5f, -0.1f, 0.1f}},
+    {"ff_plat_y_cross_large", "Platform, Y, Large", kPiece35, 2, {-2.5f, 2.5f, -2.f, 2.f, -0.7009f, 0.3982f}},
+    {"plat_y_large", "Platform, Y, Large", kPiece35, 2, {-2.5f, 2.5f, -2.f, 2.f, -0.7009f, 0.3982f}},
+    {"ff_railing_3", "Railing, Long", kPiece36, 6, {-0.1f, 0.1f, -1.4999f, 1.4999f, 0.f, 0.3988f}},
+    {"railing_long", "Railing, Long", kPiece36, 6, {-0.1f, 0.1f, -1.4999f, 1.4999f, 0.f, 0.3988f}},
+    {"ff_railing_2", "Railing, Medium", kPiece37, 6, {-0.1f, 0.1f, -0.9995f, 0.9995f, 0.f, 0.3988f}},
+    {"railing_medium", "Railing, Medium", kPiece37, 6, {-0.1f, 0.1f, -0.9995f, 0.9995f, 0.f, 0.3988f}},
+    {"ff_railing_1", "Railing, Small", kPiece38, 6, {-0.1f, 0.1f, -0.4989f, 0.4989f, 0.f, 0.3988f}},
+    {"railing_short", "Railing, Small", kPiece38, 6, {-0.1f, 0.1f, -0.4989f, 0.4989f, 0.f, 0.3988f}},
+    {"ff_bank_1x1", "Bank, 1x1", kPiece39, 3, {-1.f, 0.f, 0.f, 1.f, -0.5f, 0.5f}},
+    {"ff_bank_1x2", "Bank, 1x2", kPiece40, 3, {-1.f, 0.f, 0.f, 2.f, -0.5f, 0.5f}},
+    {"ff_bank_2x1", "Bank, 2x1", kPiece41, 3, {-2.f, 0.f, 0.f, 1.f, -0.5f, 0.5f}},
+    {"ff_bank_2x2", "Bank, 2x2", kPiece42, 3, {-2.f, 0.f, 0.f, 2.f, -0.5f, 0.5f}},
+    {"ff_ramp_plat", "Platform, Ramped", kPiece43, 4, {-3.0002f, 2.0004f, -2.2006f, 2.3014f, -0.9999f, 1.1f}},
+    {"plat_ramped", "Platform, Ramped", kPiece43, 4, {-3.0002f, 2.0004f, -2.2006f, 2.3014f, -0.9999f, 1.1f}},
+    {"ff_ramp_1x2", "Ramp, 1x2", kPiece44, 3, {-1.f, 1.f, -0.5011f, 0.5011f, 0.f, 0.9998f}},
+    {"ramp_1x2", "Ramp, 1x2", kPiece44, 3, {-1.f, 1.f, -0.5011f, 0.5011f, 0.f, 0.9998f}},
+    {"ff_ramp_1x2_shallow", "Ramp, 1x2, Shallow", kPiece45, 3, {-1.f, 1.f, -0.5011f, 0.5011f, 0.f, 0.4999f}},
+    {"ramp_1x2_shallow", "Ramp, 1x2, Shallow", kPiece45, 3, {-1.f, 1.f, -0.5011f, 0.5011f, 0.f, 0.4999f}},
+    {"ff_ramp_2x2", "Ramp, 2x2", kPiece46, 2, {-1.f, 1.f, -1.f, 1.f, -0.505f, 0.495f}},
+    {"ramp_2x2", "Ramp, 2x2", kPiece46, 2, {-1.f, 1.f, -1.f, 1.f, -0.505f, 0.495f}},
+    {"ff_ramp_5", "Ramp, Bridge, Large", kPiece47, 2, {-2.4997f, 2.4997f, -0.9999f, 0.9999f, 0.f, 3.0907f}},
+    {"ramp_bridge_large", "Ramp, Bridge, Large", kPiece47, 2, {-2.4997f, 2.4997f, -0.9999f, 0.9999f, 0.f, 3.0907f}},
+    {"ff_ramp_4", "Ramp, Bridge, Medium", kPiece48, 2, {-2.0047f, 2.0047f, -0.9998f, 0.9998f, 0.f, 2.5959f}},
+    {"ramp_bridge_medium", "Ramp, Bridge, Medium", kPiece48, 2, {-2.0047f, 2.0047f, -0.9998f, 0.9998f, 0.f, 2.5959f}},
+    {"ff_ramp_3", "Ramp, Bridge, Small", kPiece49, 2, {-1.5f, 1.5f, -0.9998f, 0.9998f, 0.f, 2.0911f}},
+    {"ramp_bridge_small", "Ramp, Bridge, Small", kPiece49, 2, {-1.5f, 1.5f, -0.9998f, 0.9998f, 0.f, 2.0911f}},
+    {"ff_race_stunt_ramp", "Ramp, Stunt", kPiece50, 5, {-1.9878f, 1.9986f, -1.2f, 1.2f, 0.0004f, 1.5192f}},
+    {"ramp_stunt", "Ramp, Stunt", kPiece50, 5, {-1.9878f, 1.9986f, -1.2f, 1.2f, 0.0004f, 1.5192f}},
+    {"ff_ramp_4x2", "Ramp, XL", kPiece51, 4, {-1.999f, 2.0006f, -1.1998f, 1.1998f, 0.f, 3.1931f}},
+    {"ramp_4x2", "Ramp, XL", kPiece51, 4, {-1.999f, 2.0006f, -1.1998f, 1.1998f, 0.f, 3.1931f}},
+    {"ff_stair_case", "Staircase", kPiece52, 4, {-3.f, 4.0001f, -2.0002f, 2.9999f, -1.5999f, 1.9004f}},
+    {"stair_case", "Staircase", kPiece52, 4, {-3.f, 4.0001f, -2.0002f, 2.9999f, -1.5999f, 1.9004f}},
+    {"ff_base_round", "Base Round", kPiece53, 10, {-5.5f, 5.5f, -5.5f, 0.f, -1.f, 1.7f}},
+    {"ff_cylinder_big", "Cylinder Big", kPiece54, 4, {-3.3257f, 3.3257f, -3.3257f, 3.3257f, -2.f, 2.9f}},
+    {"ff_cylinder_small", "Cylinder Small", kPiece55, 4, {-1.7961f, 1.7961f, -1.7961f, 1.7961f, -3.f, 1.3f}},
+    {"ff_dish", "Dish", kPiece56, 4, {-5.8606f, 5.8606f, -5.8525f, 0.f, -1.4f, 0.628f}},
+    {"ff_dish_antenna", "Dish Antenna", kPiece57, 12, {-2.645f, 4.8f, -4.2952f, 4.2952f, -0.7f, 4.3f}},
+    {"ff_dish_door", "Dish Door", kPiece58, 2, {-5.8606f, 5.8606f, -5.7606f, 0.f, -1.4f, 0.628f}},
+    {"ff_ramp_circle_large", "Ramp, Circular, Large", kPiece59, 5, {0.0005f, 4.0019f, -3.9967f, 4.0017f, 0.f, 2.55f}},
+    {"ramp_circular_large", "Ramp, Circular, Large", kPiece59, 5, {0.0005f, 4.0019f, -3.9967f, 4.0017f, 0.f, 2.55f}},
+    {"ff_ramp_circle_small", "Ramp, Circular, Small", kPiece60, 5, {-2.3001f, 0.0002f, -2.298f, 2.298f, 0.0013f, 2.1922f}},
+    {"ramp_circular_small", "Ramp, Circular, Small", kPiece60, 5, {-2.3001f, 0.0002f, -2.298f, 2.298f, 0.0013f, 2.1922f}},
+    {"ff_bunker_covered", "Bunker Covered", kPiece61, 2, {-1.5586f, 1.5586f, -1.25f, 1.2001f, -1.f, 1.f}},
+    {"ff_bunker_full", "Bunker Full", kPiece62, 4, {-1.5264f, 2.5135f, -1.5262f, 2.5137f, -0.9f, 1.1f}},
+    {"ff_bunker_low", "Bunker Low", kPiece63, 2, {-1.5686f, 1.5686f, -1.25f, 1.2f, -0.86f, 0.96f}},
+    {"ff_bunker_stair", "Bunker Stair", kPiece64, 11, {-2.901f, 1.83f, -2.4f, 2.664f, -1.0001f, 2.3f}},
+    {"man_cannon_forge", "Cannon, Man", kPiece65, 2, {-0.4833f, 0.4833f, -0.7247f, 0.1135f, -0.0103f, 0.1599f}},
+    {"ff_cover_2", "Cover, 2", kPiece66, 5, {-1.1f, 1.4f, -2.01f, 2.01f, -1.2f, 0.9f}},
+    {"ff_pyramid", "Pyramid", kPiece67, 5, {-7.5f, 7.5f, -4.4882f, 3.0118f, -2.f, 1.5303f}},
+    {"pyramid", "Pyramid", kPiece67, 5, {-7.5f, 7.5f, -4.4882f, 3.0118f, -2.f, 1.5303f}},
+    {"ff_room_double", "Room Double", kPiece68, 2, {-2.7935f, 2.7035f, -1.8996f, 1.9913f, 0.f, 2.5958f}},
+    {"ff_room_triple", "Room Triple", kPiece69, 6, {-6.1f, 6.1f, -2.95f, 2.95f, -1.4981f, 2.2037f}},
+    {"ff_teleport_frame", "Teleport Frame", kPiece70, 4, {-0.7109f, 0.7109f, -0.6882f, 0.69f, -0.0835f, 1.2166f}},
+    {"ff_tower", "Tower", kPiece71, 5, {-2.4f, 2.4f, -2.4013f, 2.4013f, 0.f, 4.7f}},
+    {"ff_tower_3_story", "Tower 3 Story", kPiece72, 10, {-3.35f, 3.35f, -2.5f, 2.5f, -1.3508f, 4.8492f}},
+    {"ff_tower_tall", "Tower Tall", kPiece73, 10, {-2.0003f, 2.0003f, -2.7037f, 2.7963f, 0.f, 6.3242f}},
+    {"ff_antenna", "Antenna", kPiece74, 3, {-0.6924f, 0.5101f, -0.4698f, 0.4698f, 0.f, 3.5037f}},
+    {"ff_arch_brace", "Arch Brace", kPiece75, 5, {-1.9f, 3.1f, -1.2f, 1.2f, -1.f, 4.9f}},
+    {"ff_base_strut", "Base Strut", kPiece76, 7, {-0.5f, 0.5f, -0.8f, 0.8f, -1.9918f, 2.2f}},
+    {"ff_brace", "Brace", kPiece77, 6, {-0.2738f, 0.2738f, -1.529f, 1.529f, -1.5007f, 1.4993f}},
+    {"brace_large", "Brace, Large", kPiece78, 5, {-2.01f, 0.01f, -9.f, 1.5f, -2.f, 2.5f}},
+    {"ff_large_brace", "Brace, Large", kPiece78, 5, {-2.01f, 0.01f, -9.f, 1.5f, -2.f, 2.5f}},
+    {"ff_column", "Column", kPiece79, 8, {-0.15f, 0.15f, -0.15f, 0.15f, 0.f, 1.f}},
+    {"ff_arena_wall", "Arena Wall", kPiece80, 9, {-5.f, 5.f, -0.25f, 0.25f, -6.f, 6.f}},
+    {"ff_arena_window", "Arena Window", kPiece81, 16, {-9.6f, 9.f, -0.5f, 0.5f, -3.f, 3.f}},
+    {"ff_crenel_full", "Crenel Full", kPiece82, 4, {-1.0001f, 1.0001f, -0.1983f, 0.14f, -0.8f, 0.5f}},
+    {"ff_crenel_notch", "Crenel Notch", kPiece83, 4, {-0.11f, 0.141f, -1.2512f, 1.2512f, -0.5f, 0.5076f}},
+    {"ff_door_2", "Door, 2", kPiece84, 10, {-1.f, 1.f, -0.2f, 0.2f, -1.f, 1.f}},
+    {"ff_wall_curve_short", "Wall Curve Short", kPiece85, 8, {-0.1416f, 0.2218f, -1.1066f, 1.0888f, -0.9973f, 1.0001f}},
+    {"ff_wall_2x2", "Wall, 2x2", kPiece86, 8, {-1.0003f, 1.0003f, -0.1162f, 0.1162f, -0.9973f, 1.0001f}},
+    {"ff_wall_2x4", "Wall, Double", kPiece87, 8, {-2.f, 2.f, -0.1162f, 0.1162f, -0.9973f, 1.0001f}},
+    {"wall_double", "Wall, Double", kPiece87, 8, {-2.f, 2.f, -0.1162f, 0.1162f, -0.9973f, 1.0001f}},
+    {"ff_wall_2x2_window", "Window, Double", kPiece88, 8, {-1.0003f, 1.0003f, -0.1162f, 0.1162f, -0.9973f, 1.0001f}},
+    {"window_double", "Window, Double", kPiece88, 8, {-1.0003f, 1.0003f, -0.1162f, 0.1162f, -0.9973f, 1.0001f}},
+    {"ff_plat_1x1", "Block 1x1", kPiece89, 8, {-0.5091f, 0.5091f, -0.5091f, 0.5091f, -0.5f, 0.5f}},
+    {"ff_plat_3x3_tall", "Block 3x3, Tall", kPiece90, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -1.5f, 1.5f}},
+    {"ff_plat_4x4_short", "Block 4x4, Short", kPiece91, 8, {-2.f, 2.f, -2.f, 2.f, -0.25f, 0.25f}},
+    {"ff_plat_5x5_flat", "Block 5x5, Flat", kPiece92, 8, {-2.5f, 2.5f, -2.5f, 2.5f, -0.1f, 0.1f}},
+    {"ff_wall_2x1_window", "Window", kPiece93, 8, {-1.0001f, 1.0001f, -0.102f, 0.0997f, -0.5f, 0.5f}},
+    {"ff_wall_2x1_door", "Door, Double", kPiece94, 10, {-1.0001f, 1.0001f, -0.1011f, 0.1005f, -0.0007f, 0.9993f}},
+    {"ff_wall_2x1_corner", "Wall, Corner", kPiece95, 12, {-0.6006f, 1.4f, -0.7006f, 1.3f, -0.5f, 0.5f}},
+    {"ff_ramp_2x2_steep", "Ramp, 2x2, Steep", kPiece96, 2, {-0.9972f, 0.9972f, -1.f, 1.f, 0.f, 1.9919f}},
+    {"ff_bridge_diag_short", "Bridge, Diagonal, Small", kPiece97, 2, {-2.0002f, 1.9999f, -2.0002f, 1.9999f, -0.2f, 0.4024f}},
+    {"ff_tunnel_2x1", "Tunnel, Short", kPiece98, 10, {-1.f, 1.f, -0.518f, 0.518f, 0.f, 2.f}},
+    {"ff_plat_tower_4x4", "Platform, Large", kPiece99, 12, {-2.f, 2.f, -2.f, 2.f, -2.f, 1.f}},
+    {"sand_wall", "Sandbox Wall", kPiece100, 8, {-0.8901f, 0.9107f, -0.0993f, 0.0851f, 0.0001f, 1.7939f}},
+    {"sand_wallx2", "Sandbox Wall x2", kPiece101, 8, {-1.8203f, 1.788f, -0.092f, 0.0945f, -0.0001f, 1.7938f}},
+    {"sand_wall_slit", "Sandbox Wall, Slit", kPiece102, 8, {-0.8997f, 0.9011f, -0.0925f, 0.092f, -0.0029f, 1.7909f}},
+    {"sand_wall_halfdoor", "Sandbox Wall, Half Door", kPiece103, 10, {-0.8919f, 0.9165f, -0.1117f, 0.0949f, -0.0044f, 1.7959f}},
+    {"sand_wall_lowdoor", "Sandbox Wall, Low Door", kPiece104, 10, {-0.8927f, 0.9157f, -0.1117f, 0.0949f, -0.0017f, 1.7986f}},
+    {"sand_wall_lsection", "Sandbox Wall, L", kPiece105, 12, {-0.08f, 1.7481f, -1.7596f, 0.0784f, 0.0035f, 1.7973f}},
+    {"sand_wall_tsection", "Sandbox Wall, T", kPiece106, 12, {-1.7904f, 1.8085f, -1.7311f, 0.077f, 0.0029f, 1.7967f}},
+    {"sand_large_cube", "Sandbox Large Cube", kPiece107, 8, {-0.9234f, 0.8876f, -0.9459f, 0.8627f, -0.0034f, 1.8039f}},
+    {"sand_large_cubex2", "Sandbox Large Cube x2", kPiece108, 8, {-1.7342f, 1.8929f, -0.931f, 0.8731f, -0.0042f, 1.8008f}},
+    {"sand_large_halfcube", "Sandbox Large Half Cube", kPiece109, 8, {-0.4686f, 0.4386f, -0.9031f, 0.9143f, 0.0273f, 1.8315f}},
+    {"sand_large_halfcube2x", "Sandbox Large Half Cube x2", kPiece110, 8, {-0.4556f, 0.4658f, -1.7631f, 1.8304f, -0.0025f, 1.8024f}},
+    {"sand_block", "Sandbox Block", kPiece111, 8, {-0.5037f, 0.5033f, -0.5037f, 0.5037f, -0.0073f, 1.0055f}},
+    {"sand_block_flat", "Sandbox Block, Flat", kPiece112, 8, {-0.503f, 0.5026f, -0.5019f, 0.5024f, -0.0025f, 0.5042f}},
+    {"sand_block_wittle", "Sandbox Block, Wittle", kPiece113, 8, {-0.2517f, 0.2432f, -0.562f, 0.4823f, 0.0171f, 0.7962f}},
+    {"sand_block_large", "Sandbox Block, Large", kPiece114, 10, {-1.0019f, 1.0024f, -1.0019f, 1.0018f, -0.0026f, 0.501f}},
+    {"sand_large_cube_pillar", "Sandbox Large Cube Pillar", kPiece115, 8, {-0.9005f, 0.9061f, -0.9058f, 0.901f, 0.0181f, 1.8335f}},
+    {"sand_column_short", "Sandbox Column, Short", kPiece116, 8, {-0.3072f, 0.2858f, -0.4119f, 0.4152f, 0.f, 1.8421f}},
+    {"sand_column_short_red", "Sandbox Column, Short Red", kPiece117, 8, {-0.3072f, 0.2858f, -0.4119f, 0.4152f, 0.f, 1.8421f}},
+    {"stone_column_short", "Sandbox Stone Column, Short", kPiece118, 8, {-0.3072f, 0.2877f, -0.4137f, 0.4172f, 0.0022f, 1.8439f}},
+    {"sand_column_damaged", "Sandbox Column, Damaged", kPiece119, 4, {-0.3069f, 0.2912f, -0.4129f, 0.4166f, 0.0022f, 1.4895f}},
+    {"sand_column_tt", "Sandbox Column, Tall", kPiece120, 9, {-0.3071f, 0.2859f, -0.4122f, 0.415f, 0.0002f, 3.592f}},
+    {"stone_column_tall", "Sandbox Stone Column, Tall", kPiece121, 9, {-0.3349f, 0.3036f, -0.4332f, 0.4197f, -0.0043f, 3.5965f}},
+    {"sand_ramp", "Sandbox Ramp", kPiece122, 3, {-1.0032f, 1.002f, -0.9855f, 1.002f, -0.0021f, 0.5019f}},
+    {"sand_small_cuberamp", "Sandbox Small Cube Ramp", kPiece123, 3, {-0.9225f, 0.8422f, -0.9154f, 0.8953f, -0.0035f, 1.7738f}},
+    {"sand_long_cuberamp", "Sandbox Long Cube Ramp", kPiece124, 3, {-1.6902f, 1.9337f, -0.4495f, 0.478f, -0.0444f, 1.7859f}},
+    {"sand_1x1_lilramp", "Sandbox Lil Ramp 1x1", kPiece125, 5, {-0.8827f, 0.9162f, -0.4809f, 0.4226f, -0.003f, 0.1911f}},
+    {"sand_2x2_lilramp", "Sandbox Lil Ramp 2x2", kPiece126, 5, {-1.7165f, 1.8717f, -0.4788f, 0.4216f, -0.0031f, 0.1888f}},
+    {"sand_cylinder_end", "Sandbox Cylinder End", kPiece127, 3, {-0.677f, 0.6654f, -0.2285f, 0.3597f, -0.0021f, 0.2292f}},
+    {"sand_pyr_bridge", "Sandbox Pyramid Bridge", kPiece128, 3, {-0.3172f, 0.3197f, -0.4728f, 0.4653f, -0.0055f, 0.3526f}},
+    {"sand_pyr_corner_extender", "Sandbox Pyramid Corner Extender", kPiece129, 3, {-0.352f, 0.3381f, -0.6876f, 0.695f, -0.0035f, 0.5749f}},
+    {"sand_block_ramp", "Sandbox Block Ramp", kPiece130, 6, {-0.9838f, 1.0041f, -1.0045f, 0.986f, -0.0053f, 0.5023f}},
+    {"sand_slant_cube", "Sandbox Slant Cube", kPiece131, 7, {-0.8732f, 0.9223f, -0.8694f, 0.9103f, -0.0121f, 1.7953f}},
+    {"sand_slant_cube_corner", "Sandbox Slant Cube Corner", kPiece132, 6, {-0.4866f, 1.3056f, -1.2383f, 0.5571f, -1.8025f, 0.0053f}},
+    {"sand_pyr_corner", "Sandbox Pyramid Corner", kPiece133, 8, {-1.2873f, 1.2073f, -1.2873f, 1.2073f, 0.0007f, 1.1833f}},
+    {"sand_bridge", "Sandbox Bridge", kPiece134, 4, {-1.0028f, 1.0028f, -0.5026f, 0.5276f, -0.0056f, 0.2496f}},
+    {"sand_large_wood_bridge", "Sandbox Large Wood Bridge", kPiece135, 4, {-2.1704f, 2.1594f, -0.9071f, 0.8983f, -0.007f, 0.099f}},
+    {"sand_small_wood_bridge", "Sandbox Small Wood Bridge", kPiece136, 4, {-2.1921f, 2.1296f, -0.4478f, 0.3966f, -0.0417f, 0.061f}},
+    {"sand_archtop", "Sandbox Arch Top", kPiece137, 4, {-0.2531f, 0.2457f, -1.4097f, 1.6591f, 0.0011f, 0.7706f}},
+    {"sand_scaffold", "Sandbox Scaffold", kPiece138, 8, {-1.1022f, 1.1204f, -0.7601f, 0.7532f, -0.0078f, 2.1194f}},
+    {"sand_gatehouse", "Sandbox Gatehouse", kPiece139, 5, {-0.7043f, 0.7023f, -0.5083f, 0.5068f, -0.0052f, 3.1402f}},
+    {"sand_mast_house", "Sandbox Mast House", kPiece140, 5, {-1.0485f, 0.96f, -0.2563f, 0.2517f, 0.0153f, 1.9897f}},
+    {"sand_cylinder", "Sandbox Tunnel", kPiece141, 4, {-0.9237f, 0.9056f, -0.8213f, 0.7785f, 0.0143f, 1.8436f}},
+    {"sand_cylinder_lturn", "Sandbox Tunnel, L", kPiece142, 4, {-1.1561f, 2.215f, -2.2423f, 1.1693f, -0.0088f, 1.8208f}},
+    {"sand_cylinder_threeway", "Sandbox Tunnel, Three Way", kPiece143, 6, {-2.2256f, 2.1574f, -1.4723f, 1.5965f, -0.0114f, 1.8555f}},
+    {"fi_antenna", "fi_antenna", kPiece144, 3, {-0.4698f, 0.4698f, -0.6924f, 0.5101f, 0.f, 3.5037f}},
+    {"fi_arch_brace", "fi_arch_brace", kPiece145, 5, {-2.9f, 2.1004f, -1.2937f, 1.2016f, -0.0249f, 5.8751f}},
+    {"fi_arena_wall", "fi_arena_wall", kPiece146, 9, {-5.f, 5.f, -0.3f, 0.3f, -5.9f, 5.9f}},
+    {"fi_arena_window", "fi_arena_window", kPiece147, 16, {-9.2f, 9.3f, -0.4f, 0.4f, -3.f, 3.f}},
+    {"fi_arena_window_fw", "fi_arena_window_fw", kPiece148, 16, {-9.533f, 8.967f, -0.4f, 0.4f, -2.92f, 3.08f}},
+    {"fi_bank_1x1", "fi_bank_1x1", kPiece149, 3, {-0.9799f, -0.0014f, 0.0014f, 0.9799f, -0.5022f, 0.4762f}},
+    {"fi_bank_1x2", "fi_bank_1x2", kPiece150, 3, {-1.0021f, -0.0084f, -0.0021f, 1.9894f, -0.5167f, 0.4771f}},
+    {"fi_bank_2x1", "fi_bank_2x1", kPiece151, 3, {-1.9675f, 0.0027f, -0.9878f, 0.f, -0.4883f, 0.4996f}},
+    {"fi_bank_2x2", "fi_bank_2x2", kPiece152, 3, {-1.9918f, 0.0027f, -0.0022f, 1.997f, -0.5083f, 0.4926f}},
+    {"fi_base_round", "fi_base_round", kPiece153, 10, {-6.f, 6.f, -3.3028f, 2.7524f, -0.9f, 1.7888f}},
+    {"fi_base_strut", "fi_base_strut", kPiece154, 7, {-0.6f, 0.6f, -0.6f, 1.1f, -1.9058f, 2.3f}},
+    {"fi_brace", "fi_brace", kPiece155, 6, {-0.1205f, 0.4205f, -1.5191f, 1.5191f, -1.2061f, 1.7939f}},
+    {"fi_bridge_2x1", "fi_bridge_2x1", kPiece156, 4, {-0.4971f, 0.5007f, -1.2f, 1.2f, -0.2007f, 0.3976f}},
+    {"fi_bridge_2x2", "fi_bridge_2x2", kPiece157, 4, {-1.0009f, 0.9956f, -1.2f, 1.2f, -0.1985f, 0.3998f}},
+    {"fi_bridge_2x3", "fi_bridge_2x3", kPiece158, 4, {-1.5001f, 1.5008f, -1.2f, 1.2f, -0.1985f, 0.3998f}},
+    {"fi_bridge_2x5", "fi_bridge_2x5", kPiece159, 4, {-2.4959f, 2.5063f, -1.2f, 1.2f, -0.1985f, 0.3998f}},
+    {"fi_bridge_diag", "fi_bridge_diag", kPiece160, 2, {-2.5984f, 2.5984f, -2.6005f, 2.6005f, -0.1996f, 0.3998f}},
+    {"fi_bridge_diag_short", "fi_bridge_diag_short", kPiece161, 2, {-2.1016f, 2.1016f, -2.1001f, 2.1001f, -0.1994f, 0.4f}},
+    {"fi_bunker_covered", "fi_bunker_covered", kPiece162, 2, {-1.5833f, 1.578f, -1.25f, 1.25f, -0.5f, 1.4456f}},
+    {"fi_bunker_full", "fi_bunker_full", kPiece163, 4, {-1.4531f, 1.2368f, -2.7661f, 2.7661f, -0.8643f, 1.1294f}},
+    {"fi_bunker_low", "fi_bunker_low", kPiece164, 2, {-1.5586f, 1.5586f, -1.25f, 1.25f, -0.5f, 1.3f}},
+    {"fi_bunker_stair", "fi_bunker_stair", kPiece165, 11, {-2.2686f, 2.4958f, -2.5579f, 2.9286f, -0.4716f, 2.8086f}},
+    {"fi_column", "fi_column", kPiece166, 8, {-0.1f, 0.2f, -0.2032f, 0.1f, 0.f, 1.f}},
+    {"fi_cover_2", "fi_cover_2", kPiece167, 5, {-1.1f, 1.4f, -2.f, 2.f, -1.1f, 1.f}},
+    {"fi_crenel_full", "fi_crenel_full", kPiece168, 4, {-1.2f, 1.2f, -0.2999f, 0.1539f, -0.9f, 0.7f}},
+    {"fi_crenel_notch", "fi_crenel_notch", kPiece169, 4, {-0.1f, 0.1f, -1.2f, 1.2f, 0.f, 1.f}},
+    {"fi_cylinder_big", "fi_cylinder_big", kPiece170, 4, {-3.3468f, 3.3466f, -3.3468f, 3.3466f, -2.2102f, 2.6698f}},
+    {"fi_cylinder_small", "fi_cylinder_small", kPiece171, 4, {-1.8654f, 1.8654f, -1.8654f, 1.8654f, -2.8986f, 1.3973f}},
+    {"fi_dish", "fi_dish", kPiece172, 4, {-0.043f, 5.8702f, -5.8801f, 5.8801f, -1.2835f, 0.7354f}},
+    {"fi_dish_antenna", "fi_dish_antenna", kPiece173, 12, {-2.6639f, 4.8554f, -4.3364f, 4.3364f, -0.7f, 4.28f}},
+    {"fi_dish_door", "fi_dish_door", kPiece174, 2, {-0.0434f, 5.7849f, -5.8801f, 5.8801f, -0.07f, 1.9489f}},
+    {"fi_large_brace", "fi_large_brace", kPiece175, 5, {-1.098f, 1.098f, -9.2f, 1.8505f, -1.8869f, 2.6673f}},
+    {"fi_plat_1x1", "fi_plat_1x1", kPiece176, 8, {-0.5f, 0.5f, -0.5f, 0.5f, 0.f, 1.f}},
+    {"fi_plat_1x1_flat", "fi_plat_1x1_flat", kPiece177, 8, {-0.5f, 0.5f, -0.5f, 0.5f, -0.1f, 0.1f}},
+    {"fi_plat_1x1_short", "fi_plat_1x1_short", kPiece178, 8, {-0.5f, 0.5f, -0.5f, 0.5f, 0.f, 0.5f}},
+    {"fi_plat_1x1_tall", "fi_plat_1x1_tall", kPiece179, 9, {-0.5f, 0.5f, -0.5f, 0.5f, -1.5f, 1.5f}},
+    {"fi_plat_1x1_tall_thin", "fi_plat_1x1_tall_thin", kPiece180, 10, {-0.5f, 0.5f, -0.3f, 0.2f, -1.5f, 1.5f}},
+    {"fi_plat_1x2", "fi_plat_1x2", kPiece181, 8, {-0.5f, 0.5f, -1.f, 1.f, -0.4f, 0.6f}},
+    {"fi_plat_1x4", "fi_plat_1x4", kPiece182, 8, {-2.f, 2.f, -0.5f, 0.5f, -0.5f, 0.5f}},
+    {"fi_plat_2x1_flat", "fi_plat_2x1_flat", kPiece183, 8, {-1.f, 1.f, -0.5f, 0.5f, -0.1f, 0.1f}},
+    {"fi_plat_2x2", "fi_plat_2x2", kPiece184, 8, {-1.f, 1.f, -1.f, 1.f, -0.5f, 0.5f}},
+    {"fi_plat_2x2_45", "fi_plat_2x2_45", kPiece185, 4, {-0.8046f, 0.8986f, -1.1995f, 1.1995f, -0.2f, 0.3997f}},
+    {"fi_plat_2x2_corner", "fi_plat_2x2_corner", kPiece186, 10, {-1.f, 1.f, -1.01f, 1.0104f, -0.0005f, 0.2114f}},
+    {"fi_plat_2x2_flat", "fi_plat_2x2_flat", kPiece187, 8, {-1.f, 1.f, -1.0092f, 1.0103f, -0.1001f, 0.1069f}},
+    {"fi_plat_2x2_short", "fi_plat_2x2_short", kPiece188, 8, {-1.f, 1.f, -1.f, 1.f, -0.2f, 0.3f}},
+    {"fi_plat_2x2_tall", "fi_plat_2x2_tall", kPiece189, 8, {-1.f, 1.f, -1.f, 1.f, -1.5f, 1.5f}},
+    {"fi_plat_2x3", "fi_plat_2x3", kPiece190, 8, {-1.f, 1.f, -1.4983f, 1.496f, -0.4952f, 0.5025f}},
+    {"fi_plat_2x4", "fi_plat_2x4", kPiece191, 8, {-1.f, 1.f, -2.f, 2.f, -0.5f, 0.5198f}},
+    {"fi_plat_3x1_flat", "fi_plat_3x1_flat", kPiece192, 8, {-1.5f, 1.5f, -0.5154f, 0.5154f, -0.1f, 0.1118f}},
+    {"fi_plat_3x3", "fi_plat_3x3", kPiece193, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -0.4991f, 0.5009f}},
+    {"fi_plat_3x3_flat", "fi_plat_3x3_flat", kPiece194, 8, {-1.5f, 1.5f, -1.5154f, 1.5154f, -0.1f, 0.1111f}},
+    {"fi_plat_3x3_short", "fi_plat_3x3_short", kPiece195, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -0.3f, 0.2f}},
+    {"fi_plat_3x3_tall", "fi_plat_3x3_tall", kPiece196, 8, {-1.5f, 1.5f, -1.5f, 1.5f, -1.5f, 1.5f}},
+    {"fi_plat_3x4", "fi_plat_3x4", kPiece197, 8, {-2.f, 2.f, -1.5f, 1.5f, -0.5f, 0.5f}},
+    {"fi_plat_4x4", "fi_plat_4x4", kPiece198, 8, {-2.f, 2.f, -2.f, 2.f, -0.5f, 0.5f}},
+    {"fi_plat_4x4_corner", "fi_plat_4x4_corner", kPiece199, 10, {-1.7f, 2.5f, -1.6f, 2.6f, 0.f, 0.6f}},
+    {"fi_plat_4x4_flat", "fi_plat_4x4_flat", kPiece200, 8, {-1.9998f, 1.9998f, -2.f, 2.f, -0.1f, 0.1f}},
+    {"fi_plat_4x4_short", "fi_plat_4x4_short", kPiece201, 8, {-2.f, 2.f, -2.f, 2.f, -0.2f, 0.3f}},
+    {"fi_plat_4x4_tall", "fi_plat_4x4_tall", kPiece202, 8, {-2.f, 2.f, -2.f, 2.f, -1.5f, 1.5f}},
+    {"fi_plat_4x4_tower", "fi_plat_4x4_tower", kPiece203, 12, {-2.f, 2.f, -2.f, 2.f, -1.9f, 1.1f}},
+    {"fi_plat_4x6", "fi_plat_4x6", kPiece204, 8, {-2.6f, 2.8001f, -2.9f, 3.1f, 0.f, 1.3001f}},
+    {"fi_plat_5x1_flat", "fi_plat_5x1_flat", kPiece205, 8, {-2.5246f, 2.5253f, -0.5042f, 0.5055f, -0.0194f, 0.2196f}},
+    {"fi_plat_5x5_flat", "fi_plat_5x5_flat", kPiece206, 8, {-2.5251f, 2.5265f, -2.5253f, 2.5256f, -0.1214f, 0.1193f}},
+    {"fi_plat_y_cross", "fi_plat_y_cross", kPiece207, 6, {-2.3f, 1.7f, -1.5f, 1.5f, -0.0277f, 0.226f}},
+    {"fi_plat_y_cross_large", "fi_plat_y_cross_large", kPiece208, 2, {-2.4567f, 2.5433f, -2.3f, 2.0999f, 0.f, 1.1368f}},
+    {"fi_pyramid", "fi_pyramid", kPiece209, 5, {-7.5f, 7.5f, -4.0326f, 4.0193f, -1.6967f, 1.7477f}},
+    {"fi_race_stunt_ramp", "fi_race_stunt_ramp", kPiece210, 5, {-1.2f, 1.2f, -2.f, 2.f, 0.f, 1.5f}},
+    {"fi_railing_1", "fi_railing_1", kPiece211, 6, {-0.1f, 0.1f, -0.5f, 0.5f, 0.f, 0.5f}},
+    {"fi_railing_2", "fi_railing_2", kPiece212, 6, {-0.1008f, 0.1f, -1.f, 1.f, 0.f, 0.5f}},
+    {"fi_railing_3", "fi_railing_3", kPiece213, 6, {-0.1008f, 0.1f, -1.5004f, 1.5003f, 0.f, 0.5f}},
+    {"fi_ramp_1x2", "fi_ramp_1x2", kPiece214, 3, {-1.1f, 0.8981f, -0.5f, 0.5f, 0.f, 1.f}},
+    {"fi_ramp_1x2_shallow", "fi_ramp_1x2_shallow", kPiece215, 3, {-1.f, 0.9981f, -0.5f, 0.5f, 0.f, 0.5f}},
+    {"fi_ramp_2x2", "fi_ramp_2x2", kPiece216, 2, {-1.1f, 0.9f, -1.f, 1.f, -0.5f, 0.5f}},
+    {"fi_ramp_2x2_steep", "fi_ramp_2x2_steep", kPiece217, 2, {-1.f, 1.f, -1.f, 1.f, 0.f, 2.f}},
+    {"fi_ramp_3", "fi_ramp_3", kPiece218, 2, {-1.4999f, 1.5f, -1.1994f, 1.2006f, 0.0018f, 2.1f}},
+    {"fi_ramp_4", "fi_ramp_4", kPiece219, 2, {-1.9915f, 2.f, -1.2007f, 1.2028f, 0.0021f, 2.5949f}},
+    {"fi_ramp_4x2", "fi_ramp_4x2", kPiece220, 4, {-1.1f, 1.1f, -2.3f, 1.6961f, -1.2f, 1.9939f}},
+    {"fi_ramp_5", "fi_ramp_5", kPiece221, 2, {-2.4896f, 2.5f, -1.2014f, 1.1986f, 0.0012f, 3.1009f}},
+    {"fi_ramp_circle_large", "fi_ramp_circle_large", kPiece222, 5, {-0.0088f, 3.9802f, -3.9823f, 4.0186f, 0.001f, 2.151f}},
+    {"fi_ramp_circle_small", "fi_ramp_circle_small", kPiece223, 5, {-2.3f, 2.3f, -1.1588f, 1.1424f, -0.4972f, 1.694f}},
+    {"fi_ramp_plat", "fi_ramp_plat", kPiece224, 4, {-2.2833f, 2.7167f, -3.403f, 2.f, 0.f, 2.1001f}},
+    {"fi_room_double", "fi_room_double", kPiece225, 2, {-2.6673f, 2.87f, -1.95f, 1.97f, 0.0081f, 2.6081f}},
+    {"fi_room_triple", "fi_room_triple", kPiece226, 6, {-6.2743f, 6.2663f, -3.1325f, 2.8348f, -1.7112f, 2.0328f}},
+    {"fi_stair_case", "fi_stair_case", kPiece227, 4, {-3.5001f, 3.5009f, -1.7005f, 2.5008f, -0.4005f, 3.1002f}},
+    {"fi_teleporter_frame", "fi_teleporter_frame", kPiece228, 4, {-0.9987f, 1.f, -0.7f, 0.7f, 0.0022f, 1.8f}},
+    {"fi_teleporter_frame_fw", "fi_teleporter_frame_fw", kPiece229, 4, {-0.699f, 0.7f, -0.7f, 0.7f, -0.0983f, 1.23f}},
+    {"fi_tower", "fi_tower", kPiece230, 5, {-2.0106f, 2.9924f, -2.737f, 2.1461f, 0.0178f, 4.7178f}},
+    {"fi_tower_3_story", "fi_tower_3_story", kPiece231, 10, {-3.4764f, 3.4283f, -2.4743f, 2.6421f, -2.21f, 4.015f}},
+    {"fi_tower_tall", "fi_tower_tall", kPiece232, 10, {-2.6768f, 2.4793f, -3.0704f, 2.5296f, 0.f, 6.3f}},
+    {"fi_tunnel_2x1", "fi_tunnel_2x1", kPiece233, 10, {-1.9009f, 2.0991f, -0.6f, 0.4f, 0.0014f, 2.0184f}},
+    {"fi_tunnel_2x1_fw", "fi_tunnel_2x1_fw", kPiece234, 10, {-1.0009f, 0.9991f, -0.5f, 0.5f, 0.0014f, 2.0184f}},
+    {"fi_tunnel_3x3", "fi_tunnel_3x3", kPiece235, 10, {-2.5f, 2.5f, -1.6f, 1.4f, 0.f, 2.f}},
+    {"fi_tunnel_3x3_fw", "fi_tunnel_3x3_fw", kPiece236, 10, {-1.5f, 1.5f, -1.5f, 1.5f, 0.f, 2.f}},
+    {"fi_walkway_small", "fi_walkway_small", kPiece237, 3, {-1.2565f, 1.2565f, -7.1f, 6.9f, -0.2001f, 6.0999f}},
+    {"fi_walkway_small_cover", "fi_walkway_small_cover", kPiece238, 9, {-1.2954f, 1.2939f, -5.1f, 7.f, -1.1f, 1.6f}},
+    {"fi_wall_2x1_corner", "fi_wall_2x1_corner", kPiece239, 12, {-1.4971f, 0.4955f, -1.4976f, 0.4949f, -0.3975f, 0.598f}},
+    {"fi_wall_2x1_door", "fi_wall_2x1_door", kPiece240, 10, {-1.1001f, 1.2f, -0.1f, 0.1f, 0.f, 0.9993f}},
+    {"fi_wall_2x1_window", "fi_wall_2x1_window", kPiece241, 8, {-1.f, 1.f, -0.1218f, 0.1214f, -0.5f, 0.5355f}},
+    {"fi_wall_2x2", "fi_wall_2x2", kPiece242, 8, {-1.f, 1.f, -0.1f, 0.1f, -1.f, 1.f}},
+    {"fi_wall_2x2_window", "fi_wall_2x2_window", kPiece243, 8, {-1.f, 1.0001f, -0.1505f, 0.1513f, -0.9997f, 1.011f}},
+    {"fi_wall_2x4", "fi_wall_2x4", kPiece244, 8, {-2.f, 2.f, -0.1f, 0.1f, -1.f, 1.f}},
+    {"fi_wall_curve_short", "fi_wall_curve_short", kPiece245, 8, {-0.1995f, 0.1f, -1.1f, 1.1f, -0.9973f, 1.0027f}},
+    {"bonanza_corridor", "bonanza_corridor", kPiece246, 4, {-2.93f, 2.9708f, -3.0032f, 3.0103f, -1.4666f, 2.0434f}},
+    {"bonanza_corridor_ramp", "bonanza_corridor_ramp", kPiece247, 4, {-2.949f, 2.9517f, -3.014f, 2.9995f, -3.1671f, 3.1594f}},
+    {"bonanza_corridor_90", "bonanza_corridor_90", kPiece248, 4, {-3.0743f, 3.0779f, -2.799f, 3.3105f, -1.5357f, 1.9884f}},
+    {"bonanza_corridor_45", "bonanza_corridor_45", kPiece249, 4, {-4.0913f, 3.1486f, -3.2213f, 4.2839f, -1.6209f, 1.8891f}},
+    {"bonanza_corridor_4way_large", "bonanza_corridor_4way_large", kPiece250, 8, {-7.0801f, 7.0846f, -7.2189f, 7.2063f, -1.7157f, 1.8085f}},
+    {"bonanza_corridor_4_way", "bonanza_corridor_4_way", kPiece251, 8, {-3.0126f, 3.001f, -2.9851f, 3.0289f, -1.6808f, 1.8892f}},
+    {"bonanza_corridor_t", "bonanza_corridor_t", kPiece252, 6, {-2.9526f, 3.1593f, -3.1337f, 3.1487f, -1.5349f, 1.9892f}},
+    {"bonanza_corridor_ztrans", "bonanza_corridor_ztrans", kPiece253, 4, {-3.0089f, 3.0047f, -4.0863f, 4.0654f, -4.2527f, 4.2276f}},
+    {"bonanza_corridor_doorjam", "bonanza_corridor_doorjam", kPiece254, 4, {-1.7747f, 1.7661f, -5.3919f, 5.0357f, -3.3254f, 3.2642f}},
+    {"bonanza_corridor_doorjam_b", "bonanza_corridor_doorjam_b", kPiece255, 2, {-1.7747f, 1.502f, -5.3919f, 5.0357f, -3.3254f, 3.2642f}},
+    {"bonanza_corridor_airlock_door", "bonanza_corridor_airlock_door", kPiece256, 4, {-2.8656f, 2.8621f, -0.3731f, 0.6049f, -1.7508f, 1.7592f}},
+    {"dlc_wh_crate_large_closed", "dlc_wh_crate_large_closed", kPiece257, 8, {-1.7801f, 1.8097f, -0.8825f, 0.8868f, 0.0018f, 1.8284f}},
+    {"dlc_wh_crate_large_open", "dlc_wh_crate_large_open", kPiece258, 8, {-1.7805f, 1.8113f, -0.8825f, 0.8868f, 0.0014f, 1.8234f}},
+    {"dlc_wh_crate_small_closed", "dlc_wh_crate_small_closed", kPiece259, 8, {-0.9154f, 0.9154f, -0.8844f, 0.885f, 0.0008f, 1.8241f}},
+    {"dlc_wh_crate_small_open", "dlc_wh_crate_small_open", kPiece260, 8, {-0.9146f, 0.9149f, -0.8844f, 0.885f, 0.0008f, 1.8234f}},
+    {"container_double", "container_double", kPiece261, 8, {-2.0522f, 2.0545f, -0.9076f, 0.8952f, 0.f, 1.8023f}},
+    {"container_double_open", "container_double_open", kPiece262, 8, {-2.0522f, 2.0545f, -0.9015f, 0.9013f, -0.0002f, 1.7998f}},
+    {"crate_tech_semi_short_closed", "crate_tech_semi_short_closed", kPiece263, 8, {-0.9762f, 1.0444f, -0.9009f, 0.9024f, -0.0074f, 1.7949f}},
+    {"crate_tech_semi_short", "crate_tech_semi_short", kPiece264, 8, {-0.9814f, 1.0164f, -0.8999f, 0.9033f, -0.0029f, 1.7971f}},
+    {"fencebox", "fencebox", kPiece265, 8, {-2.0926f, 0.2458f, -1.9913f, 1.9898f, -0.0011f, 1.826f}},
+    {"rustwall", "rustwall", kPiece266, 8, {-0.1445f, 0.1425f, -0.9003f, 0.9002f, -0.0001f, 1.8312f}},
+    {"rustwalldouble", "rustwalldouble", kPiece267, 8, {-0.1439f, 0.1431f, -1.7965f, 1.801f, -0.0001f, 1.8312f}},
+    {"fencewall", "fencewall", kPiece268, 8, {-0.2166f, 0.2179f, -0.8989f, 0.9002f, -0.0006f, 1.8041f}},
+    {"forerunner_wall", "forerunner_wall", kPiece269, 8, {-0.0376f, 0.0424f, -0.886f, 0.8876f, 0.0004f, 1.8032f}},
+    {"forerunner_window", "forerunner_window", kPiece270, 8, {-0.0388f, 0.0412f, -0.8866f, 0.887f, -0.0487f, 1.754f}},
+    {"cov_barrier", "cov_barrier", kPiece271, 8, {-0.0388f, 0.0412f, -0.8866f, 0.887f, -0.0487f, 1.754f}},
+    {"warehouse_window", "warehouse_window", kPiece272, 8, {-0.0265f, 0.0235f, -0.5003f, 0.4999f, -0.6457f, 0.8543f}},
+    {"warehouse_door", "warehouse_door", kPiece273, 8, {-0.1016f, 0.0985f, -0.4226f, 0.4713f, -0.0995f, 1.1808f}},
+    {"door_blocker_small", "door_blocker_small", kPiece274, 8, {-0.82f, 0.82f, -0.0625f, 0.13f, 0.f, 1.47f}},
+    {"door_blocker_medium", "door_blocker_medium", kPiece275, 8, {-1.f, 1.f, -0.07f, 0.07f, 0.f, 2.f}},
+    {"door_blocker_large", "door_blocker_large", kPiece276, 8, {-1.2f, 1.2f, -0.025f, 0.1f, 0.f, 1.6f}},
+    {"rustcorner", "rustcorner", kPiece277, 12, {-0.1455f, 1.7459f, -0.1465f, 1.7394f, -0.0036f, 1.8312f}},
+    {"forerunner_wall_corner", "forerunner_wall_corner", kPiece278, 12, {-0.0386f, 1.6894f, -0.0464f, 1.6816f, 0.0004f, 1.8032f}},
+    {"forerunner_wall_corner_short", "forerunner_wall_corner_short", kPiece279, 12, {-0.034f, 0.6152f, -0.0337f, 0.6156f, -0.0392f, 0.4823f}},
+    {"forerunner_ramp", "forerunner_ramp", kPiece280, 3, {-1.f, 1.f, -1.4922f, 2.4967f, 0.0001f, 1.4665f}},
+    {"ramp", "ramp", kPiece281, 3, {-1.f, 1.f, -1.4922f, 2.4967f, 0.0001f, 1.4665f}},
+    {"stairs", "stairs", kPiece282, 3, {-1.5127f, 2.0567f, -0.5293f, 0.5317f, 0.0042f, 1.8449f}},
+    {"bridge", "bridge", kPiece283, 2, {-0.6975f, 0.6964f, -2.4639f, 2.4638f, -0.0006f, 0.1603f}},
+    {"container_small", "container_small", kPiece284, 8, {-1.3346f, 1.3355f, -1.1779f, 1.1705f, -0.0116f, 2.1795f}},
+    {"container_small_closed", "container_small_closed", kPiece285, 8, {-1.3305f, 1.3396f, -1.1709f, 1.1775f, -0.0116f, 2.1795f}},
+    {"container", "container", kPiece286, 8, {-1.174f, 1.1744f, -2.1292f, 2.1186f, -0.0116f, 2.1795f}},
+    {"container_large", "container_large", kPiece287, 8, {-2.1168f, 2.131f, -1.1686f, 1.1798f, -0.0116f, 2.1795f}},
 };
 
-const MagnetTable* FindMagnets(uint32_t map, uint32_t tag) {
-  if (!AdvancedForgeMap(map)) return nullptr;
+const MagnetTable* FindMagnets(std::string_view piece) {
   for (const auto& t : kTables)
-    if (t.map == map && t.tag == tag) return &t;
+    if (piece == t.piece) return &t;
   return nullptr;
 }
-
-// User decisions: Forge Gulch (1730) and Forge Cove (1731), 2026-11-26; Void (1755), 2026-11-28;
-// Sandbox (730), 2026-11-29.
-bool AdvancedForgeMap(uint32_t map) { return map == 1730 || map == 1731 || map == 1755 || map == 730; }
 
 }  // namespace forge

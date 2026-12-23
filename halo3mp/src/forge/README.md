@@ -1,7 +1,8 @@
 # Spartan Advanced Forge (clean-room)
 
-Advanced Forge editing for Forge Gulch (map 1730), Forge Cove (map 1731), Void (map 1755, user
-2026-11-28) and stock Sandbox (map 730, user 2026-11-29), written only from the
+Advanced Forge editing in Forge on every map (user 2026-12-22; until then only Forge Gulch, Forge Cove,
+Installation 08 and stock Sandbox). It covers every scenery and crate piece whichever menu it is listed
+under: maps with many pieces spread them over Scenery, Teleporters and Goals. Written only from the
 clean-room specification `tools/h4-forge/ADVANCED-FORGE.md` (sections in `tools/h4-forge/spec/`). It
 contains no Halo 4 program code, no Halo 4 data and no Halo 4 shaders or textures. Saved layouts are
 ordinary Halo 3 map variants: every editor value is transient and discarded on release.
@@ -14,7 +15,8 @@ data pack), kept for rollback, outside the build, in `halo3mp/rollback/h4-bridge
 | File | Role |
 | --- | --- |
 | `forge_core.h/.cpp` | The behaviour: input shaping, rotation and snap, hold distance, held update, magnets (search, score, align), soft-ceiling contact selection, keyframe body drive, monitor camera follow and obstruction smoothing, physics state table, coordinate panel, spawn pull. Plain host values only. |
-| `forge_magnets.cpp` | Per-piece magnet tables in source code (922 magnets, 144 pieces: the spec's, Void's and Sandbox's), generated from spec 06 section 7 and the generator's measured sets. Bound by piece name to the installed maps' Forge palettes. |
+| `forge_magnets.cpp` | Per-piece magnet tables in source code (1872 magnets, 288 sets), generated from spec 06 section 7, the generator's measured sets and `derived_magnets.py`. Bound by Forge palette name and model size. |
+| `forge_piece_names.cpp/.h` | Reads the names and model sizes of a map's Forge pieces from the map file the game loaded (stock maps folder or installed package). |
 | `forge_marker_material.cpp/.h` | Our own marker look (spec 07): procedural plasma ring + ray burst particles, world-size, distance fades, depth-tested. Compiled at start-up with D3DCompile. |
 | `forge_native_tick.cpp` | Halo 3's own Forge per-player update (copied from Spartan's recompiled Halo 3 code) with a hand-off at its held block. |
 | `../advanced_forge.cpp` | Halo 3 integration: reads the world into the core, applies results through Halo 3 services. |
@@ -23,8 +25,21 @@ data pack), kept for rollback, outside the build, in `halo3mp/rollback/h4-bridge
 Generators (`halo3mp/tools/forge/`): `generate_magnet_tables.py` (spec 06 + `palettes.json` ->
 `forge_magnets.cpp`), `extract_palettes.py` (installed LIVE packages -> `palettes.json`),
 `generate_native_tick.py` (recompiled Halo 3 -> `forge_native_tick.cpp`), `test_forge_core.cpp`
-(standalone checks against the spec's own sample values). Re-run `extract_palettes.py` and
-`generate_magnet_tables.py` whenever the Forge Gulch / Forge Cove packages are rebuilt.
+(standalone checks against the spec's own sample values).
+
+Magnets are matched to pieces by name when a map starts (2026-12-21): the object numbers used before change
+whenever a map is rebuilt, and Installation 08's rebuild had left all 97 of its sets on the wrong piece or none.
+A rebuilt map needs nothing. Re-run `extract_palettes.py` and `generate_magnet_tables.py` only when pieces are
+added, renamed or reshaped: the generator refuses a piece whose model bounds differ from its spec table's. The
+game log says how many pieces of the map got magnets. A set is used only when the piece's model size is the one
+the set was made for (within 0.02): Foundation and Relic use the names `sand_block_flat` / `sand_scaffold` for
+other shapes, and those get none.
+
+`derived_magnets.py` (2026-12-22) holds the sets for the other maps: Awash's and Impacted's `fi_*` pieces (the
+matching `ff_*` set turned and moved onto the piece's own collision planes), their station corridors (one floor and
+one roof magnet per opening) and Halo 3's own Foundry-style walls, crates, corners, ramps and containers. Without
+magnets, but with every other feature: rocks, terrain, whole buildings and pillars, small props, light doors, game
+markers.
 
 Renderer change: `halo3mp/patches/rexglue-sdk-scene-marker-forge.patch` (world-size marker sprites,
 depth coverage when no depth clear is recorded, repeated same-camera token keeps its snapshot).
@@ -35,8 +50,9 @@ A grabs/drops; right trigger held = manipulate (right stick rotates yaw/pitch, l
 pulls the piece closer, sideways rolls); without the trigger the left stick moves the piece and the
 right stick turns the view. X on a piece opens Item Properties with the added rows: Physics, Magnets,
 Magnet Strength, Rotation Snap, and (while the piece is held) X, Y, Z, Pitch, Yaw, Roll. Magnets and
-rotation snap start off (spec). A piece's physics mode starts as Normal (spec 04 4.1, Round 6: never
-Fixed by default); a mode chosen in the menu stays with the piece for the session. The player's Halo 3
+rotation snap start off (spec). Building pieces start as Fixed, so they
+stay where they are let go (user 2026-12-22; Halo 4 starts every piece as Normal, spec 04 R6.3). Loose props
+(barrels, fusion coils, pallets) and game markers (teleporters, flags, hills, spawns) start as Normal and drop. A mode chosen in the menu stays with the piece for the session. The player's Halo 3
 stick layout and look inversion apply while holding (spec 04 1.2 stage C).
 
 ## Ravine map values (spec 03/04/05 "Ravine values", in `forge::ravine`)
@@ -97,6 +113,16 @@ resting body); settle conditions beyond the two above.
 
 ## Choices and limits to review
 
+- Auto-turn (ours, not Halo 4's; user 2026-12-22: pieces "should snap like legos and be flush"). Halo 4 only slides a
+  held piece onto a magnet and never turns it (spec 01 4.2), so pieces standing at an angle met at one magnet and left a
+  wedge. `MagnetStep` finds Halo 4's candidate piece, then `FindJoin` looks at every pair of magnets in reach in every
+  orientation that lines the pieces up (the target's axes, or two magnets face to face) up to 44 degrees from the
+  player's angle, just under the 45 degrees at which a lagging piece stops snapping. The smallest turn wins; at that
+  turn the nearest to the piece's real position, where a join at one place only counts as farther, and so does one that
+  pushes the two model boxes into each other. Nothing lined up within 44 degrees = no snap, never a crooked one.
+  With Rotation Snap in use, once the player has turned the piece, their step decides: the turn must stay under half
+  the step, and beyond that the piece only slides as in Halo 4. Only that tick's submission is turned; the player's own
+  angle is kept, so pulling away gives it back. Magnets off = no turn.
 - Magnets apply to Forge scenery pieces; Halo 3 builds the Forge blocks as crate-type objects, so
   scenery and crate pieces with a table carry magnets. Weapons, vehicles etc. never do.
 - Scenery only (user decision 2026-11-30): Advanced Forge applies to scenery pieces and nothing else.
@@ -128,8 +154,9 @@ resting body); settle conditions beyond the two above.
   of one joint (door foot/mid-post, tunnel floor/roof, bridge deck/lower reference, pyramid lip) are paired
   with each other, as in Halo 4's own door, tunnel and bridge sets. `extract_palettes.py` reads the stock map
   from the shared game folder.
-- The installed Forge Cove package holds only the 40 shared pieces; the 49 Cove-only pieces' tables
-  are in source but unbound until a package containing them is installed.
+- Forge Gulch has magnets on 50 pieces and Forge Cove on 89 (packages of 2026-12-12; every added piece's model
+  bounds equal its spec table's within 0.001), Installation 08 on 99 (its Man Cannon included). None on Installation 08's
+  terrain pieces, which like rocks have no flat joining faces.
 - Spec 06's user decision asks for re-deriving Arena Window #1/#15 and eight numerically checked
   pieces from our mesh; positions are currently the spec's audited values (no mesh extraction yet).
 - Coordinate panel follows the spec literally: a commit rewrites the whole orientation from whole
@@ -172,7 +199,7 @@ looked at:
 
 - `ab1-main`: a new piece is requested 7.5 from the eye; held, moved left and forward, turned 204 degrees
   with the trigger, then moved back: the body follows the command within 0.001 after each move, with no
-  jump after turning. Item Properties shows Physics (Normal by default) set to Fixed; released, the piece
+  jump after turning. Item Properties shows Physics (then Normal by default) set to Fixed; released, the piece
   is frozen where it is (state 3), judged once, kept. `pass-through:` lines: the held piece ignored a
   placed object. Halo 3's input suppression reads true exactly while the palette or Item Properties is
   open. No failure lines.
@@ -192,4 +219,5 @@ exactly 2.00 apart, installed game too), `m1-platform` (Platform, Large from the
 (Window from the Goals menu: 2.00), `m7-block` (Block 2x2 through VOID_NAMES: 2.00).
 
 Diagnostic option `halo3mp_advanced_forge_test_offset=dx,dy,dz` (with
-`halo3mp_advanced_forge_trace`) places a grabbed piece beside the last dropped one.
+`halo3mp_advanced_forge_trace`) places a grabbed piece beside the last dropped one;
+an optional fourth value turns it by that many degrees.

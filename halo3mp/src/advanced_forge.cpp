@@ -12,6 +12,7 @@
 #include "forge/forge_core.h"
 #include "forge/forge_marker_material.h"
 #include "forge/forge_native_tick.h"
+#include "forge/forge_piece_names.h"
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/system/function_dispatcher.h>
@@ -33,11 +34,12 @@
 #include <optional>
 #include <stdexcept>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
-REXCVAR_DEFINE_BOOL(halo3mp_advanced_forge,true,"Halo3MP","Advanced Forge editing on Forge Gulch and Forge Cove; false is a diagnostic override");
+REXCVAR_DEFINE_BOOL(halo3mp_advanced_forge,true,"Halo3MP","Advanced Forge editing in Forge on every map; false is a diagnostic override");
 REXCVAR_DEFINE_STRING(halo3mp_advanced_forge_trace,"","Halo3MP","Optional private Advanced Forge log tracing (any non-empty value)");
-REXCVAR_DEFINE_STRING(halo3mp_advanced_forge_test_offset,"","Halo3MP","Diagnostic only (requires tracing): on grab, place the piece at dx,dy,dz in the frame of the last dropped piece");
+REXCVAR_DEFINE_STRING(halo3mp_advanced_forge_test_offset,"","Halo3MP","Diagnostic only (requires tracing): on grab, place the piece at dx,dy,dz[,yaw degrees] in the frame of the last dropped piece; without a yaw it keeps its own orientation");
 
 #define AF_IMPORT(name) extern "C" void __imp__##name(PPCContext& __restrict,uint8_t*)
 AF_IMPORT(sub_821AA050);AF_IMPORT(sub_822802D0);AF_IMPORT(sub_8232EB28);AF_IMPORT(sub_821CB8D8);
@@ -324,26 +326,63 @@ std::optional<bool> AuthoredKeyframedBody(uint8_t* base,uint32_t object){
  for(uint32_t i=0;i<count;++i)if(H(base,bodies+i*176+0x1a)==4)return true;
  return false;
 }
-// Default physics mode (spec 04 4.1, Round 6 R6.3): Normal. Halo 4 never defaults to Fixed; Phased only for
-// definitions flagged phased-in-Forge, a flag Halo 3 definitions do not have. In state 0 an authored-fixed
-// body simply stays fixed, so a dropped Normal piece falls, settles and then holds, as in stock Halo 3.
-// (The earlier rule derived Fixed from authored-fixed bodies and froze pieces where they were dropped.)
-forge::PhysicsMode AuthoredPhysics(uint8_t*,uint32_t){return forge::PhysicsMode::Normal;}
 void ResetWorldState(){
  physicsObjects.clear();controllerAttachments.clear();settledInvalid.clear();passThrough.Clear();
  ClearNativeEditors();ClearAnchorWorld();
  if(failed||failures)REXLOG_INFO("Advanced Forge: failure latch cleared by a world change ({} failures)",failures);
  failed=false;failureCleaned=true;failures=0;
 }
-// Local Forge on a map the user enabled (Forge Gulch, Forge Cove).
+// Magnet sets of the current map: object definition datum -> set. Pieces are matched by their Forge palette name,
+// read from the map file the game loaded, because the numbers change whenever a map is rebuilt. The files are read
+// on a worker when the map starts; the first use waits for it if it is not finished.
+struct MagnetBinding {std::unordered_map<uint32_t,const forge::MagnetTable*> tables;std::unordered_set<uint32_t> building;};   // building: menu pieces that are not game markers
+std::shared_future<MagnetBinding> magnetBinding;
+std::string magnetBindingMap;
+void BindMagnets(uint8_t* base,uint32_t game){
+ std::string path;
+ for(uint32_t i=0;i<260;++i){const auto c=char(base[game+0x34+i]);if(!c)break;path.push_back(c);}
+ const auto slash=path.find_last_of("/\\");
+ const auto scenario=slash==std::string::npos?path:path.substr(slash+1);
+ if(scenario==magnetBindingMap&&magnetBinding.valid())return;
+ magnetBindingMap=scenario;
+ magnetBinding=std::async(std::launch::async,[scenario]{
+  MagnetBinding binding;
+  const auto pieces=forge::ReadPieceNames(scenario);
+  if(pieces.empty())REXLOG_ERROR("Advanced Forge: the Forge pieces of map {} could not be read; no magnets there",scenario);
+  for(const auto& [tag,piece]:pieces){
+   if(!forge::GameMarkerPiece(piece.name))binding.building.insert(tag);
+   if(!forge::FindMagnets(piece.name))continue;
+   if(const auto* table=piece.bounds?forge::FitMagnets(piece.name,*piece.bounds):nullptr)binding.tables.emplace(tag,table);
+   else REXLOG_INFO("Advanced Forge: {} on {} is another shape than the piece its magnets were made for; none used",piece.name,scenario);
+  }
+  REXLOG_INFO("Advanced Forge: magnets on {} of {} pieces of {}",binding.tables.size(),pieces.size(),scenario);
+  return binding;
+ }).share();
+}
+// Starting physics mode of a piece (user 2026-12-22): Fixed when every body of its physics model is authored fixed
+// (motion type 5) and it is a piece of the three scenery menus other than a game marker, else Normal (spawn points
+// have their own menu and must drop). Halo 4 itself starts every piece as Normal (spec 04 R6.3).
+forge::PhysicsMode AuthoredPhysics(uint8_t* base,uint32_t object){
+ const auto phmo=PhysicsModel(base,object);
+ if(!phmo)return forge::PhysicsMode::Normal;
+ const auto count=U(base,phmo+0x58),bodies=U(base,phmo+0x5c);
+ if(!count||count>1024||!Ptr(bodies)||uint64_t(bodies)+uint64_t(count)*176>=0xc0000000ULL)return forge::PhysicsMode::Normal;
+ bool fixed=true;
+ for(uint32_t i=0;i<count;++i)fixed=fixed&&H(base,bodies+i*176+0x1a)==5;
+ return forge::StartingPhysics(fixed,!magnetBinding.valid()||!magnetBinding.get().building.contains(U(base,object)));
+}
+// Local Forge, on any map (user 2026-12-22).
 bool PhysicsWorld(PPCContext& ctx,uint8_t* base){
  const auto tls=U(base,ctx.r13.u32);
  if(!Ptr(tls)||!LocalForge(base,U(base,tls+0x80)))return false;
  const auto engine=U(base,tls+0x64),array=U(base,tls+0xa8),time=U(base,tls+0xbc);
  if(!Ptr(engine)||!Ptr(array)||!Ptr(time))return false;
  const auto headers=U(base,array+0x44),map=U(base,engine+0x178),tick=U(base,time+0xc);
- if(!Ptr(headers)||!forge::AdvancedForgeMap(map))return false;
- if(engine!=physicsEngine||headers!=physicsHeaders||map!=physicsMap||tick<physicsTick)ResetWorldState();
+ if(!Ptr(headers)||map==kNone)return false;
+ if(engine!=physicsEngine||headers!=physicsHeaders||map!=physicsMap||tick<physicsTick){
+  ResetWorldState();
+  BindMagnets(base,U(base,tls+0x80));
+ }
  physicsEngine=engine;physicsHeaders=headers;physicsMap=map;physicsTick=tick;
  return true;
 }
@@ -589,7 +628,10 @@ const forge::MagnetTable* MagnetTableOf(uint8_t* base,uint32_t datum){
  // Magnets: Forge scenery pieces only (Halo 3 builds them as scenery or crate
  // objects); weapons, vehicles, equipment and others never carry magnets.
  if(!object||!SceneryType(ObjectType(base,datum)))return nullptr;
- return forge::FindMagnets(physicsMap,U(base,object));
+ if(!magnetBinding.valid())return nullptr;
+ const auto& binding=magnetBinding.get();
+ const auto found=binding.tables.find(U(base,object));
+ return found==binding.tables.end()?nullptr:found->second;
 }
 // Spec 01 1.3: a candidate's own group decides eligibility; markers come from its root.
 forge::MagnetObject NativeMagnetObject(uint8_t* base,uint32_t datum){
@@ -599,8 +641,10 @@ forge::MagnetObject NativeMagnetObject(uint8_t* base,uint32_t datum){
  result.datum=datum;result.center=Vec(base,object+32);result.radius=RuntimeRadius(base,object);
  result.hasGroup=MagnetTableOf(base,datum)!=nullptr;
  const auto root=NativeRoot(base,datum);
- if(const auto* table=MagnetTableOf(base,root))
+ if(const auto* table=MagnetTableOf(base,root)){
   result.markers=forge::BuildMarkers(*table,NativeNode0(base,ObjectPointer(base,physicsHeaders,root)));
+  std::copy(std::begin(table->bounds),std::end(table->bounds),result.bounds.begin());
+ }
  return result;
 }
 // Halo 3 nearby-object query (spec 01 Q4: Halo 3 supplies its own).
@@ -2560,11 +2604,19 @@ REX_HOOK_RAW(sub_8227E810){
   // Diagnostic placement for unattended tests: offset from the last dropped piece.
   const auto testOffset=REXCVAR_GET(halo3mp_advanced_forge_test_offset);
   if(!testOffset.empty()&&Tracing()&&lastReleased!=kNone&&lastReleased!=grab->datum&&ObjectPointer(base,physicsHeaders,lastReleased)){
-   float d[3]{};
-   if(std::sscanf(testOffset.c_str(),"%f,%f,%f",&d[0],&d[1],&d[2])==3){
+   float d[4]{};
+   const int given=std::sscanf(testOffset.c_str(),"%f,%f,%f,%f",&d[0],&d[1],&d[2],&d[3]);
+   if(given>=3){
     const auto reference=forge::Pose::Unpack(NativeSceneryBodyPose(ctx,base,lastReleased,0));
     auto pose=reference;
     pose.position=forge::Apply(reference,{d[0],d[1],d[2]});
+    const float yaw=d[3]*0.017453292f;
+    pose.forward=forge::RotateAbout(pose.forward,pose.up,std::sin(yaw),std::cos(yaw));
+    pose.left=forge::Cross(pose.up,pose.forward);
+    if(given==3){   // no angle given: the held piece keeps the orientation it was picked up with
+     const auto own=slotRef.editor->target;
+     pose.forward=own.forward;pose.left=own.left;pose.up=own.up;
+    }
     slotRef.editor->target=pose;
     // Move the piece itself there (Halo 3's object pose setter), so the held
     // update starts from this pose rather than leading toward it.
