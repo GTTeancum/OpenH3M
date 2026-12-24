@@ -1,6 +1,6 @@
 # Spartan
 
-**Spartan** (formerly **OpenH3M**) is a native Windows x64 static recompilation of the Halo 3 Mythic multiplayer disc included with Halo 3: ODST. Beta 0.8 brings the complete 3D menu presentation, Custom Games, local split screen, and Forge to PC through the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk).
+**Spartan** (formerly **OpenH3M**) is a native Windows x64 static recompilation of the Halo 3 Mythic multiplayer disc included with Halo 3: ODST. The current release, 0.9.0 beta, brings the complete 3D menu presentation, Custom Games, local split screen, Forge, and add-on maps to PC through the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk).
 
 Spartan does not distribute game data. You must supply files extracted from a legally obtained Halo 3: ODST Multiplayer Disc (Disc 2).
   
@@ -14,13 +14,15 @@ Spartan does not distribute game data. You must supply files extracted from a le
 
 ## Status
 
-| Feature | Beta 0.8 status |
+| Feature | 0.9.0 beta status |
 | --- | --- |
 | Custom Games | Working |
 | Local split screen | Working with 1-4 players |
 | Forge | Working; D-pad Up switches between player and build modes |
+| Advanced Forge | **Heavily work in progress**; on by default in Forge, turn off with `--halo3mp_advanced_forge=false` |
+| Add-on maps | Working; map packages load from the `content` folder (none are included) |
 | Theater | Mode is reachable; recording and saved-film playback are not fully validated |
-| System Link | Untested |
+| System Link | Experimental; not validated |
 | Matchmaking | **Not supported and never will be supported** |
 | Xbox LIVE | Not supported and out of scope |
 
@@ -35,13 +37,10 @@ The game targets its original 30 FPS cap. The current build displays measured FP
 
 ## Install
 
-The existing Beta 0.8 release retains its original `OpenH3M` archive and executable names; the instructions below match that release.
-
-1. Download `OpenH3M-beta-0.8-win-x64.zip` from the GitHub Releases page and extract it.
-2. Create a folder named `game` beside `OpenH3M.exe`.
-3. Extract the disc's filesystem into `game` with an Xbox/XDVDFS extraction tool, preserving its directory structure.
-4. Confirm that `game\default.xex` and `game\maps\` exist.
-5. Run `OpenH3M.exe`.
+1. Download `Spartan-0.9.0-beta-win-x64.zip` from the GitHub Releases page and extract it to a new folder.
+2. Extract the disc's filesystem into the included `game` folder with an Xbox/XDVDFS extraction tool, preserving its directory structure.
+3. Confirm that `game\default.xex` and `game\maps\` exist.
+4. Run `Spartan.exe`.
 
 Spartan automatically uses the adjacent `game` folder and starts windowed at 1280x720 with the validated Direct3D 12 settings. No launcher script or command-line arguments are required.
 

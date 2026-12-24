@@ -1,5 +1,8 @@
 param(
-    [string]$Version = "beta-0.8"
+    [string]$Version = "0.9.0-beta",
+    # Folder holding the tested executable and DLLs. Defaults to the build output;
+    # pass the installed copy's folder to release exactly what has been tested.
+    [string]$SourceRoot = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -7,6 +10,10 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $repoRoot = Split-Path -Parent $projectRoot
 $buildRoot = Join-Path $projectRoot "out\build\win-amd64-release"
+if (-not $SourceRoot) { $SourceRoot = $buildRoot }
+$executable = @("Spartan.exe", "halo3mp.exe") | ForEach-Object { Join-Path $SourceRoot $_ } |
+    Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+if (-not $executable) { throw "No Spartan.exe or halo3mp.exe in $SourceRoot" }
 $releaseRoot = Join-Path $projectRoot "out\release"
 $packageName = "Spartan-$Version-win-x64"
 $stagingRoot = Join-Path $releaseRoot $packageName
@@ -41,10 +48,10 @@ $screenshotFiles = @(
 )
 
 $requiredFiles = @(
-    (Join-Path $buildRoot "halo3mp.exe"),
+    $executable,
     (Join-Path $repoRoot "README.md"),
     (Join-Path $repoRoot "docs\release-game-folder.txt")
-) + @($runtimeFiles | ForEach-Object { Join-Path $buildRoot $_ }) +
+) + @($runtimeFiles | ForEach-Object { Join-Path $SourceRoot $_ }) +
     @($screenshotFiles | ForEach-Object { Join-Path $repoRoot "docs\images\$_" })
 
 foreach ($file in $requiredFiles) {
@@ -66,9 +73,9 @@ if (Test-Path -LiteralPath $archivePath) {
 
 $gameFolder = New-Item -ItemType Directory -Path (Join-Path $stagingRoot "game") -Force
 $imageFolder = New-Item -ItemType Directory -Path (Join-Path $stagingRoot "docs\images") -Force
-Copy-Item -LiteralPath (Join-Path $buildRoot "halo3mp.exe") -Destination (Join-Path $stagingRoot "Spartan.exe")
+Copy-Item -LiteralPath $executable -Destination (Join-Path $stagingRoot "Spartan.exe")
 foreach ($file in $runtimeFiles) {
-    Copy-Item -LiteralPath (Join-Path $buildRoot $file) -Destination $stagingRoot
+    Copy-Item -LiteralPath (Join-Path $SourceRoot $file) -Destination $stagingRoot
 }
 Copy-Item -LiteralPath (Join-Path $repoRoot "README.md") -Destination $stagingRoot
 Copy-Item -LiteralPath (Join-Path $repoRoot "docs\release-game-folder.txt") -Destination (Join-Path $gameFolder "PUT_DISC_FILES_HERE.txt")
